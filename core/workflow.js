@@ -1,13 +1,13 @@
 import {createDeck,createSlide,validateDeck} from './deck.js';
-import {COMPOSITIONS,designSlide,reviewDesign} from './design.js';
-import {WorkflowError,validateInput,validateOutline,validateVariant,imageData} from './workflow-schema.js';
+import {COMPOSITIONS,designSlide,reviewDesign,composeSlide} from './design.js';
+import {WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
+export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
 const compositionIds=()=>COMPOSITIONS;
 const normalize=text=>text.replace(/\s+/g,' ').trim().toLocaleLowerCase();
-function log(workflow,stage,message){workflow.log.push({stage,message,at:new Date().toISOString()});workflow.log=workflow.log.slice(-50);}
+function log(workflow,stage,message){delete workflow.failure;workflow.log.push({stage,message,at:new Date().toISOString()});workflow.log=workflow.log.slice(-50);}
 function editable(deck,stages=['design']){const result=validateDeck(deck);if(!result.workflow||!stages.includes(result.workflow.stage))throw new WorkflowError(`This action requires the ${stages.join(' or ')} stage`);return result;}
-function units(text){return String(text).split(/\n+|(?<=[。！？.!?])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean).flatMap(line=>{const out=[];for(let i=0;i<line.length;i+=1500)out.push(line.slice(i,i+1500));return out;});}
-function materialUnits(input){return [...units(input.brief).map(text=>({text,sourceId:null})),...['must','reference'].flatMap(priority=>input.sources.filter(s=>s.priority===priority).flatMap(source=>units(source.text).map(text=>({text,sourceId:source.id}))))];}
+function materialUnits(input){return [...units(input.brief).map(text=>({text,sourceId:null})),...['must','reference'].flatMap(priority=>input.sources.filter(s=>s.priority===priority).flatMap(source=>(source.text.trim()?units(source.text):source.image?[source.title||'Source image']:[]).map(text=>({text,sourceId:source.id}))))];}
 function suggestLayout(text,index){
  if(/\b\d+(\.\d+)?\s*%|百分|成長|growth|revenue|metric|營收|指標/i.test(text))return 'metrics';
  if(/compare|versus|比較|優缺|選擇|方案/i.test(text))return 'comparison';
@@ -45,12 +45,66 @@ export function startWorkflow(value,theme='editorial'){
  deck.workflow={version:1,stage:'outline',engine:'local',input,proposals,selectedProposal:0,outline:clone(proposals[0].slides),reports:[],sourceCoverage:[],versions:{},variants:[],log:[]};
  log(deck.workflow,'outline','Created three rules-based proposals from the supplied material.');return validateDeck(deck);
 }
-export function selectProposal(value,index){const deck=editable(value,['outline']);if(!Number.isInteger(index)||!deck.workflow.proposals[index])throw new WorkflowError('Outline proposal not found');deck.workflow.outline=clone(deck.workflow.proposals[index].slides);deck.workflow.selectedProposal=index;deck.title=deck.workflow.outline[0].title;log(deck.workflow,'outline',`Selected ${deck.workflow.proposals[index].label}`);return validateDeck(deck);}
-export function updateOutline(value,patch){const deck=editable(value,['outline']);if(!patch||typeof patch!=='object')throw new WorkflowError('Outline patch must be an object');if(patch.title!==undefined)deck.title=patch.title;if(patch.audience!==undefined)deck.workflow.input.audience=patch.audience;if(patch.slides!==undefined)deck.workflow.outline=validateOutline(patch.slides,compositionIds());return validateDeck(deck);}
-export function availableLayouts(outline){const choices=outline?.visual==='image'?['image','editorial','comparison']:['editorial','comparison','process','timeline','metrics','bar-chart','table','icon-grid','cycle','hub','quote','section','cover'];return choices.map(id=>({id,label:id.replace(/-/g,' '),description:id==='image'?'A supplied image with editable caption and title':`Arrange editable content as ${id.replace(/-/g,' ')}`}));}
+function exactPageShape(slides){
+ if(slides.length===1&&['cover','section'].includes(slides[0].layout)){slides[0].layout=slides[0].visual==='image'?'image':'editorial';slides[0].pinned=false;}
+ if(slides.length===2){
+  const first=slides[0],content=slides[1];
+  if(first.keyPoints.length||first.sourceIds.length||first.imageSourceId){
+   content.keyPoints=[...first.keyPoints,...content.keyPoints];content.sourceIds=[...new Set([...first.sourceIds,...content.sourceIds])];
+   if(first.imageSourceId){if(content.imageSourceId&&content.imageSourceId!==first.imageSourceId)throw new WorkflowError('Add more slides to retain every mandatory image');content.imageSourceId=first.imageSourceId;content.visual='image';content.layout='image';}
+  }
+  first.layout='cover';first.visual='diagram';first.keyPoints=[];first.sourceIds=[];delete first.imageSourceId;first.pinned=true;
+  if(['cover','section'].includes(content.layout)){content.layout=content.visual==='image'?'image':'editorial';content.pinned=false;}
+ }
+ return slides;
+}
+export function selectProposal(value,index){const deck=editable(value,['outline']);if(!Number.isInteger(index)||!deck.workflow.proposals[index])throw new WorkflowError('Outline proposal not found');deck.workflow.outline=exactPageShape(clone(deck.workflow.proposals[index].slides));deck.workflow.input.targetLength=deck.workflow.outline.length;deck.workflow.selectedProposal=index;deck.title=deck.workflow.outline[0].title;log(deck.workflow,'outline',`Selected ${deck.workflow.proposals[index].label}`);return validateDeck(deck);}
+export function updateOutline(value,patch){
+ const deck=editable(value,['outline']);if(!patch||typeof patch!=='object')throw new WorkflowError('Outline patch must be an object');
+ if(patch.title!==undefined)deck.title=patch.title;if(patch.audience!==undefined)deck.workflow.input.audience=patch.audience;
+ if(patch.slides!==undefined){
+  const slides=validateOutline(patch.slides,compositionIds());if(!slides.length)throw new WorkflowError('The outline needs at least one slide');
+  for(const slide of slides){const previous=deck.workflow.outline.find(old=>old.id===slide.id);if(previous&&previous.visual!==slide.visual){slide.pinned=false;slide.layout=availableLayouts(slide)[0].id;}}
+  deck.workflow.outline=exactPageShape(slides);deck.workflow.input.targetLength=slides.length;
+ }
+ return validateDeck(deck);
+}
+export function availableLayouts(outline){
+ const content=[outline?.title,outline?.intent,...(outline?.keyPoints||[])].join(' '),points=outline?.keyPoints||[];
+ /** @type {Array<[string,RegExp]>} */
+ const rules=[['process',/step|process|sequence|first|next|步驟|流程|首先|接著/i],['timeline',/roadmap|timeline|milestone|\bQ[1-4]\b|時程|里程碑|季度|月份/i],['comparison',/compar|versus|\bvs\b|比較|優缺|選擇|方案/i],['cycle',/cycle|循環|週期/i],['hub',/network|relationship|hub|關係|網絡|中心/i],['metrics',/metric|revenue|growth|營收|成長|指標|%|％/i],['table',/table|matrix|表格|矩陣|\|/i]];
+ const candidates=outline?.visual==='image'?['image','editorial','comparison']:['editorial','icon-grid','comparison','process','timeline','metrics','table','cycle','hub','quote'];
+ if(outline?.layout==='cover'&&outline?.pinned&&points.length===0)return [{id:'cover',label:'cover',description:'A title page with the presentation byline'}];
+ if(outline?.visual!=='image'&&points.length>=2&&points.every(point=>/^[^:：]+[:：]\s*-?\d+(?:\.\d+)?\s*[%％]?$/.test(point)))candidates.push('bar-chart');
+ const baseScores=new Map(candidates.map((id,index)=>[id,candidates.length-index]));
+ const score=id=>{
+  let value=baseScores.get(id);
+  for(const [name,pattern] of rules)if(id===name&&pattern.test(content))value+=30;
+  if(id==='bar-chart')value+=35;
+  if(id==='image'&&outline?.visual==='image')value+=100;
+  if(id==='process'&&points.length>6)value-=40;
+  if(id==='table'&&points.length>6)value+=20;
+  return value;
+ };
+ return candidates.sort((a,b)=>score(b)-score(a)).slice(0,4).map(id=>({id,label:id.replace(/-/g,' '),description:id==='image'?'A supplied image with editable caption and title':`Arrange editable content as ${id.replace(/-/g,' ')}`}));
+}
 function outlineCoverage(workflow){const text=normalize(workflow.outline.flatMap(slide=>[slide.title,...slide.keyPoints]).join(' '));return workflow.input.sources.filter(source=>source.priority==='must').map(source=>({sourceId:source.id,covered:units(source.text).every(part=>text.includes(normalize(part)))&&(!source.image||workflow.outline.some(slide=>(slide.imageSourceId===source.id||(!slide.imageSourceId&&slide.sourceIds.includes(source.id)))&&slide.visual==='image')),missing:units(source.text).filter(part=>!text.includes(normalize(part)))}));}
-function coverage(deck){const text=normalize(deck.slides.flatMap(slide=>[slide.title,slide.body,slide.notes,...(slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.design?.rows||[]).flat()]).join(' '));return deck.workflow.input.sources.filter(source=>source.priority==='must').map(source=>({sourceId:source.id,covered:units(source.text).every(part=>text.includes(normalize(part)))&&(!source.image||deck.slides.some(slide=>slide.image===source.image||slide.design?.image===source.image)),missing:[...units(source.text).filter(part=>!text.includes(normalize(part))),...(source.image&&!deck.slides.some(slide=>slide.image===source.image||slide.design?.image===source.image)?['Required source image is missing']:[])]}));}
-function designFromPlan(plan,input){const slide={...createSlide(plan.title,plan.layout==='cover'?'title':plan.layout==='section'?'section':plan.layout==='quote'?'quote':'bullets'),id:plan.id,body:plan.keyPoints.join('\n'),notes:plan.intent,duration:60};slide.design=designSlide(slide,plan.layout);const source=input.sources.find(source=>source.image&&(plan.imageSourceId?source.id===plan.imageSourceId:plan.sourceIds.includes(source.id)));if(plan.visual==='image'&&source){slide.design.image=source.image;slide.design.caption=source.title;slide.design.composition='image';}if(plan.layout==='cover')slide.design.summary=[input.audience,input.author,input.reportDate].filter(Boolean).join(' · ');return slide;}
+function coverage(deck){
+ const scenes=deck.slides.map((slide,index)=>composeSlide(slide,{},index,deck.slides.length,deck.title));
+ const fact=part=>normalize(String(part).replace(/[:：]/g,' '));
+ const visible=fact(scenes.flatMap(scene=>scene.nodes.filter(node=>node.type==='text').map(node=>node.text)).join(' '));
+ return deck.workflow.input.sources.filter(source=>source.priority==='must').map(source=>{
+  const missing=units(source.text).filter(part=>!visible.includes(fact(part)));
+  if(source.image&&!scenes.some(scene=>scene.nodes.some(node=>node.type==='image'&&node.image===source.image)))missing.push('Required source image is missing');
+  return {sourceId:source.id,covered:missing.length===0,missing};
+ });
+}
+function stampMetadata(design,input){
+ if(input.footer)design.footer=input.footer;
+ if(design.composition==='cover'){const summary=String(design.summary||'');design.summary=[summary,...[input.author,input.reportDate].filter(value=>value&&!summary.includes(value))].filter(Boolean).join(' · ');}
+ return design;
+}
+function designFromPlan(plan,input){const slide={...createSlide(plan.title,plan.layout==='cover'?'title':plan.layout==='section'?'section':plan.layout==='quote'?'quote':'bullets'),id:plan.id,body:plan.keyPoints.join('\n'),notes:plan.intent,duration:60};slide.design=designSlide(slide,plan.layout);const source=input.sources.find(source=>source.image&&(plan.imageSourceId?source.id===plan.imageSourceId:plan.sourceIds.includes(source.id)));if(plan.visual==='image'&&source){slide.design.image=source.image;slide.design.caption=source.title;slide.design.composition='image';}if(plan.layout==='cover')slide.design.summary=input.audience;stampMetadata(slide.design,input);return slide;}
 export function approveOutline(value){const deck=editable(value,['outline']);if(!deck.workflow.outline.length)throw new WorkflowError('The outline needs at least one slide');if(deck.workflow.outline.length!==deck.workflow.input.targetLength)throw new WorkflowError('Outline slide count must match the chosen length');const missing=outlineCoverage(deck.workflow).filter(result=>!result.covered);if(missing.length)throw new WorkflowError(`Mandatory source content is missing from the outline: ${missing.map(c=>deck.workflow.input.sources.find(s=>s.id===c.sourceId)?.title).join(', ')}`);deck.slides=deck.workflow.outline.map(plan=>designFromPlan(plan,deck.workflow.input));deck.workflow.stage='design';deck.workflow.versions={};log(deck.workflow,'design','Approved outline and composed editable slide designs.');let result=reviewDeck(deck,{repair:true});for(let i=0;i<result.slides.length;i++)result=saveSlideVersion(result,i,'Initial design');return result;}
 function normalizeIssue(issue){return typeof issue==='string'?{code:'design',severity:'warning',message:issue}:{code:String(issue.code||'design'),severity:issue.severity==='error'?'error':'warning',message:String(issue.message||issue.code||'Review the slide')};}
 export function reviewDeck(value,{repair=false}={}){
@@ -75,17 +129,27 @@ export function reviewDeck(value,{repair=false}={}){
 }
 export function saveSlideVersion(value,index,label=''){const deck=editable(value,['design','ready']),slide=deck.slides[index];if(!slide)throw new WorkflowError('Slide not found');const entries=deck.workflow.versions[slide.id]||[];entries.push({id:globalThis.crypto.randomUUID(),label:label||`Version ${entries.length+1}`,savedAt:new Date().toISOString(),slide:clone(slide)});deck.workflow.versions[slide.id]=entries.slice(-10);return validateDeck(deck);}
 export function restoreSlideVersion(value,index,versionId){const deck=editable(value,['design']),slide=deck.slides[index];if(!slide)throw new WorkflowError('Slide not found');const version=(deck.workflow.versions[slide.id]||[]).find(entry=>entry.id===versionId);if(!version)throw new WorkflowError('Slide version not found');deck.slides[index]=clone(version.slide);log(deck.workflow,'design',`Restored ${version.label} on slide ${index+1}.`);return reviewDeck(deck);}
-/** @param {any} value @param {number} index @param {{composition?:string,comment?:string,directives?:string[],keepLayout?:boolean,keepContent?:boolean,referenceImage?:string}} [options] */
+/** @param {any} value @param {number} index @param {any} [options] */
 export function redesignSlide(value,index,options={}){
  let deck=editable(value,['design']);const current=deck.slides[index];if(!current)throw new WorkflowError('Slide not found');
- const composition=options.keepLayout?current.design?.composition:(options.composition||((options.directives||[]).includes('flowchart')?'process':(options.directives||[]).includes('icons')?'icon-grid':(options.directives||[]).includes('image')?'image':undefined)||'editorial');
+ const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
+ if(settings.referenceImage&&settings.takeFrom.some(aspect=>aspect!=='images'))throw new WorkflowError('Use free vision to borrow reference layout, concept, content or style. Local redesign can place the supplied image only.');
+ const directives=settings.directives;
+ const composition=keep.has('layout')?current.design?.composition:(settings.composition||(directives.includes('flowchart')?'process':directives.includes('icons')?'icon-grid':directives.includes('image')?'image':directives.includes('change-layout')?availableLayouts({title:current.title,keyPoints:units(current.body),visual:'diagram'}).find(choice=>choice.id!==current.design?.composition)?.id:undefined)||'editorial');
  if(!compositionIds().includes(composition))throw new WorkflowError('Unknown design composition');
  deck=saveSlideVersion(deck,index,'Before redesign');const slide=deck.slides[index];let design=designSlide(slide,composition);
- if(options.referenceImage)design.image=imageData(options.referenceImage);else if(current.design?.image)design.image=current.design.image;
+ if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(current.design?.image)design.image=current.design.image;
  if(composition==='image'&&!design.image)throw new WorkflowError('Add an image before choosing the image composition');
- if((options.directives||[]).includes('less-text')){const points=units(slide.body);slide.notes=[slide.notes,slide.body].filter(Boolean).join('\n\n');slide.body=points.map(point=>point.split(/[，,;；]/)[0]).join('\n');design={...designSlide(slide,composition),...(design.image?{image:design.image}:{})};}
- slide.design=design;const instruction=String(options.comment||'').slice(0,1000);log(deck.workflow,'design',`Redesigned slide ${index+1} as ${composition}${instruction?`: ${instruction}`:''}.`);deck=reviewDeck(deck,{repair:true});return saveSlideVersion(deck,index,'Redesign');
+ if(directives.includes('less-text')&&!keep.has('content')){const points=units(slide.body);slide.notes=[slide.notes,slide.body].filter(Boolean).join('\n\n');slide.body=points.map(point=>point.split(/[，,;；]/)[0]).join('\n');design={...designSlide(slide,composition),...(design.image?{image:design.image}:{})};}
+ if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(current.design?.[field]!==undefined)design[field]=clone(current.design[field]);else delete design[field];}
+ if(keep.has('style'))design.items=design.items.map((item,i)=>({...item,...(current.design?.items?.[i]?.icon?{icon:current.design.items[i].icon}:{})}));
+ stampMetadata(design,deck.workflow.input);
+ slide.design=design;const plan=deck.workflow.outline.find(plan=>plan.id===slide.id);if(plan){plan.layout=composition;plan.visual=composition==='image'?'image':'diagram';plan.pinned=keep.has('layout')?plan.pinned:Boolean(settings.composition);}
+ log(deck.workflow,'design',`Recomposed slide ${index+1} as ${composition}.${settings.comment?' Instruction retained for AI refinement: '+settings.comment:''}`);
+ deck=reviewDeck(deck,{repair:true});if(deck.workflow.sourceCoverage.some(source=>!source.covered))throw new WorkflowError('Redesign would hide mandatory source content; the previous design is retained');return saveSlideVersion(deck,index,'Redesign');
 }
+export function recordWorkflowFailure(value,stage,message){const deck=editable(value,['outline','design','ready']);log(deck.workflow,'failed',`The ${stage} stage failed; existing artifacts are retained.`);deck.workflow.failure={stage,message:String(message).slice(0,1000),at:new Date().toISOString()};return validateDeck(deck);}
+export function resumeWorkflow(value){const deck=editable(value,['outline','design','ready']);log(deck.workflow,'resume',`Resumed ${deck.workflow.failure?.stage||deck.workflow.stage} with saved artifacts.`);return validateDeck(deck);}
 export function finalizeWorkflow(value){const deck=reviewDeck(editable(value,['design']),{repair:false});if(deck.workflow.reports.some(report=>!report.passed))throw new WorkflowError('Resolve blocking design or source-coverage issues before finalizing');deck.workflow.stage='ready';log(deck.workflow,'ready','Finalized the reviewed slide designs for presentation.');return validateDeck(deck);}
 export function reopenWorkflow(value){const deck=editable(value,['ready','design']);deck.workflow.stage='design';log(deck.workflow,'design','Reopened the finalized design.');return validateDeck(deck);}
 function numericEvidence(slide){
@@ -110,13 +174,21 @@ export function getLanguageVariant(value,language){
 }
 export function applyAIOutline(value,answer,{replaceProposals=true}={}){
  const deck=editable(value,['outline']);if(!answer||!Array.isArray(answer.slides))throw new WorkflowError('AI outline must include slides');
- const slides=validateOutline(answer.slides.map((slide,index)=>({...deck.workflow.outline[index],...slide,id:deck.workflow.outline[index]?.id||globalThis.crypto.randomUUID(),sourceIds:slide.sourceIds||deck.workflow.outline[index]?.sourceIds||[]})),compositionIds());deck.title=answer.title||deck.title;deck.workflow.outline=slides;deck.workflow.engine='free-ai';
+ const slides=exactPageShape(validateOutline(answer.slides.map((slide,index)=>({...deck.workflow.outline[index],...slide,id:deck.workflow.outline[index]?.id||globalThis.crypto.randomUUID(),sourceIds:slide.sourceIds||deck.workflow.outline[index]?.sourceIds||[]})),compositionIds()));deck.title=answer.title||deck.title;deck.workflow.outline=slides;deck.workflow.engine='free-ai';
  if(replaceProposals)deck.workflow.proposals=[{id:'ai-synthesis',label:'AI synthesis',summary:'A synthesis of independent narrative and evidence proposals.',slides:clone(slides)}];
  if(slides.length!==deck.workflow.input.targetLength)throw new WorkflowError('AI outline does not match the requested slide count');if(outlineCoverage(deck.workflow).some(result=>!result.covered))throw new WorkflowError('AI outline omitted mandatory source material; the previous outline is retained');log(deck.workflow,'outline','Validated AI outline against the requested length and mandatory sources.');return validateDeck(deck);
 }
-export function applyAIDesign(value,answer,index){
+export function applyAIDesign(value,answer,index,options={}){
+ if(!answer||typeof answer!=='object'||Array.isArray(answer))throw new WorkflowError('AI design must be an object');
  let deck=editable(value,['design']);const designs=Array.isArray(answer.slides)?answer.slides:[answer],targets=index===undefined?deck.slides.map((_,i)=>i):[index];if(designs.length!==targets.length)throw new WorkflowError('AI design response has an unexpected slide count');
- for(let i=0;i<targets.length;i++){const target=targets[i],old=deck.slides[target];if(!old)throw new WorkflowError('Slide not found');deck=saveSlideVersion(deck,target,'Before AI design');const proposal=designs[i];deck.slides[target]={...old,...(proposal.title!==undefined?{title:proposal.title}:{}),...(proposal.body!==undefined?{body:proposal.body}:{}),...(proposal.notes!==undefined?{notes:proposal.notes}:{}),design:proposal.design?{...proposal.design,...(old.design?.image?{image:old.design.image}:{})}:old.design};
+ const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
+ for(let i=0;i<targets.length;i++){const target=targets[i],old=deck.slides[target];if(!old)throw new WorkflowError('Slide not found');deck=saveSlideVersion(deck,target,'Before AI design');const proposal=designs[i];deck.slides[target]={...old,...(!keep.has('content')&&proposal.title!==undefined?{title:proposal.title}:{}),...(!keep.has('content')&&proposal.body!==undefined?{body:proposal.body}:{}),...(!keep.has('content')&&!keep.has('concept')&&proposal.notes!==undefined?{notes:proposal.notes}:{}),design:proposal.design?{...proposal.design,...(old.design?.image?{image:old.design.image}:{})}:clone(old.design)};
+ const design=deck.slides[target].design,plan=deck.workflow.outline.find(plan=>plan.id===old.id);
+ if(keep.has('layout')||(plan?.pinned&&!settings.composition&&!settings.directives.some(directive=>['flowchart','icons','image','infographic','change-layout'].includes(directive))))design.composition=old.design.composition;
+ if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(old.design?.[field]!==undefined)design[field]=clone(old.design[field]);else delete design[field];}
+ if(keep.has('style'))design.items=(design.items||[]).map((item,i)=>({...item,...(old.design?.items?.[i]?.icon?{icon:old.design.items[i].icon}:{})}));
+ if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(old.design?.image)design.image=old.design.image;else delete design.image;
+ stampMetadata(design,deck.workflow.input);
  const knownNumbers=new Set((old.body+' '+old.notes+' '+deck.workflow.input.sources.map(source=>source.text).join(' ')).match(/-?\d+(?:\.\d+)?/g)||[]);
  for(const item of deck.slides[target].design?.items||[])if(item.value!==undefined&&!knownNumbers.has(String(item.value)))throw new WorkflowError('AI design introduced a numeric value absent from the supplied material');
  }

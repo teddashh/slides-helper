@@ -8,10 +8,18 @@ function text(value,name,max=8000){if(typeof value!=='string'||value.length>max|
 function id(value){if(typeof value!=='string'||!IDENTIFIER.test(value))throw new WorkflowError('Invalid workflow identifier');return value;}
 function list(value,name,max){if(!Array.isArray(value)||value.length>max)throw new WorkflowError(`${name} exceeds ${max} items`);return value;}
 export function imageData(value){if(typeof value!=='string'||value.length>3*1024*1024||!/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw new WorkflowError('Image must be a PNG or JPEG data URL under 3 MB');return value;}
+export function sourceUnits(value){return String(value).split(/\n+|(?<=[。！？.!?])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean).flatMap(line=>{const out=[];for(let i=0;i<line.length;i+=1500)out.push(line.slice(i,i+1500));return out;});}
+function automaticLength(brief,sources){
+ const material=[brief,...sources.map(source=>source.text)].join('\n');
+ const parts=sourceUnits(material).length,images=sources.filter(source=>source.priority==='must'&&source.image).length;
+ const words=(material.match(/[\p{Script=Han}]|[\p{L}\p{N}]+/gu)||[]).length;
+ const pages=Math.max(1,images,Math.min(Math.max(1,parts),Math.max(Math.ceil(words/90),Math.ceil(parts/5))));
+ return Math.min(30,pages===1?1:pages+1);
+}
 export function validateInput(value){
   object(value,'Workflow input');
-  const targetLength=value.targetLength??6;
-  if(!Number.isSafeInteger(targetLength)||targetLength<1||targetLength>30)throw new WorkflowError('Choose 1 to 30 slides');
+  const requestedLength=value.targetLength??6,automatic=requestedLength===0||requestedLength==='auto';
+  if(!automatic&&(!Number.isSafeInteger(requestedLength)||requestedLength<1||requestedLength>30))throw new WorkflowError('Choose automatic length or 1 to 30 slides');
   const language=value.language??'auto';if(!['auto','en','zh','both'].includes(language))throw new WorkflowError('Unsupported presentation language');
   let total=0;const seen=new Set();
   const sources=list(value.sources??[],'Sources',24).map(source=>{
@@ -21,7 +29,21 @@ export function validateInput(value){
     return {id:sourceId,title:text(source.title??'','Source title',300),text:sourceText,priority:source.priority,...(source.image!==undefined?{image:imageData(source.image)}:{})};
   });
   if(total>120000)throw new WorkflowError('Source text exceeds 120,000 characters');
-  return {brief:text(value.brief??'','Brief',6000),audience:text(value.audience??'','Audience',500),purpose:text(value.purpose??'general','Purpose',100),language,targetLength,author:text(value.author??'','Author',300),reportDate:text(value.reportDate??'','Report date',40),sources};
+  const brief=text(value.brief??'','Brief',6000),targetLength=automatic?automaticLength(brief,sources):requestedLength;
+  if(value.confidential!==undefined&&typeof value.confidential!=='boolean')throw new WorkflowError('Confidential must be a boolean');
+  return {brief,audience:text(value.audience??'','Audience',500),purpose:text(value.purpose??'general','Purpose',100),language,targetLength,lengthMode:automatic||value.lengthMode==='auto'?'auto':'fixed',author:text(value.author??'','Author',300),reportDate:text(value.reportDate??'','Report date',40),confidential:Boolean(value.confidential),footer:text(value.footer??(value.confidential?'Confidential':''),'Footer',300),sources};
+}
+export function normalizeRedesignOptions(value={}){
+ object(value,'Redesign options');const aspects=['layout','concept','content','images','style'];
+ const parseAspects=(items,name)=>[...new Set(list(items,name,5).map(item=>{if(!aspects.includes(item))throw new WorkflowError(`Unknown ${name} aspect`);return item;}))];
+ const keepFrom=parseAspects(value.keepFrom??[],'keepFrom');
+ for(const [flag,aspect] of [['keepLayout','layout'],['keepContent','content']]){if(value[flag]!==undefined&&typeof value[flag]!=='boolean')throw new WorkflowError(`${flag} must be a boolean`);if(value[flag]&&!keepFrom.includes(aspect))keepFrom.push(aspect);}
+ const takeFrom=parseAspects(value.takeFrom??(value.referenceImage?['images']:[]),'takeFrom').filter(aspect=>!keepFrom.includes(aspect));
+ const directives=[...new Set(list(value.directives??[],'Redesign directives',12).map(item=>{
+  if(typeof item!=='string')throw new WorkflowError('Invalid redesign directive');const normalized=item.replaceAll('_','-').replace(/^more-image$/,'image');
+  if(!['icons','less-text','flowchart','image','infographic','change-layout'].includes(normalized))throw new WorkflowError('Unknown redesign directive');return normalized;
+ }))];
+ return {comment:text(value.comment??'','Redesign instruction',1000),directives,takeFrom,keepFrom,...(value.composition!==undefined?{composition:text(value.composition,'Composition',40)}:{}),...(value.referenceImage!==undefined?{referenceImage:imageData(value.referenceImage)}:{})};
 }
 export function validateOutline(value,compositions){
   const seen=new Set();
@@ -50,5 +72,6 @@ export function validateWorkflow(value,validateSlide,compositions){
   }
   const reports=list(value.reports??[],'Quality reports',201).map(report=>({slideId:id(report.slideId),passed:Boolean(report.passed),issues:list(report.issues??[],'Quality issues',100).map(issue=>({code:text(issue.code,'Issue code',100),severity:issue.severity==='error'?'error':'warning',message:text(issue.message,'Issue message',2000)}))}));
   const result={version:1,stage:value.stage,engine:value.engine==='free-ai'?'free-ai':'local',input,proposals:list(value.proposals??[],'Outline proposals',5).map(p=>({id:id(p.id),label:text(p.label,'Proposal label',100),summary:text(p.summary,'Proposal summary',1000),slides:checkOutline(p.slides)})),selectedProposal:Number.isInteger(value.selectedProposal)?value.selectedProposal:0,outline:checkOutline(value.outline),reports,sourceCoverage:list(value.sourceCoverage??[],'Source coverage',24).map(c=>({sourceId:id(c.sourceId),covered:Boolean(c.covered),missing:list(c.missing??[],'Missing content',200).map(s=>text(s,'Missing content',2000))})),versions,variants:list(value.variants??[],'Language editions',2).map(validateVariant),log:list(value.log??[],'Workflow log',50).map(e=>({stage:text(e.stage,'Log stage',80),message:text(e.message,'Log message',1000),at:text(e.at,'Log date',40)}))};
+  if(value.failure!==undefined){object(value.failure,'Failed stage');const stage=value.failure.stage;if(!['outline','revise-outline','design','redesign','translate','review','finalize'].includes(stage))throw new WorkflowError('Unsupported failed stage');return {...result,failure:{stage,message:text(value.failure.message,'Stage failure',1000),at:text(value.failure.at,'Failure date',40)}};}
   return result;
 }
