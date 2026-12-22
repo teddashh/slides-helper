@@ -1,0 +1,758 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "example-editorial",
+    "title": "把想法說清楚",
+    "theme": "editorial",
+    "slides": [
+      {
+        "id": "editorial-1",
+        "layout": "title",
+        "title": "把想法說清楚",
+        "body": "Define your message",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "editorial-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "editorial-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "editorial-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "editorial-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "editorial-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-swiss",
+    "title": "設計一場好簡報",
+    "theme": "swiss",
+    "slides": [
+      {
+        "id": "swiss-1",
+        "layout": "title",
+        "title": "設計一場好簡報",
+        "body": "Design a presentation",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "swiss-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "swiss-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "swiss-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "swiss-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "swiss-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-ink",
+    "title": "留白的力量",
+    "theme": "ink",
+    "slides": [
+      {
+        "id": "ink-1",
+        "layout": "title",
+        "title": "留白的力量",
+        "body": "The power of space",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "ink-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "ink-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "ink-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "ink-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "ink-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-bauhaus",
+    "title": "形式追隨功能",
+    "theme": "bauhaus",
+    "slides": [
+      {
+        "id": "bauhaus-1",
+        "layout": "title",
+        "title": "形式追隨功能",
+        "body": "Form follows function",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "bauhaus-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "bauhaus-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "bauhaus-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "bauhaus-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "bauhaus-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-deco",
+    "title": "展覽提案",
+    "theme": "deco",
+    "slides": [
+      {
+        "id": "deco-1",
+        "layout": "title",
+        "title": "展覽提案",
+        "body": "Exhibition proposal",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "deco-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "deco-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "deco-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "deco-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "deco-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-botanical",
+    "title": "城市裡的自然",
+    "theme": "botanical",
+    "slides": [
+      {
+        "id": "botanical-1",
+        "layout": "title",
+        "title": "城市裡的自然",
+        "body": "Nature in the city",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "botanical-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "botanical-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "botanical-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "botanical-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "botanical-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-architecture",
+    "title": "光線與空間",
+    "theme": "architecture",
+    "slides": [
+      {
+        "id": "architecture-1",
+        "layout": "title",
+        "title": "光線與空間",
+        "body": "Light and space",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "architecture-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "architecture-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "architecture-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "architecture-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "architecture-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-atlas",
+    "title": "探索海洋",
+    "theme": "atlas",
+    "slides": [
+      {
+        "id": "atlas-1",
+        "layout": "title",
+        "title": "探索海洋",
+        "body": "Explore the ocean",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "atlas-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "atlas-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "atlas-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "atlas-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "atlas-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-terracotta",
+    "title": "手作工作坊",
+    "theme": "terracotta",
+    "slides": [
+      {
+        "id": "terracotta-1",
+        "layout": "title",
+        "title": "手作工作坊",
+        "body": "Craft workshop",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "terracotta-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "terracotta-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "terracotta-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "terracotta-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "terracotta-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-forest",
+    "title": "永續行動",
+    "theme": "forest",
+    "slides": [
+      {
+        "id": "forest-1",
+        "layout": "title",
+        "title": "永續行動",
+        "body": "Sustainable action",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "forest-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "forest-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "forest-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "forest-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "forest-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-mono",
+    "title": "研究方法",
+    "theme": "mono",
+    "slides": [
+      {
+        "id": "mono-1",
+        "layout": "title",
+        "title": "研究方法",
+        "body": "Research methods",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "mono-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "mono-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "mono-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "mono-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "mono-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "example-oxford",
+    "title": "學習與分享",
+    "theme": "oxford",
+    "slides": [
+      {
+        "id": "oxford-1",
+        "layout": "title",
+        "title": "學習與分享",
+        "body": "Learning together",
+        "notes": "開場先說明這次分享的核心問題。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "oxford-2",
+        "layout": "bullets",
+        "title": "今天的路線",
+        "body": "觀察問題\n整理證據\n提出下一步",
+        "notes": "先給觀眾一張清楚的路線圖。",
+        "duration": 60,
+        "drawings": []
+      },
+      {
+        "id": "oxford-3",
+        "layout": "split",
+        "title": "從觀察到行動",
+        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
+        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "duration": 90,
+        "drawings": []
+      },
+      {
+        "id": "oxford-4",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "停頓，讓觀眾有時間思考。",
+        "duration": 45,
+        "drawings": []
+      },
+      {
+        "id": "oxford-5",
+        "layout": "section",
+        "title": "一起試試看",
+        "body": "現場示範與討論",
+        "notes": "邀請觀眾用自己的例子練習。",
+        "duration": 120,
+        "drawings": []
+      },
+      {
+        "id": "oxford-6",
+        "layout": "bullets",
+        "title": "下一步",
+        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
+        "notes": "以具體可執行的行動結束。",
+        "duration": 60,
+        "drawings": []
+      }
+    ],
+    "revision": 0
+  }
+]

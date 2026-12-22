@@ -1,0 +1,128 @@
+[
+  {
+    "id": "editorial",
+    "name": "編輯刊物",
+    "nameEn": "Editorial",
+    "description": "Editorial · 16:9 · 可編輯文字",
+    "background": "#F5F2EB",
+    "foreground": "#242624",
+    "accent": "#AE392A",
+    "font": "Georgia"
+  },
+  {
+    "id": "swiss",
+    "name": "瑞士網格",
+    "nameEn": "Swiss grid",
+    "description": "Swiss grid · 16:9 · 可編輯文字",
+    "background": "#FFFFFF",
+    "foreground": "#171717",
+    "accent": "#B72B22",
+    "font": "Arial"
+  },
+  {
+    "id": "ink",
+    "name": "東方水墨",
+    "nameEn": "Ink wash",
+    "description": "Ink wash · 16:9 · 可編輯文字",
+    "background": "#F8F0DC",
+    "foreground": "#233E52",
+    "accent": "#365B77",
+    "font": "Georgia",
+    "cover": "templates/assets/ink.png"
+  },
+  {
+    "id": "bauhaus",
+    "name": "包浩斯",
+    "nameEn": "Bauhaus",
+    "description": "Bauhaus · 16:9 · 可編輯文字",
+    "background": "#FFF2D9",
+    "foreground": "#252521",
+    "accent": "#B63623",
+    "font": "Arial",
+    "cover": "templates/assets/bauhaus.png"
+  },
+  {
+    "id": "deco",
+    "name": "午夜金線",
+    "nameEn": "Art Deco",
+    "description": "Art Deco · 16:9 · 可編輯文字",
+    "background": "#07172D",
+    "foreground": "#FFF7E3",
+    "accent": "#E8BC70",
+    "font": "Georgia",
+    "cover": "templates/assets/deco.png"
+  },
+  {
+    "id": "botanical",
+    "name": "植物圖譜",
+    "nameEn": "Botanical",
+    "description": "Botanical · 16:9 · 可編輯文字",
+    "background": "#FFF5DF",
+    "foreground": "#293C2D",
+    "accent": "#476338",
+    "font": "Georgia",
+    "cover": "templates/assets/botanical.png"
+  },
+  {
+    "id": "architecture",
+    "name": "光與建築",
+    "nameEn": "Architecture",
+    "description": "Architecture · 16:9 · 可編輯文字",
+    "background": "#F1E8DC",
+    "foreground": "#332E29",
+    "accent": "#74533C",
+    "font": "Arial",
+    "cover": "templates/assets/architecture.png"
+  },
+  {
+    "id": "atlas",
+    "name": "海洋圖誌",
+    "nameEn": "Ocean atlas",
+    "description": "Ocean atlas · 16:9 · 可編輯文字",
+    "background": "#073659",
+    "foreground": "#F3F7F7",
+    "accent": "#A7D5E6",
+    "font": "Georgia",
+    "cover": "templates/assets/atlas.png"
+  },
+  {
+    "id": "terracotta",
+    "name": "陶土手札",
+    "nameEn": "Terracotta",
+    "description": "Terracotta · 16:9 · 可編輯文字",
+    "background": "#F4E6D8",
+    "foreground": "#442B24",
+    "accent": "#9D3D2F",
+    "font": "Georgia"
+  },
+  {
+    "id": "forest",
+    "name": "森林講堂",
+    "nameEn": "Forest",
+    "description": "Forest · 16:9 · 可編輯文字",
+    "background": "#173B30",
+    "foreground": "#F9F5EA",
+    "accent": "#D8C992",
+    "font": "Georgia"
+  },
+  {
+    "id": "mono",
+    "name": "黑白論述",
+    "nameEn": "Monochrome",
+    "description": "Monochrome · 16:9 · 可編輯文字",
+    "background": "#F7F7F5",
+    "foreground": "#222222",
+    "accent": "#555555",
+    "font": "Arial"
+  },
+  {
+    "id": "oxford",
+    "name": "學術經典",
+    "nameEn": "Academic",
+    "description": "Academic · 16:9 · 可編輯文字",
+    "background": "#F4F0E4",
+    "foreground": "#24334C",
+    "accent": "#783E44",
+    "font": "Georgia"
+  }
+]
