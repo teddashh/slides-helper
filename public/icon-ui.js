@@ -1,7 +1,7 @@
 import {ICONS,searchIcons,iconSVG,validateIcons} from './core/icons.js';
 const make=(tag,text='',className='')=>{const node=/** @type {any} */(document.createElement(tag));node.textContent=text;node.className=className;return node;};
 export function setupIcons({getSlide,getLanguage,update,notify}){
- const tr=(zh,en)=>getLanguage()==='zh'?zh:en;let selected='',offset=0,generation=0,clipboard=null;
+ const tr=(zh,en)=>getLanguage()==='zh'?zh:en;let selected='',offset=0,generation=0,clipboard=null,pick=null;
  const box=make('section','','icon-inspector');box.id='icon-inspector';document.querySelector('.inspector').prepend(box);
  const dialog=make('dialog','','icon-dialog');dialog.id='icon-dialog';document.body.append(dialog);
  const heading=make('div','','section-head');heading.append(make('h2',tr('圖示素材庫','Icon library')));const close=make('button','×','quiet');close.ariaLabel='Close';close.onclick=()=>dialog.close();heading.append(close);
@@ -12,7 +12,7 @@ export function setupIcons({getSlide,getLanguage,update,notify}){
  dialog.append(heading,search,library,make('p',tr(`${ICONS.length.toLocaleString()} 個本機圖示 · Tabler / Phosphor · MIT 授權`,`${ICONS.length.toLocaleString()} local icons · Tabler / Phosphor · MIT license`),'small'),grid,status,pagination);
  function current(){return getSlide()?.icons?.find(i=>i.id===selected);}
  function apply(icons){update({icons:validateIcons(icons)});render();}
- function insert(icon){const list=getSlide()?.icons||[];const item={id:crypto.randomUUID(),icon,x:75,y:20,w:10,h:10,color:'#242624',rotation:0};selected=item.id;apply([...list,item]);dialog.close();}
+ function insert(icon){if(pick){const callback=pick;pick=null;callback(icon);dialog.close();return;}const list=getSlide()?.icons||[];const item={id:crypto.randomUUID(),icon,x:75,y:20,w:10,h:10,color:'#242624',rotation:0};selected=item.id;apply([...list,item]);dialog.close();}
  async function results(){const token=++generation;const rows=searchIcons(search.value,library.value,60,offset);grid.replaceChildren();status.textContent=tr('載入圖示…','Loading icons…');previous.disabled=offset===0;next.disabled=searchIcons(search.value,library.value,1,offset+60).length===0;
   try{const nodes=await Promise.all(rows.map(async icon=>{const button=make('button','','icon-choice');button.title=icon.name;button.setAttribute('aria-label',icon.name);button.dataset.icon=icon.id;const image=make('img');image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(await iconSVG(icon.id,'#242624'))}`;image.alt='';button.append(image,make('span',icon.name));button.onclick=()=>{try{insert(icon.id);}catch(e){notify(e.message);}};return button;}));if(token!==generation)return;grid.replaceChildren(...nodes);status.textContent=rows.length?tr(`第 ${offset+1}–${offset+rows.length} 個結果`,`${offset+1}–${offset+rows.length} results`):tr('找不到圖示，試試其他關鍵字。','No icons found. Try another term.');}
   catch(e){if(token===generation)status.textContent=e.message;}
@@ -21,7 +21,7 @@ export function setupIcons({getSlide,getLanguage,update,notify}){
  function copy(){const item=current();if(!item)return;clipboard=structuredClone(item);void navigator.clipboard?.writeText('slides-helper-icon:'+JSON.stringify(item)).catch(()=>{});notify(tr('圖示已複製，可貼到其他投影片。','Icon copied. Paste it onto another slide.'));render();}
  function paste(value=clipboard){if(!value)return;const icon={...value,id:crypto.randomUUID()};selected=icon.id;apply([...(getSlide()?.icons||[]),icon]);}
  function render(){
-  box.replaceChildren(make('h2',tr('圖示與素材','Icons and assets')));const add=make('button',tr('挑選圖示 ＋','Insert icon +'));add.id='icon-open';add.onclick=()=>{offset=0;dialog.showModal();search.focus();void results();};box.append(add);
+  box.replaceChildren(make('h2',tr('圖示與素材','Icons and assets')));const add=make('button',tr('挑選圖示 ＋','Insert icon +'));add.id='icon-open';add.onclick=()=>{pick=null;offset=0;dialog.showModal();search.focus();void results();};box.append(add);
   const icons=getSlide()?.icons||[];if(!icons.some(i=>i.id===selected))selected=icons[0]?.id||'';
   const list=make('select');list.id='icon-layer';list.ariaLabel=tr('圖示圖層','Icon layer');for(const icon of icons){const o=make('option',icon.icon.split('/').at(-1));o.value=icon.id;list.append(o);}list.value=selected;list.onchange=()=>{selected=list.value;render();};box.append(list);
   const item=current();
@@ -30,5 +30,5 @@ export function setupIcons({getSlide,getLanguage,update,notify}){
  }
  document.addEventListener('paste',event=>{const target=event.target;if(target instanceof HTMLElement&&(['INPUT','TEXTAREA'].includes(target.tagName)||target.isContentEditable))return;if(document.getElementById('editor').hidden)return;const text=event.clipboardData?.getData('text/plain');if(!text?.startsWith('slides-helper-icon:'))return;try{const [item]=validateIcons([JSON.parse(text.slice(19))]);paste(item);event.preventDefault();}catch(e){notify(e.message);}});
  document.addEventListener('keydown',event=>{const target=event.target;if(target instanceof HTMLElement&&(['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable))return;if(document.getElementById('editor').hidden||!(event.ctrlKey||event.metaKey))return;if(event.key.toLowerCase()==='c'&&current()){copy();event.preventDefault();}if(event.key.toLowerCase()==='v'&&clipboard){paste();event.preventDefault();}});
- render();return {render};
+ render();return {render,choose:callback=>{pick=callback;offset=0;dialog.showModal();search.focus();void results();}};
 }

@@ -1,13 +1,21 @@
 // Real application and SQLite, with a local HTTP-only generation provider fixture.
 import http from 'node:http';
 import {createApp} from '../server.js';
+import {startWorkflow} from '../core/workflow.js';
 const upstream=http.createServer(async(request,response)=>{
  let raw='';for await(const chunk of request)raw+=chunk;
  const payload=JSON.parse(raw);
  if(payload.model!=='openrouter/free'||payload.provider.max_price.prompt!==0||payload.provider.max_price.completion!==0){response.writeHead(400);response.end('{}');return;}
- const content=payload.messages.at(-1).content;
+ const parts=payload.messages.at(-1).content;
+ const content=typeof parts==='string'?parts:parts.find(part=>part.type==='text')?.text||'';
+ const system=payload.messages[0].content;
+ let answer;
+ if(system.includes('Review the rendered slide image')){if(!Array.isArray(parts)||!parts.some(p=>p.type==='image_url'&&p.image_url.url.startsWith('data:image/png;base64,'))){response.writeHead(400);response.end('{}');return;}answer={pass:true,scores:{content:5,style:4,coherence:5},issues:[]};}
+ else if(system.includes('presentation strategist')||system.includes('presentation editor')||system.startsWith('Revise the existing outline')){const context=JSON.parse(content),input=context.input||context.material?.input;const draft=startWorkflow(input);answer={title:draft.title,slides:draft.workflow.outline};}
+ else if(system.startsWith('Translate the deck')){const c=JSON.parse(content);answer={language:c.language,title:'Translated edition',slides:c.slides.map(s=>({id:s.id,title:s.title,body:s.body,notes:s.notes,items:s.design?.items?.map(i=>({label:i.label,detail:i.detail})),columns:s.design?.columns,rows:s.design?.rows,designText:{eyebrow:s.design?.eyebrow||'',summary:s.design?.summary||'',caption:s.design?.caption||''},sections:(s.sections||[]).map(v=>({id:v.id,title:v.title,script:v.script}))}))};}
+ else if(system.includes('Author a specific visual composition')){const c=JSON.parse(content),original=c.context||c;answer={slides:original.slides.map(s=>({title:s.title,body:s.body,notes:s.notes,design:{...s.design,eyebrow:'Refined design'}}))};}
  if(content.includes('MOCK_ERROR')){response.writeHead(429);response.end('{}');return;}
- const send=()=>{if(response.destroyed)return;response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:JSON.stringify({title:'Generated example',slides:[{layout:'title',title:'A useful idea',body:'One clear takeaway',notes:'Generated notes',duration:60},{layout:'bullets',title:'Next steps',body:'Review\nRehearse',notes:'Invite questions',duration:60}]})}}]}));};
+ const send=()=>{if(response.destroyed)return;response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:JSON.stringify(answer||{title:'Generated example',slides:[{layout:'title',title:'A useful idea',body:'One clear takeaway',notes:'Generated notes',duration:60},{layout:'bullets',title:'Next steps',body:'Review\nRehearse',notes:'Invite questions',duration:60}]})}}]}));};
  if(content.includes('MOCK_SLOW')){const timer=setTimeout(send,3000);response.on('close',()=>clearTimeout(timer));}else send();
 });
 await new Promise(resolve=>upstream.listen(0,'127.0.0.1',resolve));
