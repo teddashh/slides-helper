@@ -10,9 +10,10 @@ export const ICONS=Object.entries(catalog).map(([id,data])=>{
   const translated=Object.entries(keywords).filter(([key])=>name.includes(key)).map(([,value])=>value).join(' ');
   return {id,name:name.replaceAll('-',' '),library:id.split('/')[0],category:data[0],tags:`${data[1]} ${aliases[data[0]]||''} ${translated}`};
 });
+const searchText=ICONS.map(item=>`${item.name} ${item.tags} ${item.category}`.toLowerCase());
 export function searchIcons(query='',library='',limit=120,offset=0){
   const terms=String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return ICONS.filter(item=>(!library||item.library===library)&&terms.every(term=>`${item.name} ${item.tags} ${item.category}`.toLowerCase().includes(term))).slice(Math.max(0,offset),Math.max(0,offset)+Math.min(500,Math.max(0,limit)));
+  return ICONS.filter((item,index)=>(!library||item.library===library)&&terms.every(term=>searchText[index].includes(term))).slice(Math.max(0,offset),Math.max(0,offset)+Math.min(500,Math.max(0,limit)));
 }
 export async function iconSVG(id,color='#242624'){
   const entry=(await vectorCatalog())[id];
