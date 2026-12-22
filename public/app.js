@@ -161,9 +161,22 @@ function inputValue(event) { const target = event.target; return target instance
 function clone(value) { return structuredClone(value); }
 function stamp() { return new Date().toISOString(); }
 function saveLocal() {
-  if (!deck) return;
-  library[deck.id] = { deck: clone(deck), modifiedAt: stamp(), dirty: true, storageRevision: library[deck.id]?.storageRevision || 0 };
+  if (!deck) return false;
+  let candidate;
+  try { candidate = validateDeck(deck); }
+  catch (error) {
+    const previous = library[deck.id]?.deck;
+    if (previous) {
+      deck = clone(previous); selected = Math.min(selected, deck.slides.length - 1);
+      renderEditor(); if (presenting) renderLive();
+    }
+    $('save-state').textContent = t('invalidChange');
+    toast(`${t('invalidChange')} ${error.message}`);
+    return false;
+  }
+  library[deck.id] = { deck: candidate, modifiedAt: stamp(), dirty: true, storageRevision: library[deck.id]?.storageRevision || 0 };
   persistDeckEntry(deck.id);
+  return true;
 }
 function scheduleSave() { saveLocal(); }
 function remember() {
@@ -485,7 +498,7 @@ function wire() {
   $('markdown-open').addEventListener('click', () => $('markdown-dialog').showModal());
   $('markdown-create').addEventListener('click', () => { try { openDeck(fromMarkdown($('markdown-text').value)); saveLocal(); $('markdown-dialog').close(); } catch (error) { toast(error.message); } });
   $('refresh-server').addEventListener('click', loadServerDecks); $('sync-deck').addEventListener('click', saveServer);
-  $('export-json').addEventListener('click', () => { saveLocal(); download(new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' }), filename('json')); });
+  $('export-json').addEventListener('click', () => { saveLocal(); download(new Blob([JSON.stringify(deck)], { type: 'application/json' }), filename('json')); });
   $('export-pptx').addEventListener('click', exportPptx);
   $('print').addEventListener('click', () => { $('print-deck').replaceChildren(...deck.slides.map((slide, index) => { const page = element('div', null, 'print-page'); renderSlide(page, slide, currentTheme(), index, deck.slides.length, deck.title); return page; })); window.print(); });
   for (const [id, key] of [['slide-title','title'],['slide-body','body'],['slide-notes','notes']]) {

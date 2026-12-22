@@ -1,3 +1,5 @@
+import { validateDeck, LIMITS } from './core/deck.js';
+
 /** Durable browser documents use IndexedDB so visual decks do not hit localStorage's small quota. */
 export function openDocumentStore(namespace) {
   return new Promise((resolve, reject) => {
@@ -42,6 +44,7 @@ export function readDeckRecords(database) {
 }
 /** Compare and write in one transaction; a stale tab creates a recoverable draft. */
 export function saveDeckRecord(database, entry, conflictSuffix) {
+  const candidate = { ...entry, deck: validateDeck(entry.deck) };
   return new Promise((resolve, reject) => {
     const transaction = database.transaction('documents', 'readwrite');
     const store = transaction.objectStore('documents');
@@ -51,12 +54,14 @@ export function saveDeckRecord(database, entry, conflictSuffix) {
       const previous = request.result;
       const revision = previous?.storageRevision || 0;
       const conflict = revision !== (entry.storageRevision || 0);
-      const record = structuredClone(entry);
+      const record = structuredClone(candidate);
       if (conflict) {
         record.deck.id = crypto.randomUUID(); record.deck.revision = 0;
-        record.deck.title = (record.deck.title + conflictSuffix).slice(0, 300);
+        record.deck.title = (record.deck.title + conflictSuffix).slice(0, LIMITS.title);
         record.storageRevision = 1;
       } else record.storageRevision = revision + 1;
+      try { record.deck = validateDeck(record.deck); }
+      catch (error) { transaction.abort(); reject(error); return; }
       store.put(record, `deck:${record.deck.id}`);
       result = { entry: record, conflict, previous };
     };

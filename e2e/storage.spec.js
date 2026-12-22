@@ -27,3 +27,23 @@ test('stale same-deck edits preserve both tabs as separate drafts',async({contex
  await page.reload();await page.locator('#deck-list button').filter({hasText:'Shared draft'}).filter({hasNotText:'衝突副本'}).click();await expect(page.locator('#slide-title')).toHaveValue('First author edit');
  await second.close();
 });
+
+test('visual duplication beyond the image budget preserves the last valid deck after reload',async({page})=>{
+ // A small decodable PNG with trailing padding exercises the encoded-image budget.
+ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a11cAAAAASUVORK5CYII=','base64');
+ const image='data:image/png;base64,'+Buffer.concat([pixel,Buffer.alloc(1650000-pixel.length)]).toString('base64');
+ const deck={schemaVersion:1,id:'visual-budget-fixture',title:'Visual budget regression',theme:'editorial',revision:0,slides:Array.from({length:5},(_,index)=>({id:`slide-${index}`,layout:'title',title:`Visual ${index+1}`,body:'',notes:'Keep these notes',duration:60,drawings:[],image}))};
+ await page.goto('/');await page.locator('#file-input').setInputFiles({name:'visual-budget.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});
+ await expect(page.locator('#slide-list li')).toHaveCount(5);await settled(page);
+ await page.locator('#duplicate-slide').click();await expect(page.locator('#slide-list li')).toHaveCount(5);
+ await expect(page.locator('#toast')).toContainText('保留');
+ await page.reload();await expect(page.locator('#deck-list button')).toHaveCount(1);await page.locator('#deck-list button').click();await expect(page.locator('#slide-list li')).toHaveCount(5);
+ const boundary=await page.evaluate(async()=>{
+  const {openDocumentStore,readDeckRecords,saveDeckRecord}=await import('/storage.js');
+  const db=await openDocumentStore('slides-helper');const [entry]=await readDeckRecords(db);
+  const invalid=structuredClone(entry);invalid.deck.slides.push({...invalid.deck.slides[0],id:crypto.randomUUID()});
+  let rejected=false;try{await saveDeckRecord(db,invalid,' conflict');}catch{rejected=true;}
+  const [saved]=await readDeckRecords(db);db.close();return {rejected,count:saved.deck.slides.length};
+ });
+ expect(boundary).toEqual({rejected:true,count:5});
+});
