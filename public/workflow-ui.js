@@ -1,5 +1,6 @@
 import {adoptWorkflow,startWorkflow,selectProposal,updateOutline,approveOutline,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {COMPOSITIONS,updateSlideBody} from './core/design.js';
+import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide} from './studio-tools.js';
 import {renderSlide} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
@@ -8,12 +9,12 @@ export function setupWorkflow({getDeck,getSelected,getTheme,getLanguage,commit,n
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let creating=false;
- let materialController=null;
+ let materialController=null,notebookPanel=null;
  let sources=[],busy=false,controller=null,view='material',active=false,referenceImage='',key='';
  const field=(label,value='',kind='input')=>{const wrap=make('label'),input=make(kind);wrap.append(make('span',label),input);input.value=value;if(kind==='textarea')input.rows=4;return {wrap,input};};
  const button=(label,fn,className='')=>{const b=make('button',label,className);b.type='button';b.addEventListener('click',()=>{try{const r=fn();if(r?.catch)r.catch(e=>notify(e.message));}catch(e){notify(e.message);}});return b;};
  function apply(next){creating=false;commit(next);render();}
- function close(){materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
+ function close(){notebookPanel?.dispose();notebookPanel=null;materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
  function open(fresh=false){if(!fresh&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;referenceImage='';sources=fresh?[]:clone(getDeck()?.workflow?.input.sources||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
  const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
@@ -82,6 +83,7 @@ export function setupWorkflow({getDeck,getSelected,getTheme,getLanguage,commit,n
   const notebook=make('details','','source-input');notebook.id='notebook-import';notebook.append(make('summary',tr('從 NotebookLM 筆記或來源匯入','Import NotebookLM notes or sources')),make('p',tr('在 NotebookLM 開啟筆記或來源，複製文字後貼到下方；下載的 PDF 或文字檔可用上方的上傳功能。此匯入不連接帳號，也不讀取登入憑證。','Open a note or source in NotebookLM and paste its exported text below. Downloaded PDF or text files can use the uploader above. This import does not connect your account or read login credentials.')));
   const notebookName=field(tr('筆記本與來源名稱','Notebook and source name'),'');notebookName.input.id='notebook-name';const notebookText=field(tr('匯出的筆記或來源文字','Exported note or source text'),'','textarea');notebookText.input.id='notebook-text';notebookText.input.maxLength=20000;
   const notebookAdd=button(tr('匯入為必須保留的來源','Import as a required source'),()=>{if(!notebookName.input.value.trim()||!notebookText.input.value.trim())throw new Error(tr('請填入來源名稱與文字。','Enter the source name and text.'));addSources([{id:crypto.randomUUID(),title:'NotebookLM · '+notebookName.input.value.trim(),text:notebookText.input.value,priority:'must'}]);notebookText.input.value='';});notebookAdd.id='notebook-add';notebook.append(notebookName.wrap,notebookText.wrap,notebookAdd);panel.append(notebook);
+  notebookPanel=setupNotebooks({addSources,available,notify,getLanguage});panel.append(notebookPanel);
   const gather=()=>({brief:brief.input.value,audience:audience.input.value,purpose:purpose.input.value,targetLength:Number(length.input.value),language:language.input.value,author:author.input.value,reportDate:date.input.value,confidential:confidentiality.checked,footer:footer.input.value||(confidentiality.checked?tr('保密資料','Confidential'):''),sources:clone(sources)});
   const actions=make('div','','workflow-actions');const local=button(tr('建立大綱提案','Create outline proposals'),()=>{const next=startWorkflow(gather(),getTheme().id);view='outline';apply(next);},'primary');local.id='outline-create';
   actions.append(local,make('span',tr('本機規則整理，無需金鑰。AI 策劃可於下方啟用。','Local organization without a key. Optional AI planning below.'),'small'));panel.append(actions);
@@ -250,6 +252,6 @@ export function setupWorkflow({getDeck,getSelected,getTheme,getLanguage,commit,n
   aiControls('review',async()=>({deck:getDeck(),slideIndex:Number(reviewSlide.value),options:{referenceImage:await captureSlide(getDeck().slides[Number(reviewSlide.value)],getTheme(),Number(reviewSlide.value),d.slides.length,d.title)}}),tr('免費 AI 視覺審查此頁','Review this rendered slide with free AI'));
   aiControls('translate',()=>({deck:getDeck(),language:target.value}),tr('使用免費 AI 翻譯','Translate with free AI'));
  }
- function render(){if(!active)return;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();}
+ function render(){if(!active)return;notebookPanel?.dispose();notebookPanel=null;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();}
  return {open,render,close};
 }

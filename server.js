@@ -1,3 +1,6 @@
+import {createNotebookHandler} from './lib/notebooks.js';
+import {tmpdir} from 'node:os';
+import {randomUUID} from 'node:crypto';
 import {narrationCapabilities} from './lib/speech.js';
 import http from 'node:http';
 import {readFile,stat,rm} from 'node:fs/promises';
@@ -22,8 +25,10 @@ async function readJson(request){
   try{return JSON.parse((await body(request,20*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
 }
 
-export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace='',generationFetch=globalThis.fetch}={}){
+export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={}}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
+  const notebookDirectory=database===':memory:'?path.join(tmpdir(),'slides-notebooks-'+randomUUID()):path.resolve(database)+'.notebooks';
+  const notebooks=createNotebookHandler({directory:notebookDirectory,...notebookOptions});
   const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch});const workers=new Set();const cancellations=new Set();
   async function convert(operation,value,signal=undefined){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
@@ -65,6 +70,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(request.headers.origin&&request.headers.origin!==`${embedded&&request.protocol==='https'?'https':'http'}://${request.headers.host}`)throw new StoreError('Cross-origin requests are not allowed',403);
       if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
       const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
+      if(await notebooks(request,response,url))return;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
       const conversionRoutes={'/api/narration':'narration','/api/material':'material','/api/export/pptx':'export','/api/import/pptx':url.searchParams.get('mode')==='visual'?'visual':'import'};
@@ -125,7 +131,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
     }
   };
   let closed=false;
-  const closeStore=()=>{if(closed)return;closed=true;generation.close();for(const cancel of cancellations)cancel();store.close();};
+  const closeStore=()=>{if(closed)return;closed=true;notebooks.close();if(database===':memory:'&&!('directory' in notebookOptions))void rm(notebookDirectory,{recursive:true,force:true});generation.close();for(const cancel of cancellations)cancel();store.close();};
   const server=Object.assign(http.createServer(handleRequest),{handleRequest,closeStore});
   server.requestTimeout=30000;server.headersTimeout=10000;server.keepAliveTimeout=5000;
   server.on('close',server.closeStore);
