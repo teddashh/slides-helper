@@ -1,9 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {COMPOSITIONS,composeSlide,designSlide,validateDesign,reviewDesign} from '../core/design.js';
+import {COMPOSITIONS,composeSlide,designSlide,validateDesign,reviewDesign,updateSlideBody} from '../core/design.js';
 import {ICONS,iconSVG,validateIcons,searchIcons} from '../core/icons.js';
 
 const base={id:'slide',title:'從研究走向實踐',body:'觀察：記錄使用者的實際操作\n整理：找出反覆出現的需求\n驗證：用原型確認改善方向',notes:'講稿',layout:'bullets',duration:60,drawings:[]};
+test('editing rich slide text changes rendered content while retaining icons, imagery and speaker data',()=>{
+ const slide={...base,design:{...designSlide(base,'comparison'),eyebrow:'Evidence',items:[{label:'Old',detail:'Old detail',icon:ICONS[0].id}]}};
+ const next=updateSlideBody(slide,'New label: New detail');
+ assert.equal(next.design.items[0].icon,ICONS[0].id);assert.equal(next.design.eyebrow,'Evidence');assert.equal(next.notes,slide.notes);
+ const visible=composeSlide(next).nodes.filter(n=>n.type==='text').map(n=>n.text).join('\n');assert.match(visible,/New label/);assert.match(visible,/New detail/);assert.doesNotMatch(visible,/Old detail/);assert.equal(slide.design.items[0].label,'Old');
+ const cover=updateSlideBody({...slide,design:{...slide.design,composition:'cover',summary:'Old subtitle'}},'New subtitle');assert.equal(cover.design.summary,'New subtitle');
+ const table=updateSlideBody({...slide,design:{...slide.design,composition:'table',columns:['Old'],rows:[['Old']]}},'Name | Value\nSample | 42');assert.deepEqual(table.design.rows,[['Sample','42']]);
+});
+test('times ratios and URLs retain their punctuation in editable visual content',()=>{
+ const slide={...base,body:'Saturday opens at 09:00.\nReference https://example.org/page\nRatio 8:1'};const scene=composeSlide({...slide,design:designSlide(slide,'comparison')});const visible=scene.nodes.filter(n=>n.type==='text').map(n=>n.text).join('\n');for(const text of ['09:00','https://example.org/page','8:1'])assert.ok(visible.includes(text),text);
+});
 test('every composition uses bounded editable scene nodes and preserves source wording',()=>{
  for(const composition of COMPOSITIONS){
   const slide={...base,design:designSlide(base,composition)};

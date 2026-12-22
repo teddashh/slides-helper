@@ -27,7 +27,7 @@ export function designSlide(slide,composition='editorial'){
  const body=String(slide.body||'');
  let lines=body.split('\n').map(s=>s.replace(/^[-*•]\s*/, '').trim()).filter(Boolean);
  if(lines.length>24||lines.some(line=>line.length>1000))lines=body.match(/[\s\S]{1,900}/g)||[];
- const items=lines.map(line=>{const match=line.match(/^([^：:]{1,120})[：:]\s*([\s\S]*)$/);return {label:match?match[1]:line.slice(0,120),detail:match?match[2]:line.slice(120)};});
+ const items=lines.map(line=>{const parsed=line.match(/^([^：:]{1,120})(?:：\s*|:\s+)([\s\S]*)$/);const match=parsed&&!( /\d$/.test(parsed[1])&&/^\d/.test(parsed[2]) )?parsed:null;return {label:match?match[1]:line.slice(0,120),detail:match?match[2]:line.slice(120)};});
  const result=/** @type {any} */({composition,eyebrow:'',summary:'',items:items.slice(0,24)});
  if(composition==='table'){
   const rows=lines.map(line=>line.split('|').map(c=>c.trim()).filter(Boolean));
@@ -37,6 +37,15 @@ export function designSlide(slide,composition='editorial'){
  if(['metrics','bar-chart'].includes(composition))result.items=items.map(item=>{const n=item.detail.match(/^(-?\d+(?:\.\d+)?)\s*(?:%|％)?$/);return n?{...item,value:Number(n[1])}:item;});
  if(slide.design?.image)result.image=slide.design.image;
  return validateDesign(result);
+}
+/** Keep the plain-text editor and editable design content in sync after a user edit. */
+export function updateSlideBody(slide,body){
+ const next={...slide,body};if(!slide.design)return next;
+ const previous=slide.design,parsed=designSlide(next,previous.composition);
+ next.design={...previous,...parsed,eyebrow:previous.eyebrow,summary:['cover','section'].includes(previous.composition)?body:previous.summary,
+  items:parsed.items.map((item,index)=>({...item,...(previous.items[index]?.icon?{icon:previous.items[index].icon}:{})}))};
+ if(previous.composition==='table'){next.design.columns=parsed.columns||[];next.design.rows=parsed.rows||[];}
+ next.design=validateDesign(next.design);return next;
 }
 export function wrapText(text,width,size){
  const lines=[];
