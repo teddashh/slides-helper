@@ -2,62 +2,178 @@
   {
     "schemaVersion": 1,
     "id": "example-editorial",
-    "title": "把想法說清楚",
+    "title": "一個主張，讓證據說話",
     "theme": "editorial",
     "slides": [
       {
         "id": "editorial-1",
         "layout": "title",
-        "title": "把想法說清楚",
-        "body": "Define your message",
-        "notes": "開場先說明這次分享的核心問題。",
+        "title": "一個主張，讓證據說話",
+        "body": "研究簡報與提案",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明研究簡報與提案。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "研究簡報與提案",
+          "summary": "研究簡報與提案",
+          "items": [
+            {
+              "label": "研究簡報與提案",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "editorial-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "先釐清聽眾要做的決定",
+        "body": "決定：聽完簡報後，聽眾需要選擇什麼？\n證據：只留下能支持這個選擇的資料。\n行動：把建議寫成可執行的下一步。",
+        "notes": "這是原創示範內容。依序說明決定、證據、行動，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "editorial",
+          "eyebrow": "研究簡報與提案",
+          "summary": "",
+          "items": [
+            {
+              "label": "決定",
+              "detail": "聽完簡報後，聽眾需要選擇什麼？"
+            },
+            {
+              "label": "證據",
+              "detail": "只留下能支持這個選擇的資料。"
+            },
+            {
+              "label": "行動",
+              "detail": "把建議寫成可執行的下一步。"
+            }
+          ]
+        }
       },
       {
         "id": "editorial-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "從觀察走到可驗證的提案",
+        "body": "觀察：記下真實情境與行為。\n歸納：找出反覆出現的需求。\n驗證：讓使用者試用原型。\n調整：依回饋修正假設。",
+        "notes": "這是原創示範內容。依序說明觀察、歸納、驗證、調整，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "研究簡報與提案",
+          "summary": "",
+          "items": [
+            {
+              "label": "觀察",
+              "detail": "記下真實情境與行為。"
+            },
+            {
+              "label": "歸納",
+              "detail": "找出反覆出現的需求。"
+            },
+            {
+              "label": "驗證",
+              "detail": "讓使用者試用原型。"
+            },
+            {
+              "label": "調整",
+              "detail": "依回饋修正假設。"
+            }
+          ]
+        }
       },
       {
         "id": "editorial-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "兩種表達，兩種閱讀成本",
+        "body": "堆疊資訊：把所有資料放進同一頁，讓聽眾自行找結論。\n建立主張：先提出一個可理解的結論，再用證據支撐。",
+        "notes": "這是原創示範內容。依序說明堆疊資訊、建立主張，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "研究簡報與提案",
+          "summary": "",
+          "items": [
+            {
+              "label": "堆疊資訊",
+              "detail": "把所有資料放進同一頁，讓聽眾自行找結論。"
+            },
+            {
+              "label": "建立主張",
+              "detail": "先提出一個可理解的結論，再用證據支撐。"
+            }
+          ]
+        }
       },
       {
         "id": "editorial-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "把下一步交代清楚",
+        "body": "測試原型：設計團隊\n整理回饋：研究團隊\n確認方向：共同討論",
+        "notes": "這是原創示範內容。依序說明測試原型、整理回饋、確認方向，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "研究簡報與提案",
+          "summary": "",
+          "items": [
+            {
+              "label": "測試原型",
+              "detail": "設計團隊"
+            },
+            {
+              "label": "整理回饋",
+              "detail": "研究團隊"
+            },
+            {
+              "label": "確認方向",
+              "detail": "共同討論"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "測試原型",
+              "設計團隊"
+            ],
+            [
+              "整理回饋",
+              "研究團隊"
+            ],
+            [
+              "確認方向",
+              "共同討論"
+            ]
+          ]
+        }
       },
       {
         "id": "editorial-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "讓重要的事，被看見。",
+        "body": "用一個清楚的句子，取代十個模糊的重點。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "研究簡報與提案",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "用一個清楚的句子，取代十個模糊的重點。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -72,55 +188,174 @@
         "id": "swiss-1",
         "layout": "title",
         "title": "設計一場好簡報",
-        "body": "Design a presentation",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "瑞士網格與視覺秩序",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明瑞士網格與視覺秩序。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "瑞士網格與視覺秩序",
+          "summary": "瑞士網格與視覺秩序",
+          "items": [
+            {
+              "label": "瑞士網格與視覺秩序",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "swiss-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "建立共同的閱讀規則",
+        "body": "層級：標題、主張與細節各有角色。\n對齊：用同一條基準線串起內容。\n節奏：讓留白安排視線的停留。",
+        "notes": "這是原創示範內容。依序說明層級、對齊、節奏，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "icon-grid",
+          "eyebrow": "瑞士網格與視覺秩序",
+          "summary": "",
+          "items": [
+            {
+              "label": "層級",
+              "detail": "標題、主張與細節各有角色。",
+              "icon": "tabler-outline/eye"
+            },
+            {
+              "label": "對齊",
+              "detail": "用同一條基準線串起內容。",
+              "icon": "tabler-outline/notes"
+            },
+            {
+              "label": "節奏",
+              "detail": "讓留白安排視線的停留。",
+              "icon": "tabler-outline/target"
+            }
+          ]
+        }
       },
       {
         "id": "swiss-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "簡報製作的四個節點",
+        "body": "定義：確認受眾與目的\n編輯：整理內容與敘事\n設計：選擇符合內容的圖解\n演練：測試閱讀與講述節奏",
+        "notes": "這是原創示範內容。依序說明定義、編輯、設計、演練，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "瑞士網格與視覺秩序",
+          "summary": "",
+          "items": [
+            {
+              "label": "定義",
+              "detail": "確認受眾與目的"
+            },
+            {
+              "label": "編輯",
+              "detail": "整理內容與敘事"
+            },
+            {
+              "label": "設計",
+              "detail": "選擇符合內容的圖解"
+            },
+            {
+              "label": "演練",
+              "detail": "測試閱讀與講述節奏"
+            }
+          ]
+        }
       },
       {
         "id": "swiss-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "選擇符合內容的圖解",
+        "body": "比較型資料：並排差異，使用一致的衡量尺度。\n順序型內容：沿時間或步驟排列，標出方向。",
+        "notes": "這是原創示範內容。依序說明比較型資料、順序型內容，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "瑞士網格與視覺秩序",
+          "summary": "",
+          "items": [
+            {
+              "label": "比較型資料",
+              "detail": "並排差異，使用一致的衡量尺度。"
+            },
+            {
+              "label": "順序型內容",
+              "detail": "沿時間或步驟排列，標出方向。"
+            }
+          ]
+        }
       },
       {
         "id": "swiss-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "一份交付前的檢查表",
+        "body": "資訊：每頁是否只有一個主張？\n視覺：縮小後能否讀出層級？\n操作：投影、字型與連結是否正常？",
+        "notes": "這是原創示範內容。依序說明資訊、視覺、操作，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "瑞士網格與視覺秩序",
+          "summary": "",
+          "items": [
+            {
+              "label": "資訊",
+              "detail": "每頁是否只有一個主張？"
+            },
+            {
+              "label": "視覺",
+              "detail": "縮小後能否讀出層級？"
+            },
+            {
+              "label": "操作",
+              "detail": "投影、字型與連結是否正常？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "資訊",
+              "每頁是否只有一個主張？"
+            ],
+            [
+              "視覺",
+              "縮小後能否讀出層級？"
+            ],
+            [
+              "操作",
+              "投影、字型與連結是否正常？"
+            ]
+          ]
+        }
       },
       {
         "id": "swiss-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "清楚，是設計的基本功。",
+        "body": "讓形式服務內容，也讓聽眾保留思考的空間。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "瑞士網格與視覺秩序",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "讓形式服務內容，也讓聽眾保留思考的空間。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -135,55 +370,167 @@
         "id": "ink-1",
         "layout": "title",
         "title": "留白的力量",
-        "body": "The power of space",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "東方書頁與閱讀節奏",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明東方書頁與閱讀節奏。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "東方書頁與閱讀節奏",
+          "summary": "東方書頁與閱讀節奏",
+          "items": [
+            {
+              "label": "東方書頁與閱讀節奏",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "ink-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "留白並不代表沒有內容",
+        "body": "停留：重要訊息需要被看見的時間。\n分組：距離能讓相關內容自然聚合。\n節奏：稀疏與密集交替，閱讀才有層次。",
+        "notes": "這是原創示範內容。依序說明停留、分組、節奏，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "editorial",
+          "eyebrow": "東方書頁與閱讀節奏",
+          "summary": "",
+          "items": [
+            {
+              "label": "停留",
+              "detail": "重要訊息需要被看見的時間。"
+            },
+            {
+              "label": "分組",
+              "detail": "距離能讓相關內容自然聚合。"
+            },
+            {
+              "label": "節奏",
+              "detail": "稀疏與密集交替，閱讀才有層次。"
+            }
+          ]
+        }
       },
       {
         "id": "ink-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "讓版面慢下來",
+        "body": "擁擠的頁面：每一個元素都在爭取注意力。\n有秩序的頁面：主張先被看見，細節在需要時出現。",
+        "notes": "這是原創示範內容。依序說明擁擠的頁面、有秩序的頁面，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "東方書頁與閱讀節奏",
+          "summary": "",
+          "items": [
+            {
+              "label": "擁擠的頁面",
+              "detail": "每一個元素都在爭取注意力。"
+            },
+            {
+              "label": "有秩序的頁面",
+              "detail": "主張先被看見，細節在需要時出現。"
+            }
+          ]
+        }
       },
       {
         "id": "ink-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "閱讀的三個距離",
+        "body": "遠看：辨認主題與焦點。\n近讀：理解資料與關係。\n回想：記得一句核心主張。",
+        "notes": "這是原創示範內容。依序說明遠看、近讀、回想，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "東方書頁與閱讀節奏",
+          "summary": "",
+          "items": [
+            {
+              "label": "遠看",
+              "detail": "辨認主題與焦點。"
+            },
+            {
+              "label": "近讀",
+              "detail": "理解資料與關係。"
+            },
+            {
+              "label": "回想",
+              "detail": "記得一句核心主張。"
+            }
+          ]
+        }
       },
       {
         "id": "ink-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "調整之前，先做減法",
+        "body": "裝飾：是否有明確用途？\n重複：是否能合併表達？\n細節：是否應放入講者筆記？",
+        "notes": "這是原創示範內容。依序說明裝飾、重複、細節，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "東方書頁與閱讀節奏",
+          "summary": "",
+          "items": [
+            {
+              "label": "裝飾",
+              "detail": "是否有明確用途？"
+            },
+            {
+              "label": "重複",
+              "detail": "是否能合併表達？"
+            },
+            {
+              "label": "細節",
+              "detail": "是否應放入講者筆記？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "裝飾",
+              "是否有明確用途？"
+            ],
+            [
+              "重複",
+              "是否能合併表達？"
+            ],
+            [
+              "細節",
+              "是否應放入講者筆記？"
+            ]
+          ]
+        }
       },
       {
         "id": "ink-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "把空間留給理解。",
+        "body": "不必把每個角落填滿；讓內容有呼吸的餘地。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "東方書頁與閱讀節奏",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "不必把每個角落填滿；讓內容有呼吸的餘地。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -198,55 +545,170 @@
         "id": "bauhaus-1",
         "layout": "title",
         "title": "形式追隨功能",
-        "body": "Form follows function",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "以構成表達內容",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明以構成表達內容。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "以構成表達內容",
+          "summary": "以構成表達內容",
+          "items": [
+            {
+              "label": "以構成表達內容",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "bauhaus-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "形狀各有自己的任務",
+        "body": "圓形：標記起點、角色與循環。\n方形：承載可以比較的資訊。\n線條：連接元素並說明關係。",
+        "notes": "這是原創示範內容。依序說明圓形、方形、線條，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "icon-grid",
+          "eyebrow": "以構成表達內容",
+          "summary": "",
+          "items": [
+            {
+              "label": "圓形",
+              "detail": "標記起點、角色與循環。",
+              "icon": "tabler-outline/eye"
+            },
+            {
+              "label": "方形",
+              "detail": "承載可以比較的資訊。",
+              "icon": "tabler-outline/notes"
+            },
+            {
+              "label": "線條",
+              "detail": "連接元素並說明關係。",
+              "icon": "tabler-outline/target"
+            }
+          ]
+        }
       },
       {
         "id": "bauhaus-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "將抽象概念轉成圖解",
+        "body": "拆解：找出概念的組成部分。\n連接：說明部分之間的關係。\n排列：依重要性建立視覺順序。",
+        "notes": "這是原創示範內容。依序說明拆解、連接、排列，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "以構成表達內容",
+          "summary": "",
+          "items": [
+            {
+              "label": "拆解",
+              "detail": "找出概念的組成部分。"
+            },
+            {
+              "label": "連接",
+              "detail": "說明部分之間的關係。"
+            },
+            {
+              "label": "排列",
+              "detail": "依重要性建立視覺順序。"
+            }
+          ]
+        }
       },
       {
         "id": "bauhaus-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "視覺對比建立主次",
+        "body": "主訊息：尺寸較大、位置穩定、周圍留白。\n輔助訊息：支援主張，維持清楚但克制的層級。",
+        "notes": "這是原創示範內容。依序說明主訊息、輔助訊息，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "以構成表達內容",
+          "summary": "",
+          "items": [
+            {
+              "label": "主訊息",
+              "detail": "尺寸較大、位置穩定、周圍留白。"
+            },
+            {
+              "label": "輔助訊息",
+              "detail": "支援主張，維持清楚但克制的層級。"
+            }
+          ]
+        }
       },
       {
         "id": "bauhaus-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "構成檢查",
+        "body": "形狀：是否對應實際意義？\n比例：重要內容是否足夠突出？\n色彩：是否用來區分而非填滿？",
+        "notes": "這是原創示範內容。依序說明形狀、比例、色彩，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "以構成表達內容",
+          "summary": "",
+          "items": [
+            {
+              "label": "形狀",
+              "detail": "是否對應實際意義？"
+            },
+            {
+              "label": "比例",
+              "detail": "重要內容是否足夠突出？"
+            },
+            {
+              "label": "色彩",
+              "detail": "是否用來區分而非填滿？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "形狀",
+              "是否對應實際意義？"
+            ],
+            [
+              "比例",
+              "重要內容是否足夠突出？"
+            ],
+            [
+              "色彩",
+              "是否用來區分而非填滿？"
+            ]
+          ]
+        }
       },
       {
         "id": "bauhaus-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "讓每個元素都有工作。",
+        "body": "刪去無法說明用途的裝飾，留下能幫助理解的形式。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "以構成表達內容",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "刪去無法說明用途的裝飾，留下能幫助理解的形式。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -261,55 +723,174 @@
         "id": "deco-1",
         "layout": "title",
         "title": "展覽提案",
-        "body": "Exhibition proposal",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "策展敘事與觀眾旅程",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明策展敘事與觀眾旅程。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "策展敘事與觀眾旅程",
+          "summary": "策展敘事與觀眾旅程",
+          "items": [
+            {
+              "label": "策展敘事與觀眾旅程",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "deco-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "把展覽變成一段旅程",
+        "body": "入口：提出一個值得探究的問題。\n探索：讓作品提供不同角度。\n停留：安排深入閱讀與互動。\n離開：帶走新的觀點與提問。",
+        "notes": "這是原創示範內容。依序說明入口、探索、停留、離開，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "timeline",
+          "eyebrow": "策展敘事與觀眾旅程",
+          "summary": "",
+          "items": [
+            {
+              "label": "入口",
+              "detail": "提出一個值得探究的問題。"
+            },
+            {
+              "label": "探索",
+              "detail": "讓作品提供不同角度。"
+            },
+            {
+              "label": "停留",
+              "detail": "安排深入閱讀與互動。"
+            },
+            {
+              "label": "離開",
+              "detail": "帶走新的觀點與提問。"
+            }
+          ]
+        }
       },
       {
         "id": "deco-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "內容與空間共同敘事",
+        "body": "內容線索：作品、文字、聲音與故事。\n空間線索：動線、光線、尺度與停留點。",
+        "notes": "這是原創示範內容。依序說明內容線索、空間線索，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "策展敘事與觀眾旅程",
+          "summary": "",
+          "items": [
+            {
+              "label": "內容線索",
+              "detail": "作品、文字、聲音與故事。"
+            },
+            {
+              "label": "空間線索",
+              "detail": "動線、光線、尺度與停留點。"
+            }
+          ]
+        }
       },
       {
         "id": "deco-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "觀眾需要不同閱讀入口",
+        "body": "快速瀏覽：一句主張與清楚的視覺。\n深入閱讀：作品資料與脈絡說明。\n參與互動：把觀察轉為自己的問題。",
+        "notes": "這是原創示範內容。依序說明快速瀏覽、深入閱讀、參與互動，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "icon-grid",
+          "eyebrow": "策展敘事與觀眾旅程",
+          "summary": "",
+          "items": [
+            {
+              "label": "快速瀏覽",
+              "detail": "一句主張與清楚的視覺。",
+              "icon": "tabler-outline/eye"
+            },
+            {
+              "label": "深入閱讀",
+              "detail": "作品資料與脈絡說明。",
+              "icon": "tabler-outline/notes"
+            },
+            {
+              "label": "參與互動",
+              "detail": "把觀察轉為自己的問題。",
+              "icon": "tabler-outline/target"
+            }
+          ]
+        }
       },
       {
         "id": "deco-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "製作項目與責任",
+        "body": "內容編輯：整理作品與敘事\n空間設計：規劃動線與照明\n現場測試：確認可讀性與使用安全",
+        "notes": "這是原創示範內容。依序說明內容編輯、空間設計、現場測試，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "策展敘事與觀眾旅程",
+          "summary": "",
+          "items": [
+            {
+              "label": "內容編輯",
+              "detail": "整理作品與敘事"
+            },
+            {
+              "label": "空間設計",
+              "detail": "規劃動線與照明"
+            },
+            {
+              "label": "現場測試",
+              "detail": "確認可讀性與使用安全"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "內容編輯",
+              "整理作品與敘事"
+            ],
+            [
+              "空間設計",
+              "規劃動線與照明"
+            ],
+            [
+              "現場測試",
+              "確認可讀性與使用安全"
+            ]
+          ]
+        }
       },
       {
         "id": "deco-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "好展覽，讓問題繼續。",
+        "body": "離開展場之後，觀眾仍然願意討論與探索。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "策展敘事與觀眾旅程",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "離開展場之後，觀眾仍然願意討論與探索。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -324,55 +905,167 @@
         "id": "botanical-1",
         "layout": "title",
         "title": "城市裡的自然",
-        "body": "Nature in the city",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "街區綠意的觀察筆記",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明街區綠意的觀察筆記。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "街區綠意的觀察筆記",
+          "summary": "街區綠意的觀察筆記",
+          "items": [
+            {
+              "label": "街區綠意的觀察筆記",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "botanical-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "綠意連接日常生活",
+        "body": "街道：遮蔭與步行的體驗。\n社區：居民共同照護的地方。\n公園：休憩、活動與生態的交會。",
+        "notes": "這是原創示範內容。依序說明街道、社區、公園，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "hub",
+          "eyebrow": "街區綠意的觀察筆記",
+          "summary": "",
+          "items": [
+            {
+              "label": "街道",
+              "detail": "遮蔭與步行的體驗。"
+            },
+            {
+              "label": "社區",
+              "detail": "居民共同照護的地方。"
+            },
+            {
+              "label": "公園",
+              "detail": "休憩、活動與生態的交會。"
+            }
+          ]
+        }
       },
       {
         "id": "botanical-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "先觀察，再提出改善",
+        "body": "走訪：記錄陽光、動線與停留點。\n訪談：了解不同使用者的需要。\n試作：小規模調整並觀察效果。",
+        "notes": "這是原創示範內容。依序說明走訪、訪談、試作，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "街區綠意的觀察筆記",
+          "summary": "",
+          "items": [
+            {
+              "label": "走訪",
+              "detail": "記錄陽光、動線與停留點。"
+            },
+            {
+              "label": "訪談",
+              "detail": "了解不同使用者的需要。"
+            },
+            {
+              "label": "試作",
+              "detail": "小規模調整並觀察效果。"
+            }
+          ]
+        }
       },
       {
         "id": "botanical-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "兩種維護方式",
+        "body": "單次佈置：重視完成時的外觀。\n長期照護：同時安排植物需求與維護責任。",
+        "notes": "這是原創示範內容。依序說明單次佈置、長期照護，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "街區綠意的觀察筆記",
+          "summary": "",
+          "items": [
+            {
+              "label": "單次佈置",
+              "detail": "重視完成時的外觀。"
+            },
+            {
+              "label": "長期照護",
+              "detail": "同時安排植物需求與維護責任。"
+            }
+          ]
+        }
       },
       {
         "id": "botanical-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "街區觀察紀錄",
+        "body": "光線：不同時段的日照與陰影\n水分：排水、雨水與澆灌條件\n活動：行走、休息與聚集的位置",
+        "notes": "這是原創示範內容。依序說明光線、水分、活動，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "街區綠意的觀察筆記",
+          "summary": "",
+          "items": [
+            {
+              "label": "光線",
+              "detail": "不同時段的日照與陰影"
+            },
+            {
+              "label": "水分",
+              "detail": "排水、雨水與澆灌條件"
+            },
+            {
+              "label": "活動",
+              "detail": "行走、休息與聚集的位置"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "光線",
+              "不同時段的日照與陰影"
+            ],
+            [
+              "水分",
+              "排水、雨水與澆灌條件"
+            ],
+            [
+              "活動",
+              "行走、休息與聚集的位置"
+            ]
+          ]
+        }
       },
       {
         "id": "botanical-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "自然，也是一種日常關係。",
+        "body": "從持續觀察與照護開始，讓綠意進入生活。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "街區綠意的觀察筆記",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "從持續觀察與照護開始，讓綠意進入生活。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -387,55 +1080,170 @@
         "id": "architecture-1",
         "layout": "title",
         "title": "光線與空間",
-        "body": "Light and space",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "建築觀察與材料研究",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明建築觀察與材料研究。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "建築觀察與材料研究",
+          "summary": "建築觀察與材料研究",
+          "items": [
+            {
+              "label": "建築觀察與材料研究",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "architecture-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "用光線組織空間",
+        "body": "直接光：形成清楚的方向與陰影。\n漫射光：提供均勻而柔和的閱讀環境。",
+        "notes": "這是原創示範內容。依序說明直接光、漫射光，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "建築觀察與材料研究",
+          "summary": "",
+          "items": [
+            {
+              "label": "直接光",
+              "detail": "形成清楚的方向與陰影。"
+            },
+            {
+              "label": "漫射光",
+              "detail": "提供均勻而柔和的閱讀環境。"
+            }
+          ]
+        }
       },
       {
         "id": "architecture-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "從一天看見空間變化",
+        "body": "早晨：觀察光線進入的方向。\n午後：記錄熱、亮度與活動區域。\n傍晚：確認照明與動線的轉換。",
+        "notes": "這是原創示範內容。依序說明早晨、午後、傍晚，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "timeline",
+          "eyebrow": "建築觀察與材料研究",
+          "summary": "",
+          "items": [
+            {
+              "label": "早晨",
+              "detail": "觀察光線進入的方向。"
+            },
+            {
+              "label": "午後",
+              "detail": "記錄熱、亮度與活動區域。"
+            },
+            {
+              "label": "傍晚",
+              "detail": "確認照明與動線的轉換。"
+            }
+          ]
+        }
       },
       {
         "id": "architecture-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "材料如何回應光線",
+        "body": "玻璃：穿透與反射帶來不同視線。\n木材：紋理與色溫改變空間感受。\n石材：表面與厚度表達重量。",
+        "notes": "這是原創示範內容。依序說明玻璃、木材、石材，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "icon-grid",
+          "eyebrow": "建築觀察與材料研究",
+          "summary": "",
+          "items": [
+            {
+              "label": "玻璃",
+              "detail": "穿透與反射帶來不同視線。",
+              "icon": "tabler-outline/eye"
+            },
+            {
+              "label": "木材",
+              "detail": "紋理與色溫改變空間感受。",
+              "icon": "tabler-outline/notes"
+            },
+            {
+              "label": "石材",
+              "detail": "表面與厚度表達重量。",
+              "icon": "tabler-outline/target"
+            }
+          ]
+        }
       },
       {
         "id": "architecture-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "設計檢視要點",
+        "body": "尺度：身體如何進入與停留？\n界面：室內外如何銜接？\n時間：使用情境如何隨日照變化？",
+        "notes": "這是原創示範內容。依序說明尺度、界面、時間，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "建築觀察與材料研究",
+          "summary": "",
+          "items": [
+            {
+              "label": "尺度",
+              "detail": "身體如何進入與停留？"
+            },
+            {
+              "label": "界面",
+              "detail": "室內外如何銜接？"
+            },
+            {
+              "label": "時間",
+              "detail": "使用情境如何隨日照變化？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "尺度",
+              "身體如何進入與停留？"
+            ],
+            [
+              "界面",
+              "室內外如何銜接？"
+            ],
+            [
+              "時間",
+              "使用情境如何隨日照變化？"
+            ]
+          ]
+        }
       },
       {
         "id": "architecture-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "讓光線成為空間的一部分。",
+        "body": "空間不只由牆面構成，也由時間、活動與感知構成。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "建築觀察與材料研究",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "空間不只由牆面構成，也由時間、活動與感知構成。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -450,55 +1258,174 @@
         "id": "atlas-1",
         "layout": "title",
         "title": "探索海洋",
-        "body": "Explore the ocean",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "從觀察到海洋知識",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明從觀察到海洋知識。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "從觀察到海洋知識",
+          "summary": "從觀察到海洋知識",
+          "items": [
+            {
+              "label": "從觀察到海洋知識",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "atlas-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "研究是一個持續循環",
+        "body": "提問：界定想理解的現象。\n觀察：記錄可重複的證據。\n分析：比較不同時間與地點。\n修正：用新資料更新解釋。",
+        "notes": "這是原創示範內容。依序說明提問、觀察、分析、修正，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cycle",
+          "eyebrow": "從觀察到海洋知識",
+          "summary": "",
+          "items": [
+            {
+              "label": "提問",
+              "detail": "界定想理解的現象。"
+            },
+            {
+              "label": "觀察",
+              "detail": "記錄可重複的證據。"
+            },
+            {
+              "label": "分析",
+              "detail": "比較不同時間與地點。"
+            },
+            {
+              "label": "修正",
+              "detail": "用新資料更新解釋。"
+            }
+          ]
+        }
       },
       {
         "id": "atlas-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "用不同工具閱讀海洋",
+        "body": "地圖：將資料放回空間脈絡。\n紀錄：保留時間與方法。\n影像：補充文字難以表達的細節。",
+        "notes": "這是原創示範內容。依序說明地圖、紀錄、影像，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "icon-grid",
+          "eyebrow": "從觀察到海洋知識",
+          "summary": "",
+          "items": [
+            {
+              "label": "地圖",
+              "detail": "將資料放回空間脈絡。",
+              "icon": "tabler-outline/eye"
+            },
+            {
+              "label": "紀錄",
+              "detail": "保留時間與方法。",
+              "icon": "tabler-outline/notes"
+            },
+            {
+              "label": "影像",
+              "detail": "補充文字難以表達的細節。",
+              "icon": "tabler-outline/target"
+            }
+          ]
+        }
       },
       {
         "id": "atlas-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "觀察與解釋分開記錄",
+        "body": "觀察：寫下直接看見或量到的現象。\n解釋：標示假設，以及尚待驗證的部分。",
+        "notes": "這是原創示範內容。依序說明觀察、解釋，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "從觀察到海洋知識",
+          "summary": "",
+          "items": [
+            {
+              "label": "觀察",
+              "detail": "寫下直接看見或量到的現象。"
+            },
+            {
+              "label": "解釋",
+              "detail": "標示假設，以及尚待驗證的部分。"
+            }
+          ]
+        }
       },
       {
         "id": "atlas-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "一份可回查的研究紀錄",
+        "body": "時間：何時進行觀察？\n位置：在哪裡取得資料？\n方法：使用哪些工具與程序？",
+        "notes": "這是原創示範內容。依序說明時間、位置、方法，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "從觀察到海洋知識",
+          "summary": "",
+          "items": [
+            {
+              "label": "時間",
+              "detail": "何時進行觀察？"
+            },
+            {
+              "label": "位置",
+              "detail": "在哪裡取得資料？"
+            },
+            {
+              "label": "方法",
+              "detail": "使用哪些工具與程序？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "時間",
+              "何時進行觀察？"
+            ],
+            [
+              "位置",
+              "在哪裡取得資料？"
+            ],
+            [
+              "方法",
+              "使用哪些工具與程序？"
+            ]
+          ]
+        }
       },
       {
         "id": "atlas-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "理解，始於願意繼續提問。",
+        "body": "讓資料支持解釋，也讓新的資料改變既有看法。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "從觀察到海洋知識",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "讓資料支持解釋，也讓新的資料改變既有看法。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -513,55 +1440,171 @@
         "id": "terracotta-1",
         "layout": "title",
         "title": "手作工作坊",
-        "body": "Craft workshop",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "材料、工具與創作過程",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明材料、工具與創作過程。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "材料、工具與創作過程",
+          "summary": "材料、工具與創作過程",
+          "items": [
+            {
+              "label": "材料、工具與創作過程",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "terracotta-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "循序完成一件作品",
+        "body": "準備：確認工具與工作環境。\n試作：用小樣本熟悉材料。\n製作：按步驟完成主要結構。\n修整：檢查細節並記錄心得。",
+        "notes": "這是原創示範內容。依序說明準備、試作、製作、修整，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "材料、工具與創作過程",
+          "summary": "",
+          "items": [
+            {
+              "label": "準備",
+              "detail": "確認工具與工作環境。"
+            },
+            {
+              "label": "試作",
+              "detail": "用小樣本熟悉材料。"
+            },
+            {
+              "label": "製作",
+              "detail": "按步驟完成主要結構。"
+            },
+            {
+              "label": "修整",
+              "detail": "檢查細節並記錄心得。"
+            }
+          ]
+        }
       },
       {
         "id": "terracotta-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "保留材料自己的特質",
+        "body": "控制：以工具建立輪廓與精度。\n回應：觀察紋理、彈性與自然差異。",
+        "notes": "這是原創示範內容。依序說明控制、回應，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "材料、工具與創作過程",
+          "summary": "",
+          "items": [
+            {
+              "label": "控制",
+              "detail": "以工具建立輪廓與精度。"
+            },
+            {
+              "label": "回應",
+              "detail": "觀察紋理、彈性與自然差異。"
+            }
+          ]
+        }
       },
       {
         "id": "terracotta-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "安排工作坊的節奏",
+        "body": "開場：示範基本操作與安全事項。\n練習：留時間試錯與交換觀察。\n分享：介紹作品與製作中的選擇。",
+        "notes": "這是原創示範內容。依序說明開場、練習、分享，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "timeline",
+          "eyebrow": "材料、工具與創作過程",
+          "summary": "",
+          "items": [
+            {
+              "label": "開場",
+              "detail": "示範基本操作與安全事項。"
+            },
+            {
+              "label": "練習",
+              "detail": "留時間試錯與交換觀察。"
+            },
+            {
+              "label": "分享",
+              "detail": "介紹作品與製作中的選擇。"
+            }
+          ]
+        }
       },
       {
         "id": "terracotta-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "完成前的確認",
+        "body": "結構：是否穩定且符合用途？\n表面：是否需要進一步修整？\n紀錄：保留了哪些可重複的方法？",
+        "notes": "這是原創示範內容。依序說明結構、表面、紀錄，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "材料、工具與創作過程",
+          "summary": "",
+          "items": [
+            {
+              "label": "結構",
+              "detail": "是否穩定且符合用途？"
+            },
+            {
+              "label": "表面",
+              "detail": "是否需要進一步修整？"
+            },
+            {
+              "label": "紀錄",
+              "detail": "保留了哪些可重複的方法？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "結構",
+              "是否穩定且符合用途？"
+            ],
+            [
+              "表面",
+              "是否需要進一步修整？"
+            ],
+            [
+              "紀錄",
+              "保留了哪些可重複的方法？"
+            ]
+          ]
+        }
       },
       {
         "id": "terracotta-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "把過程，也當成作品。",
+        "body": "每一次試作都留下材料、方法與選擇的線索。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "材料、工具與創作過程",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "每一次試作都留下材料、方法與選擇的線索。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -576,55 +1619,174 @@
         "id": "forest-1",
         "layout": "title",
         "title": "永續行動",
-        "body": "Sustainable action",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "把長期目標放進日常",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明把長期目標放進日常。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "把長期目標放進日常",
+          "summary": "把長期目標放進日常",
+          "items": [
+            {
+              "label": "把長期目標放進日常",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "forest-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "持續改善的循環",
+        "body": "盤點：了解現有資源與活動。\n選擇：設定一個可執行的目標。\n實踐：分工並記錄過程。\n回顧：確認改變與新的限制。",
+        "notes": "這是原創示範內容。依序說明盤點、選擇、實踐、回顧，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cycle",
+          "eyebrow": "把長期目標放進日常",
+          "summary": "",
+          "items": [
+            {
+              "label": "盤點",
+              "detail": "了解現有資源與活動。"
+            },
+            {
+              "label": "選擇",
+              "detail": "設定一個可執行的目標。"
+            },
+            {
+              "label": "實踐",
+              "detail": "分工並記錄過程。"
+            },
+            {
+              "label": "回顧",
+              "detail": "確認改變與新的限制。"
+            }
+          ]
+        }
       },
       {
         "id": "forest-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "從身邊可控制的地方開始",
+        "body": "資源：減少浪費並延長使用。\n協作：讓需要與方法被看見。\n紀錄：用可回查的資料討論成效。",
+        "notes": "這是原創示範內容。依序說明資源、協作、紀錄，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "icon-grid",
+          "eyebrow": "把長期目標放進日常",
+          "summary": "",
+          "items": [
+            {
+              "label": "資源",
+              "detail": "減少浪費並延長使用。",
+              "icon": "tabler-outline/eye"
+            },
+            {
+              "label": "協作",
+              "detail": "讓需要與方法被看見。",
+              "icon": "tabler-outline/notes"
+            },
+            {
+              "label": "紀錄",
+              "detail": "用可回查的資料討論成效。",
+              "icon": "tabler-outline/target"
+            }
+          ]
+        }
       },
       {
         "id": "forest-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "目標與證據必須一起出現",
+        "body": "提出承諾：說明想改善的方向。\n提供紀錄：說明怎麼量測，以及實際改變。",
+        "notes": "這是原創示範內容。依序說明提出承諾、提供紀錄，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "把長期目標放進日常",
+          "summary": "",
+          "items": [
+            {
+              "label": "提出承諾",
+              "detail": "說明想改善的方向。"
+            },
+            {
+              "label": "提供紀錄",
+              "detail": "說明怎麼量測，以及實際改變。"
+            }
+          ]
+        }
       },
       {
         "id": "forest-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "行動紀錄表",
+        "body": "目標：要改善什麼？\n方法：誰在什麼時間執行？\n證據：如何記錄與比較結果？",
+        "notes": "這是原創示範內容。依序說明目標、方法、證據，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "把長期目標放進日常",
+          "summary": "",
+          "items": [
+            {
+              "label": "目標",
+              "detail": "要改善什麼？"
+            },
+            {
+              "label": "方法",
+              "detail": "誰在什麼時間執行？"
+            },
+            {
+              "label": "證據",
+              "detail": "如何記錄與比較結果？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "目標",
+              "要改善什麼？"
+            ],
+            [
+              "方法",
+              "誰在什麼時間執行？"
+            ],
+            [
+              "證據",
+              "如何記錄與比較結果？"
+            ]
+          ]
+        }
       },
       {
         "id": "forest-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "讓改善可以持續。",
+        "body": "選擇能被執行、被記錄，也能被下一個人接手的方法。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "把長期目標放進日常",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "選擇能被執行、被記錄，也能被下一個人接手的方法。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -639,55 +1801,171 @@
         "id": "mono-1",
         "layout": "title",
         "title": "研究方法",
-        "body": "Research methods",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "把問題轉成可檢驗的步驟",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明把問題轉成可檢驗的步驟。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "把問題轉成可檢驗的步驟",
+          "summary": "把問題轉成可檢驗的步驟",
+          "items": [
+            {
+              "label": "把問題轉成可檢驗的步驟",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "mono-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "研究設計的四個環節",
+        "body": "問題：定義研究的範圍。\n方法：選擇適當的資料來源。\n分析：說明比較與判斷方式。\n限制：交代哪些結論仍不確定。",
+        "notes": "這是原創示範內容。依序說明問題、方法、分析、限制，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "process",
+          "eyebrow": "把問題轉成可檢驗的步驟",
+          "summary": "",
+          "items": [
+            {
+              "label": "問題",
+              "detail": "定義研究的範圍。"
+            },
+            {
+              "label": "方法",
+              "detail": "選擇適當的資料來源。"
+            },
+            {
+              "label": "分析",
+              "detail": "說明比較與判斷方式。"
+            },
+            {
+              "label": "限制",
+              "detail": "交代哪些結論仍不確定。"
+            }
+          ]
+        }
       },
       {
         "id": "mono-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "每一份證據都有脈絡",
+        "body": "訪談：理解經驗與觀點\n觀察：記錄實際行為\n文件：追查背景與既有資訊",
+        "notes": "這是原創示範內容。依序說明訪談、觀察、文件，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "把問題轉成可檢驗的步驟",
+          "summary": "",
+          "items": [
+            {
+              "label": "訪談",
+              "detail": "理解經驗與觀點"
+            },
+            {
+              "label": "觀察",
+              "detail": "記錄實際行為"
+            },
+            {
+              "label": "文件",
+              "detail": "追查背景與既有資訊"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "訪談",
+              "理解經驗與觀點"
+            ],
+            [
+              "觀察",
+              "記錄實際行為"
+            ],
+            [
+              "文件",
+              "追查背景與既有資訊"
+            ]
+          ]
+        }
       },
       {
         "id": "mono-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "區分發現與建議",
+        "body": "發現：資料顯示了什麼現象？\n建議：根據發現，下一步可以怎麼做？",
+        "notes": "這是原創示範內容。依序說明發現、建議，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "把問題轉成可檢驗的步驟",
+          "summary": "",
+          "items": [
+            {
+              "label": "發現",
+              "detail": "資料顯示了什麼現象？"
+            },
+            {
+              "label": "建議",
+              "detail": "根據發現，下一步可以怎麼做？"
+            }
+          ]
+        }
       },
       {
         "id": "mono-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "讓研究可以被回查",
+        "body": "透明：保留方法、來源與分析依據。\n一致：使用相同定義比較資料。\n謹慎：不把有限證據寫成普遍結論。",
+        "notes": "這是原創示範內容。依序說明透明、一致、謹慎，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "editorial",
+          "eyebrow": "把問題轉成可檢驗的步驟",
+          "summary": "",
+          "items": [
+            {
+              "label": "透明",
+              "detail": "保留方法、來源與分析依據。"
+            },
+            {
+              "label": "一致",
+              "detail": "使用相同定義比較資料。"
+            },
+            {
+              "label": "謹慎",
+              "detail": "不把有限證據寫成普遍結論。"
+            }
+          ]
+        }
       },
       {
         "id": "mono-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "好問題，值得清楚的方法。",
+        "body": "用可理解、可回查的步驟，讓討論建立在共同證據上。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "把問題轉成可檢驗的步驟",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "用可理解、可回查的步驟，讓討論建立在共同證據上。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
@@ -702,55 +1980,171 @@
         "id": "oxford-1",
         "layout": "title",
         "title": "學習與分享",
-        "body": "Learning together",
-        "notes": "開場先說明這次分享的核心問題。",
+        "body": "為理解設計一堂課",
+        "notes": "這是原創示範內容。介紹本次分享的目的，並說明為理解設計一堂課。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "cover",
+          "eyebrow": "為理解設計一堂課",
+          "summary": "為理解設計一堂課",
+          "items": [
+            {
+              "label": "為理解設計一堂課",
+              "detail": ""
+            }
+          ]
+        }
       },
       {
         "id": "oxford-2",
         "layout": "bullets",
-        "title": "今天的路線",
-        "body": "觀察問題\n整理證據\n提出下一步",
-        "notes": "先給觀眾一張清楚的路線圖。",
+        "title": "學習需要彼此連接",
+        "body": "概念：用清楚定義建立共同語言。\n例子：把抽象知識放入情境。\n練習：讓學習者自己做一次。",
+        "notes": "這是原創示範內容。依序說明概念、例子、練習，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "hub",
+          "eyebrow": "為理解設計一堂課",
+          "summary": "",
+          "items": [
+            {
+              "label": "概念",
+              "detail": "用清楚定義建立共同語言。"
+            },
+            {
+              "label": "例子",
+              "detail": "把抽象知識放入情境。"
+            },
+            {
+              "label": "練習",
+              "detail": "讓學習者自己做一次。"
+            }
+          ]
+        }
       },
       {
         "id": "oxford-3",
-        "layout": "split",
-        "title": "從觀察到行動",
-        "body": "觀察：把事實寫下來\n分析：找出共同模式\n行動：選一個可驗證的小步驟\n回顧：保留有效的方法",
-        "notes": "左右對照現況與下一步，避免一次放太多資訊。",
+        "layout": "bullets",
+        "title": "安排一堂課的節奏",
+        "body": "引入：以問題喚起既有經驗。\n示範：逐步呈現方法與選擇。\n練習：提供回饋並修正理解。\n回顧：整理可帶走的重點。",
+        "notes": "這是原創示範內容。依序說明引入、示範、練習、回顧，可替換成你自己的來源資料。",
         "duration": 90,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "timeline",
+          "eyebrow": "為理解設計一堂課",
+          "summary": "",
+          "items": [
+            {
+              "label": "引入",
+              "detail": "以問題喚起既有經驗。"
+            },
+            {
+              "label": "示範",
+              "detail": "逐步呈現方法與選擇。"
+            },
+            {
+              "label": "練習",
+              "detail": "提供回饋並修正理解。"
+            },
+            {
+              "label": "回顧",
+              "detail": "整理可帶走的重點。"
+            }
+          ]
+        }
       },
       {
         "id": "oxford-4",
-        "layout": "quote",
-        "title": "讓重要的事，被看見。",
-        "body": "用一個清楚的句子，取代十個模糊的重點。",
-        "notes": "停頓，讓觀眾有時間思考。",
+        "layout": "bullets",
+        "title": "把回饋放進學習過程",
+        "body": "完成後評分：確認最後的結果。\n過程中回饋：讓學習者知道下一步如何改善。",
+        "notes": "這是原創示範內容。依序說明完成後評分、過程中回饋，可替換成你自己的來源資料。",
         "duration": 45,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "comparison",
+          "eyebrow": "為理解設計一堂課",
+          "summary": "",
+          "items": [
+            {
+              "label": "完成後評分",
+              "detail": "確認最後的結果。"
+            },
+            {
+              "label": "過程中回饋",
+              "detail": "讓學習者知道下一步如何改善。"
+            }
+          ]
+        }
       },
       {
         "id": "oxford-5",
-        "layout": "section",
-        "title": "一起試試看",
-        "body": "現場示範與討論",
-        "notes": "邀請觀眾用自己的例子練習。",
+        "layout": "bullets",
+        "title": "課程準備檢查",
+        "body": "目標：學習後能做到什麼？\n活動：如何練習這項能力？\n回饋：如何看見理解與困難？",
+        "notes": "這是原創示範內容。依序說明目標、活動、回饋，可替換成你自己的來源資料。",
         "duration": 120,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "table",
+          "eyebrow": "為理解設計一堂課",
+          "summary": "",
+          "items": [
+            {
+              "label": "目標",
+              "detail": "學習後能做到什麼？"
+            },
+            {
+              "label": "活動",
+              "detail": "如何練習這項能力？"
+            },
+            {
+              "label": "回饋",
+              "detail": "如何看見理解與困難？"
+            }
+          ],
+          "columns": [
+            "項目",
+            "說明"
+          ],
+          "rows": [
+            [
+              "目標",
+              "學習後能做到什麼？"
+            ],
+            [
+              "活動",
+              "如何練習這項能力？"
+            ],
+            [
+              "回饋",
+              "如何看見理解與困難？"
+            ]
+          ]
+        }
       },
       {
         "id": "oxford-6",
-        "layout": "bullets",
-        "title": "下一步",
-        "body": "選定一個目標\n寫出行動與期限\n約定回顧方式",
-        "notes": "以具體可執行的行動結束。",
+        "layout": "quote",
+        "title": "讓理解成為共同的成果。",
+        "body": "教學不是把資訊說完，而是幫助另一個人建立自己的理解。",
+        "notes": "這是原創示範內容。依序說明，可替換成你自己的來源資料。",
         "duration": 60,
-        "drawings": []
+        "drawings": [],
+        "design": {
+          "composition": "quote",
+          "eyebrow": "為理解設計一堂課",
+          "summary": "",
+          "items": [
+            {
+              "label": "",
+              "detail": "教學不是把資訊說完，而是幫助另一個人建立自己的理解。"
+            }
+          ]
+        }
       }
     ],
     "revision": 0
