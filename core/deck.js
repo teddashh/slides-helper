@@ -1,0 +1,75 @@
+export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000});
+export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
+const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
+
+export class ValidationError extends Error {
+  constructor(message) { super(message); this.name='ValidationError'; this.statusCode=400; }
+}
+function requireObject(value, name) {
+  if (!value || typeof value!=='object' || Array.isArray(value)) throw new ValidationError(`${name} must be an object`);
+}
+function text(value, name, max) {
+  if (typeof value!=='string' || value.length>max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) throw new ValidationError(`${name} must be text of at most ${max} characters`);
+  return value;
+}
+function id(value, name) {
+  if (typeof value!=='string' || !identifier.test(value)) throw new ValidationError(`${name} is invalid`);
+  return value;
+}
+function number(value, name, min, max) {
+  if (typeof value!=='number' || !Number.isFinite(value) || value<min || value>max) throw new ValidationError(`${name} must be between ${min} and ${max}`);
+  return value;
+}
+function drawings(value) {
+  if (!Array.isArray(value) || value.length>LIMITS.strokes) throw new ValidationError('Too many drawing strokes');
+  let count=0;
+  return value.map(stroke=>{
+    requireObject(stroke,'Drawing');
+    if (typeof stroke.color!=='string' || !/^#[0-9a-f]{6}$/i.test(stroke.color)) throw new ValidationError('Drawing color must be a six-digit hex color');
+    if (!Array.isArray(stroke.points) || !stroke.points.length || (count+=stroke.points.length)>LIMITS.points) throw new ValidationError('Invalid drawing points');
+    let previous=-1;
+    return {color:stroke.color,width:number(stroke.width,'Drawing width',1,20),points:stroke.points.map(point=>{
+      requireObject(point,'Point');
+      const t=number(point.t,'Point time',0,1800000);
+      if(t<previous) throw new ValidationError('Drawing times must increase');
+      previous=t;
+      return {x:number(point.x,'Point x',0,1),y:number(point.y,'Point y',0,1),t};
+    })};
+  });
+}
+
+export function validateDeck(value) {
+  requireObject(value,'Deck');
+  if (value.schemaVersion!==1) throw new ValidationError('Unsupported deck schema version');
+  if (!Array.isArray(value.slides) || !value.slides.length || value.slides.length>LIMITS.slides) throw new ValidationError(`A deck needs 1–${LIMITS.slides} slides`);
+  if(!Number.isSafeInteger(value.revision) || value.revision<0) throw new ValidationError('Invalid revision');
+  const seen=new Set();
+  return {schemaVersion:1,id:id(value.id,'Deck id'),title:text(value.title,'Title',LIMITS.title),theme:id(value.theme,'Theme'),revision:value.revision,
+    slides:value.slides.map(slide=>{
+      requireObject(slide,'Slide');
+      const slideId=id(slide.id,'Slide id');
+      if(seen.has(slideId)) throw new ValidationError('Slide ids must be unique');
+      seen.add(slideId);
+      if(!LAYOUTS.includes(slide.layout)) throw new ValidationError('Unsupported slide layout');
+      return {id:slideId,layout:slide.layout,title:text(slide.title,'Slide title',LIMITS.title),body:text(slide.body,'Slide body',LIMITS.body),notes:text(slide.notes,'Speaker notes',LIMITS.notes),duration:number(slide.duration,'Slide duration',0,3600),drawings:drawings(slide.drawings)};
+    })};
+}
+
+export function createSlide(title='', layout='bullets') {
+  return {id:globalThis.crypto.randomUUID(),layout,title,body:'',notes:'',duration:60,drawings:[]};
+}
+export function createDeck(title='未命名簡報', theme='editorial') {
+  return validateDeck({schemaVersion:1,id:globalThis.crypto.randomUUID(),title,theme,revision:0,slides:[createSlide(title,'title')]});
+}
+export function fromMarkdown(markdown, theme='editorial') {
+  text(markdown,'Markdown',1024*1024);
+  const slides=markdown.replace(/\r\n/g,'\n').split(/^\s*---\s*$/m).filter(part=>part.trim()).map((part,index)=>{
+    const [content,...notes]=part.trim().split(/^\?\?\?\s*$/m);
+    const lines=content.trim().split('\n');
+    const heading=lines[0].replace(/^#{1,6}\s+/,'');
+    return {...createSlide(heading,index===0?'title':'bullets'),body:lines.slice(1).join('\n').trim(),notes:notes.join('\n').trim()};
+  });
+  const deck=createDeck(slides[0]?.title||'未命名簡報',theme);
+  if(slides.length) deck.slides=slides;
+  return validateDeck(deck);
+}
