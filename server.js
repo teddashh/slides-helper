@@ -29,15 +29,28 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./lib/pptx-worker.js',import.meta.url),{workerData:{operation,value},resourceLimits:{maxOldGenerationSizeMb:192}});workers.add(worker);
-      let settled=false;const children=new Set();const directories=new Set();
-      const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);cancellations.delete(cancel);workers.delete(worker);for(const pid of children){try{process.kill(process.platform==='win32'?pid:-pid,'SIGKILL');}catch{/* The process may already have exited. */}}void worker.terminate();for(const directory of directories)void rm(directory,{recursive:true,force:true});error?reject(error):resolve(result);};
+      let settled=false,exited=false,cleanupTimer,outcome;const children=new Set();const directories=new Set();
+      const killChild=pid=>{try{process.kill(process.platform==='win32'?pid:-pid,'SIGKILL');}catch{/* The process may already have exited. */}};
+      const finish=(error,result)=>{
+        if(settled)return;settled=true;outcome={error,result};clearTimeout(timer);signal?.removeEventListener('abort',abort);
+        if(error)for(const pid of children)killChild(pid);
+        // Keep the owning worker alive until its ChildProcess close handlers reap
+        // converters and its finally blocks remove input files. Immediate thread
+        // termination leaves killed converters as zombies in the server process.
+        if(!exited){cleanupTimer=setTimeout(()=>{for(const pid of children)killChild(pid);void worker.terminate();},1000);cleanupTimer.unref();}
+      };
       const abort=()=>finish(new StoreError('Conversion cancelled',499));
       const cancel=()=>finish(new StoreError('Conversion cancelled during shutdown',503));cancellations.add(cancel);
       const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),operation==='visual'?120000:30000);timer.unref();
-      signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
-      worker.on('message',message=>{if(message.temporaryDirectory){directories.add(message.temporaryDirectory);return;}if(message.temporaryDirectoryRemoved){directories.delete(message.temporaryDirectoryRemoved);return;}if(message.childStarted){children.add(message.childStarted);return;}if(message.childEnded){children.delete(message.childEnded);return;}message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result);});
+      worker.on('message',message=>{if(message.temporaryDirectory){directories.add(message.temporaryDirectory);return;}if(message.temporaryDirectoryRemoved){directories.delete(message.temporaryDirectoryRemoved);return;}if(message.childStarted){children.add(message.childStarted);if(settled)killChild(message.childStarted);return;}if(message.childEnded){children.delete(message.childEnded);return;}message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result);});
       worker.once('error',()=>finish(new StoreError('Conversion could not complete',422)));
-      worker.once('exit',()=>finish(new StoreError('Conversion stopped unexpectedly',422)));
+      worker.once('exit',async()=>{
+        exited=true;finish(new StoreError('Conversion stopped unexpectedly',422));clearTimeout(cleanupTimer);
+        for(const pid of children)killChild(pid);
+        await Promise.allSettled([...directories].map(directory=>rm(directory,{recursive:true,force:true})));
+        cancellations.delete(cancel);workers.delete(worker);outcome.error?reject(outcome.error):resolve(outcome.result);
+      });
+      signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
     });
   }
   const handleRequest=async(request,response)=>{
@@ -54,10 +67,17 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
-      if(url.pathname==='/api/narration'&&method==='POST'){
-        const value=await readJson(request),controller=new AbortController(),cancel=()=>controller.abort();response.once('close',cancel);if(response.destroyed)controller.abort();
-        try{const result=await convert('narration',value,controller.signal);response.writeHead(200,{'Content-Type':'audio/wav','Content-Disposition':'attachment; filename="narration.wav"','Cache-Control':'no-store'});response.end(Buffer.from(result));}
-        finally{response.removeListener('close',cancel);}return;
+      const conversionRoutes={'/api/narration':'narration','/api/material':'material','/api/export/pptx':'export','/api/import/pptx':url.searchParams.get('mode')==='visual'?'visual':'import'};
+      if(method==='POST'&&Object.hasOwn(conversionRoutes,url.pathname)){
+        const operation=conversionRoutes[url.pathname];
+        const value=['narration','export'].includes(operation)?await readJson(request):operation==='material'?{name:url.searchParams.get('name'),bytes:await body(request,20*1024*1024)}:await body(request,20*1024*1024);
+        const controller=new AbortController(),cancel=()=>controller.abort();response.once('close',cancel);if(response.destroyed)controller.abort();
+        try{
+          const result=await convert(operation,value,controller.signal);
+          if(operation==='narration'||operation==='export'){
+            response.writeHead(200,{'Content-Type':operation==='narration'?'audio/wav':pptxType,'Content-Disposition':operation==='narration'?'attachment; filename="narration.wav"':'attachment; filename="presentation.pptx"','Cache-Control':'no-store'});response.end(Buffer.from(result));
+          }else json(response,200,result);
+        }finally{response.removeListener('close',cancel);}return;
       }
       if(url.pathname==='/api/generation/status'&&method==='GET')return json(response,200,generation.status());
       if(url.pathname==='/api/generate'&&method==='POST'){
@@ -84,12 +104,6 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
         if(!action&&method==='PUT')return json(response,200,store.update(id,await readJson(request)));
         if(!action&&method==='DELETE'){store.delete(id,Number(url.searchParams.get('revision')));response.writeHead(204);return response.end();}
       }
-      if(url.pathname==='/api/export/pptx'&&method==='POST'){
-        const result=await convert('export',await readJson(request));
-        response.writeHead(200,{'Content-Type':pptxType,'Content-Disposition':'attachment; filename="presentation.pptx"','Cache-Control':'no-store'});return response.end(Buffer.from(result));
-      }
-      if(url.pathname==='/api/material'&&method==='POST')return json(response,200,await convert('material',{name:url.searchParams.get('name'),bytes:await body(request,20*1024*1024)}));
-      if(url.pathname==='/api/import/pptx'&&method==='POST')return json(response,200,await convert(url.searchParams.get('mode')==='visual'?'visual':'import',await body(request,20*1024*1024)));
       if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
       if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
       const pathname=decodeURIComponent(url.pathname);
