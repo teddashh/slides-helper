@@ -1,6 +1,6 @@
 import {createDeck,createSlide,validateDeck} from './deck.js';
 import {COMPOSITIONS,designSlide,reviewDesign,composeSlide} from './design.js';
-import {WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
+import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
 const compositionIds=()=>COMPOSITIONS;
@@ -44,6 +44,22 @@ export function startWorkflow(value,theme='editorial'){
  const proposals=strategies.map(strategy=>({id:strategy.id,label:strategy.label,summary:strategy.summary,slides:makeOutline(input,strategy.ordered,strategy.label)})),deck=createDeck(proposals[0].slides[0].title,theme);
  deck.workflow={version:1,stage:'outline',engine:'local',input,proposals,selectedProposal:0,outline:clone(proposals[0].slides),reports:[],sourceCoverage:[],versions:{},variants:[],log:[]};
  log(deck.workflow,'outline','Created three rules-based proposals from the supplied material.');return validateDeck(deck);
+}
+/** Attach review controls to existing slides without recomposing their content or assets. */
+export function adoptWorkflow(value){
+ const deck=validateDeck(value);if(deck.workflow)return deck;
+ if(deck.slides.length>WORKFLOW_LIMITS.slides)throw new WorkflowError(`The design workflow supports at most ${WORKFLOW_LIMITS.slides} slides. Split a copy of this deck before entering design review; the original deck is unchanged.`);
+ const legacyLayouts={title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'};
+ const outline=deck.slides.map(slide=>{
+  const layout=slide.design?.composition||legacyLayouts[slide.layout],hasImage=Boolean(slide.image||slide.design?.image);
+  const content=[slide.body,slide.design?.summary,...(slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.design?.rows||[]).flat()].filter(Boolean).join('\n');
+  return {id:slide.id,title:slide.title,intent:slide.notes.slice(0,1000),keyPoints:units(content).slice(0,40),visual:hasImage?'image':'diagram',imagePlan:hasImage?'Retain the existing supplied image unchanged.':'Keep the existing icon and visual assets.',diagramPlan:`Retain the existing ${layout} composition and editable elements.`,layout,pinned:true,sourceIds:[]};
+ });
+ // Keep assets only in the slides; duplicating every imported image into initial
+ // versions or sources would reject valid image-heavy decks at the storage limit.
+ deck.workflow={version:1,stage:'design',engine:'local',input:validateInput({brief:deck.title,targetLength:deck.slides.length,sources:[]}),proposals:[],selectedProposal:0,outline,versions:{},reports:[],sourceCoverage:[],variants:[],log:[]};
+ log(deck.workflow,'design','Adopted existing slides without regeneration. Versions are captured before subsequent redesigns.');
+ return reviewDeck(deck,{repair:false});
 }
 function exactPageShape(slides){
  if(slides.length===1&&['cover','section'].includes(slides[0].layout)){slides[0].layout=slides[0].visual==='image'?'image':'editorial';slides[0].pinned=false;}
@@ -184,7 +200,8 @@ export function applyAIDesign(value,answer,index,options={}){
  const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
  for(let i=0;i<targets.length;i++){const target=targets[i],old=deck.slides[target];if(!old)throw new WorkflowError('Slide not found');deck=saveSlideVersion(deck,target,'Before AI design');const proposal=designs[i];deck.slides[target]={...old,...(!keep.has('content')&&proposal.title!==undefined?{title:proposal.title}:{}),...(!keep.has('content')&&proposal.body!==undefined?{body:proposal.body}:{}),...(!keep.has('content')&&!keep.has('concept')&&proposal.notes!==undefined?{notes:proposal.notes}:{}),design:proposal.design?{...proposal.design,...(old.design?.image?{image:old.design.image}:{})}:clone(old.design)};
  const design=deck.slides[target].design,plan=deck.workflow.outline.find(plan=>plan.id===old.id);
- if(keep.has('layout')||(plan?.pinned&&!settings.composition&&!settings.directives.some(directive=>['flowchart','icons','image','infographic','change-layout'].includes(directive))))design.composition=old.design.composition;
+ if(!design)throw new WorkflowError('AI design must include a design composition for this legacy slide');
+ if(keep.has('layout')||(plan?.pinned&&!settings.composition&&!settings.directives.some(directive=>['flowchart','icons','image','infographic','change-layout'].includes(directive))))design.composition=old.design?.composition||plan?.layout||'editorial';
  if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(old.design?.[field]!==undefined)design[field]=clone(old.design[field]);else delete design[field];}
  if(keep.has('style'))design.items=(design.items||[]).map((item,i)=>({...item,...(old.design?.items?.[i]?.icon?{icon:old.design.items[i].icon}:{})}));
  if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(old.design?.image)design.image=old.design.image;else delete design.image;
