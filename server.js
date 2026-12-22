@@ -1,3 +1,4 @@
+import {narrationCapabilities} from './lib/speech.js';
 import http from 'node:http';
 import {readFile,stat,rm} from 'node:fs/promises';
 import path from 'node:path';
@@ -24,14 +25,16 @@ async function readJson(request){
 export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace='',generationFetch=globalThis.fetch}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
   const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch});const workers=new Set();const cancellations=new Set();
-  async function convert(operation,value){
+  async function convert(operation,value,signal=undefined){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./lib/pptx-worker.js',import.meta.url),{workerData:{operation,value},resourceLimits:{maxOldGenerationSizeMb:192}});workers.add(worker);
       let settled=false;const children=new Set();const directories=new Set();
-      const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);cancellations.delete(cancel);workers.delete(worker);for(const pid of children){try{process.kill(process.platform==='win32'?pid:-pid,'SIGKILL');}catch{/* The process may already have exited. */}}void worker.terminate();for(const directory of directories)void rm(directory,{recursive:true,force:true});error?reject(error):resolve(result);};
+      const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);cancellations.delete(cancel);workers.delete(worker);for(const pid of children){try{process.kill(process.platform==='win32'?pid:-pid,'SIGKILL');}catch{/* The process may already have exited. */}}void worker.terminate();for(const directory of directories)void rm(directory,{recursive:true,force:true});error?reject(error):resolve(result);};
+      const abort=()=>finish(new StoreError('Conversion cancelled',499));
       const cancel=()=>finish(new StoreError('Conversion cancelled during shutdown',503));cancellations.add(cancel);
       const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),operation==='visual'?120000:30000);timer.unref();
+      signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
       worker.on('message',message=>{if(message.temporaryDirectory){directories.add(message.temporaryDirectory);return;}if(message.temporaryDirectoryRemoved){directories.delete(message.temporaryDirectoryRemoved);return;}if(message.childStarted){children.add(message.childStarted);return;}if(message.childEnded){children.delete(message.childEnded);return;}message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result);});
       worker.once('error',()=>finish(new StoreError('Conversion could not complete',422)));
       worker.once('exit',()=>finish(new StoreError('Conversion stopped unexpectedly',422)));
@@ -50,6 +53,12 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
       const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
+      if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
+      if(url.pathname==='/api/narration'&&method==='POST'){
+        const value=await readJson(request),controller=new AbortController(),cancel=()=>controller.abort();response.once('close',cancel);if(response.destroyed)controller.abort();
+        try{const result=await convert('narration',value,controller.signal);response.writeHead(200,{'Content-Type':'audio/wav','Content-Disposition':'attachment; filename="narration.wav"','Cache-Control':'no-store'});response.end(Buffer.from(result));}
+        finally{response.removeListener('close',cancel);}return;
+      }
       if(url.pathname==='/api/generation/status'&&method==='GET')return json(response,200,generation.status());
       if(url.pathname==='/api/generate'&&method==='POST'){
         const task=generation.begin(await readJson(request));
