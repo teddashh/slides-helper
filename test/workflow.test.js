@@ -3,9 +3,46 @@ import assert from 'node:assert/strict';
 import {createDeck,createSlide,validateDeck} from '../core/deck.js';
 import {designSlide} from '../core/design.js';
 import {ICONS} from '../core/icons.js';
-import {adoptWorkflow,applyAIDesign,startWorkflow,selectProposal,updateOutline,approveOutline,reviewDeck,redesignSlide,restoreSlideVersion,saveSlideVersion,finalizeWorkflow,reopenWorkflow,setLanguageVariant,getLanguageVariant} from '../core/workflow.js';
+import {adoptWorkflow,replaceWorkflowSlides,applyAIDesign,startWorkflow,selectProposal,updateOutline,approveOutline,reviewDeck,redesignSlide,restoreSlideVersion,saveSlideVersion,finalizeWorkflow,reopenWorkflow,setLanguageVariant,getLanguageVariant} from '../core/workflow.js';
 const input={brief:'Operations review. We measured the current process. Next we improve the process.',audience:'Project team',purpose:'project_report',targetLength:4,author:'Alex',reportDate:'2026-12-22',sources:[{id:'evidence',title:'Verified results',text:'Response time fell from 45 to 30 minutes. The pilot included 18 sites.',priority:'must'}]};
 const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+function withEdition(deck){return setLanguageVariant(deck,{language:'en',title:deck.title,slides:deck.slides.map(slide=>({...slide,items:slide.design?.items,columns:slide.design?.columns,rows:slide.design?.rows}))});}
+test('editor slide replacement reconciles order and histories without regenerating retained assets',()=>{
+ let deck=approveOutline(startWorkflow(input));const retained=deck.slides[1],removed=deck.slides[2];
+ retained.icons=[{id:'retained-icon',icon:ICONS[0].id,x:5,y:6,w:8,h:8,color:'#123456',rotation:0}];
+ retained.sections=[{id:'talk',title:'Explain',script:'Keep this section.',duration:45,kind:'talk'}];retained.design.image=pixel;
+ deck=withEdition(finalizeWorkflow(deck));const before=structuredClone(deck);
+ const duplicate={...structuredClone(retained),id:'new-duplicate'},slides=[deck.slides[3],retained,duplicate,deck.slides[0]],snapshot=structuredClone(slides);
+ const result=replaceWorkflowSlides(deck,slides);
+ assert.deepEqual(deck,before);assert.deepEqual(slides,snapshot);assert.deepEqual(result.slides,snapshot);
+ assert.deepEqual(result.workflow.outline.map(plan=>plan.id),slides.map(slide=>slide.id));assert.equal(result.workflow.input.targetLength,4);assert.equal(result.workflow.stage,'design');
+ assert.deepEqual(result.workflow.outline[1],before.workflow.outline.find(plan=>plan.id===retained.id));
+ const added=result.workflow.outline[2];assert.equal(added.layout,duplicate.design.composition);assert.equal(added.title,duplicate.title);assert.ok(added.keyPoints.length);assert.equal(added.pinned,true);
+ assert.equal(result.workflow.versions[removed.id],undefined);assert.deepEqual(result.workflow.versions[retained.id],before.workflow.versions[retained.id]);assert.equal(result.workflow.versions[duplicate.id],undefined);
+ assert.deepEqual(result.workflow.variants,[]);assert.deepEqual(result.workflow.reports.map(report=>report.slideId),slides.map(slide=>slide.id));
+ assert.deepEqual(result.workflow.input.sources,before.workflow.input.sources);assert.deepEqual(result.workflow.proposals,before.workflow.proposals);assert.deepEqual(validateDeck(result),result);
+});
+test('unchanged slides keep ready status and editions while content edits invalidate only stale review',()=>{
+ const deck=withEdition(finalizeWorkflow(approveOutline(startWorkflow(input)))),before=structuredClone(deck);
+ assert.deepEqual(replaceWorkflowSlides(deck,structuredClone(deck.slides)),deck);
+ const slides=structuredClone(deck.slides);slides[1].title='Updated visible title';slides[1].body='Updated source details';slides[1].notes='Revised speaker intent';slides[1].design=designSlide(slides[1],'editorial');
+ deck.workflow.reports[1].issues.push({code:'visual-review',severity:'error',message:'Previous rendering failed'});deck.workflow.reports[1].passed=false;
+ deck.workflow.reports[0].issues.push({code:'visual-review',severity:'warning',message:'Keep the unchanged review'});
+ const result=replaceWorkflowSlides(deck,slides),plan=result.workflow.outline[1];
+ assert.equal(result.workflow.stage,'design');assert.deepEqual(result.workflow.variants,[]);assert.equal(plan.title,slides[1].title);assert.equal(plan.intent,slides[1].notes);assert.ok(plan.keyPoints.includes('Updated source details'));assert.equal(plan.layout,'editorial');
+ assert.ok(!result.workflow.reports[1].issues.some(issue=>issue.code==='visual-review'));assert.ok(result.workflow.reports[0].issues.some(issue=>issue.message==='Keep the unchanged review'));
+ assert.deepEqual(result.workflow.versions,before.workflow.versions);assert.deepEqual(deck.slides,before.slides);
+});
+test('manual removal of required evidence recomputes source coverage and blocks finalization',()=>{
+ const deck=finalizeWorkflow(approveOutline(startWorkflow(input))),withoutEvidence=deck.slides.filter(slide=>!deck.workflow.outline.find(plan=>plan.id===slide.id).sourceIds.includes('evidence'));
+ const result=replaceWorkflowSlides(deck,withoutEvidence);assert.equal(result.workflow.input.targetLength,withoutEvidence.length);assert.equal(result.workflow.sourceCoverage[0].covered,false);assert.throws(()=>finalizeWorkflow(result),/blocking/);
+});
+test('workflow slide limits reject overflow without mutation and preserve legacy 200-slide compatibility',()=>{
+ const deck=adoptWorkflow(createDeck('Existing')),before=structuredClone(deck),slides=Array.from({length:31},(_,index)=>createSlide(`Slide ${index+1}`));
+ assert.throws(()=>replaceWorkflowSlides(deck,slides),/30 slides/);assert.deepEqual(deck,before);assert.throws(()=>replaceWorkflowSlides(deck,[]),/1|one/);assert.throws(()=>replaceWorkflowSlides(deck,[deck.slides[0],deck.slides[0]]),/unique/);
+ const legacy=createDeck('Legacy'),many=Array.from({length:200},(_,index)=>createSlide(`Slide ${index+1}`)),result=replaceWorkflowSlides(legacy,many);
+ assert.equal(result.slides.length,200);assert.equal(result.workflow,undefined);assert.equal(legacy.slides.length,1);
+});
 test('existing rich decks enter design review without regenerating any slide artifacts',()=>{
  const source=createDeck('Quarterly results');source.revision=7;
  source.slides.push({...createSlide('Verified figures'),body:'Revenue: 18\nSites: 30',notes:'Keep the original evidence.',duration:150});

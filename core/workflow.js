@@ -45,21 +45,45 @@ export function startWorkflow(value,theme='editorial'){
  deck.workflow={version:1,stage:'outline',engine:'local',input,proposals,selectedProposal:0,outline:clone(proposals[0].slides),reports:[],sourceCoverage:[],versions:{},variants:[],log:[]};
  log(deck.workflow,'outline','Created three rules-based proposals from the supplied material.');return validateDeck(deck);
 }
+function outlineFromSlide(slide){
+ const legacyLayouts={title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'};
+ const layout=slide.design?.composition||legacyLayouts[slide.layout],hasImage=Boolean(slide.image||slide.design?.image);
+ const content=[slide.body,slide.design?.summary,...(slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.design?.rows||[]).flat()].filter(Boolean).join('\n');
+ return {id:slide.id,title:slide.title,intent:slide.notes.slice(0,1000),keyPoints:units(content).slice(0,40),visual:hasImage?'image':'diagram',imagePlan:hasImage?'Retain the existing supplied image unchanged.':'Keep the existing icon and visual assets.',diagramPlan:`Retain the existing ${layout} composition and editable elements.`,layout,pinned:true,sourceIds:[]};
+}
 /** Attach review controls to existing slides without recomposing their content or assets. */
 export function adoptWorkflow(value){
  const deck=validateDeck(value);if(deck.workflow)return deck;
  if(deck.slides.length>WORKFLOW_LIMITS.slides)throw new WorkflowError(`The design workflow supports at most ${WORKFLOW_LIMITS.slides} slides. Split a copy of this deck before entering design review; the original deck is unchanged.`);
- const legacyLayouts={title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'};
- const outline=deck.slides.map(slide=>{
-  const layout=slide.design?.composition||legacyLayouts[slide.layout],hasImage=Boolean(slide.image||slide.design?.image);
-  const content=[slide.body,slide.design?.summary,...(slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.design?.rows||[]).flat()].filter(Boolean).join('\n');
-  return {id:slide.id,title:slide.title,intent:slide.notes.slice(0,1000),keyPoints:units(content).slice(0,40),visual:hasImage?'image':'diagram',imagePlan:hasImage?'Retain the existing supplied image unchanged.':'Keep the existing icon and visual assets.',diagramPlan:`Retain the existing ${layout} composition and editable elements.`,layout,pinned:true,sourceIds:[]};
- });
+ const outline=deck.slides.map(outlineFromSlide);
  // Keep assets only in the slides; duplicating every imported image into initial
  // versions or sources would reject valid image-heavy decks at the storage limit.
  deck.workflow={version:1,stage:'design',engine:'local',input:validateInput({brief:deck.title,targetLength:deck.slides.length,sources:[]}),proposals:[],selectedProposal:0,outline,versions:{},reports:[],sourceCoverage:[],variants:[],log:[]};
  log(deck.workflow,'design','Adopted existing slides without regeneration. Versions are captured before subsequent redesigns.');
  return reviewDeck(deck,{repair:false});
+}
+/** Apply editor slide changes while retaining source plans and surviving histories. */
+export function replaceWorkflowSlides(value,slides){
+ const deck=validateDeck(value),{workflow,...base}=deck;
+ if(workflow&&Array.isArray(slides)&&slides.length>WORKFLOW_LIMITS.slides)throw new WorkflowError(`The design workflow supports at most ${WORKFLOW_LIMITS.slides} slides. The original deck is unchanged.`);
+ const result=validateDeck({...base,slides});if(!workflow)return result;
+ if(JSON.stringify(result.slides)===JSON.stringify(deck.slides))return deck;
+ const previous=new Map(deck.slides.map(slide=>[slide.id,slide])),plans=new Map(workflow.outline.map(plan=>[plan.id,plan]));
+ const retained=new Set(result.slides.map(slide=>slide.id)),changed=new Set(result.slides.filter(slide=>JSON.stringify(slide)!==JSON.stringify(previous.get(slide.id))).map(slide=>slide.id));
+ workflow.outline=result.slides.map(slide=>{
+  const plan=plans.get(slide.id),before=previous.get(slide.id),derived=outlineFromSlide(slide);
+  if(!plan||!before)return derived;
+  const old=outlineFromSlide(before);
+  for(const field of ['title','intent','keyPoints','layout','visual'])if(JSON.stringify(derived[field])!==JSON.stringify(old[field]))plan[field]=derived[field];
+  if(derived.layout!==old.layout)plan.pinned=true;
+  return plan;
+ });
+ workflow.input.targetLength=result.slides.length;
+ workflow.versions=Object.fromEntries(Object.entries(workflow.versions).filter(([id])=>retained.has(id)));
+ workflow.reports=workflow.reports.filter(report=>retained.has(report.slideId)&&!changed.has(report.slideId));
+ workflow.variants=[];if(workflow.stage==='ready')workflow.stage='design';result.workflow=workflow;
+ if(workflow.stage==='outline'){workflow.sourceCoverage=outlineCoverage(workflow);log(workflow,'outline','Reconciled manual slide edits with the outline.');return validateDeck(result);}
+ return reviewDeck(result,{repair:false});
 }
 function exactPageShape(slides){
  if(slides.length===1&&['cover','section'].includes(slides[0].layout)){slides[0].layout=slides[0].visual==='image'?'image':'editorial';slides[0].pinned=false;}
