@@ -1,8 +1,9 @@
 import http from 'node:http';
-import {readFile,stat} from 'node:fs/promises';
+import {readFile,stat,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Worker} from 'node:worker_threads';
+import {visualImportAvailable} from './lib/visual-import.js';
 import {DeckStore,StoreError} from './lib/store.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -16,20 +17,21 @@ async function body(request,limit){
 }
 async function readJson(request){
   if(!request.headers['content-type']?.startsWith('application/json'))throw new StoreError('Content-Type must be application/json',415);
-  try{return JSON.parse((await body(request,8*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
+  try{return JSON.parse((await body(request,20*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
 }
 
 export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace=''}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
-  const store=new DeckStore(database);const workers=new Set();
+  const store=new DeckStore(database);const workers=new Set();const cancellations=new Set();
   async function convert(operation,value){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./lib/pptx-worker.js',import.meta.url),{workerData:{operation,value},resourceLimits:{maxOldGenerationSizeMb:192}});workers.add(worker);
-      let settled=false;
-      const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);workers.delete(worker);void worker.terminate();error?reject(error):resolve(result);};
-      const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),30000);timer.unref();
-      worker.once('message',message=>message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result));
+      let settled=false;const children=new Set();const directories=new Set();
+      const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);cancellations.delete(cancel);workers.delete(worker);for(const pid of children){try{process.kill(process.platform==='win32'?pid:-pid,'SIGKILL');}catch{/* The process may already have exited. */}}void worker.terminate();for(const directory of directories)void rm(directory,{recursive:true,force:true});error?reject(error):resolve(result);};
+      const cancel=()=>finish(new StoreError('Conversion cancelled during shutdown',503));cancellations.add(cancel);
+      const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),operation==='visual'?120000:30000);timer.unref();
+      worker.on('message',message=>{if(message.temporaryDirectory){directories.add(message.temporaryDirectory);return;}if(message.temporaryDirectoryRemoved){directories.delete(message.temporaryDirectoryRemoved);return;}if(message.childStarted){children.add(message.childStarted);return;}if(message.childEnded){children.delete(message.childEnded);return;}message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result);});
       worker.once('error',()=>finish(new StoreError('Conversion could not complete',422)));
       worker.once('exit',()=>finish(new StoreError('Conversion stopped unexpectedly',422)));
     });
@@ -46,7 +48,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(request.headers.origin&&request.headers.origin!==`${embedded&&request.protocol==='https'?'https':'http'}://${request.headers.host}`)throw new StoreError('Cross-origin requests are not allowed',403);
       if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
       const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
-      if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false});
+      if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/decks'){
         if(method==='GET')return json(response,200,{decks:store.list()});
         if(method==='POST')return json(response,201,store.create(await readJson(request)));
@@ -64,7 +66,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
         const result=await convert('export',await readJson(request));
         response.writeHead(200,{'Content-Type':pptxType,'Content-Disposition':'attachment; filename="presentation.pptx"','Cache-Control':'no-store'});return response.end(Buffer.from(result));
       }
-      if(url.pathname==='/api/import/pptx'&&method==='POST')return json(response,200,await convert('import',await body(request,20*1024*1024)));
+      if(url.pathname==='/api/import/pptx'&&method==='POST')return json(response,200,await convert(url.searchParams.get('mode')==='visual'?'visual':'import',await body(request,20*1024*1024)));
       if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
       if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
       const pathname=decodeURIComponent(url.pathname);
@@ -86,7 +88,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
     }
   };
   let closed=false;
-  const closeStore=()=>{if(closed)return;closed=true;for(const worker of workers)void worker.terminate();store.close();};
+  const closeStore=()=>{if(closed)return;closed=true;for(const cancel of cancellations)cancel();store.close();};
   const server=Object.assign(http.createServer(handleRequest),{handleRequest,closeStore});
   server.requestTimeout=30000;server.headersTimeout=10000;server.keepAliveTimeout=5000;
   server.on('close',server.closeStore);

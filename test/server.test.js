@@ -6,8 +6,9 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
 import {createApp} from '../server.js';
-import {createDeck} from '../core/deck.js';
+import {createDeck,createSlide} from '../core/deck.js';
 import {exportPptx,importPptx} from '../lib/pptx.js';
+import {visualImportAvailable,importVisualPptx} from '../lib/visual-import.js';
 import {DeckStore} from '../lib/store.js';
 
 async function fixture(t){
@@ -100,4 +101,31 @@ test('embedded pages carry account-specific cache namespaces without HTML inject
   assert.match(body,/name="storage-namespace" content="account_123"/);
   assert.equal(Number(response.headers.get('content-length')),Buffer.byteLength(body));
   assert.throws(()=>createApp({database:':memory:',storageNamespace:'"><script>'}),/namespace/);
+});
+
+test('CPU visual import preserves complete slide imagery and notes in exported PPTX',async t=>{
+  if(!await visualImportAvailable()){t.skip('LibreOffice and Poppler are optional CPU tools');return;}
+  const deck=createDeck('Visual round trip');deck.slides[0].notes='Keep speaker notes';
+  const original=await exportPptx(deck),visual=await importVisualPptx(original);
+  assert.match(visual.slides[0].image,/^data:image\/jpeg;base64,/);assert.equal(visual.slides[0].notes,'Keep speaker notes');
+  const exported=await JSZip.loadAsync(await exportPptx(visual));
+  assert.ok(Object.keys(exported.files).some(name=>name.startsWith('ppt/media/')&&!exported.files[name].dir));
+});
+
+test('HTTP visual import waits for process messages and saves the resulting image deck',async t=>{
+  if(!await visualImportAvailable()){t.skip('LibreOffice and Poppler are optional CPU tools');return;}
+  const base=await fixture(t),pptx=await exportPptx(createDeck('HTTP imagery'));
+  const response=await fetch(base+'/api/import/pptx?mode=visual',{method:'POST',body:pptx});
+  assert.equal(response.status,200);
+  const deck=await response.json();assert.match(deck.slides[0].image,/^data:image\/jpeg;base64,/);
+  const saved=await fetch(base+'/api/decks',options('POST',deck));assert.equal(saved.status,201);
+});
+
+test('large visual decks above 8 MB can be saved and restored without a body-limit mismatch',async t=>{
+  const base=await fixture(t),deck=createDeck('Large visual deck');
+  const image='data:image/jpeg;base64,/9j/'+ 'A'.repeat(2*1024*1024);
+  deck.slides=Array.from({length:4},(_,i)=>({...createSlide(`Page ${i}`),image}));
+  const saved=await fetch(base+'/api/decks',options('POST',deck));assert.equal(saved.status,201);
+  const value=await saved.json();assert.equal(value.slides[3].image.length,image.length);
+  const restored=await (await fetch(base+'/api/decks/'+value.id)).json();assert.equal(restored.slides[3].image,image);
 });

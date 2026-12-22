@@ -25,3 +25,9 @@ test('reject malformed, oversized and duplicate state before saving', () => {
   deck.slides[0].drawings=[{color:'#fff',width:4,points:[{x:Infinity,y:0,t:0}]}];
   assert.throws(()=>validateDeck(deck));
 });
+
+test('visual slide images survive validation while executable URLs are rejected',()=>{
+  const deck=createDeck();deck.slides[0].image='data:image/jpeg;base64,/9j/AA==';
+  assert.equal(validateDeck(deck).slides[0].image,deck.slides[0].image);
+  deck.slides[0].image='https://external.example/secret';assert.throws(()=>validateDeck(deck),/image/);
+});

@@ -1,9 +1,9 @@
 /** @typedef {{x:number,y:number,t:number}} DrawingPoint */
 /** @typedef {{color:string,width:number,points:DrawingPoint[]}} Drawing */
 /** @typedef {'title'|'bullets'|'split'|'quote'|'section'} Layout */
-/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[]}} Slide */
+/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string}} Slide */
 /** @typedef {{schemaVersion:1,id:string,title:string,theme:string,revision:number,slides:Slide[]}} Deck */
-export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000});
+export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000, deckBytes:20*1024*1024});
 export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
 
@@ -49,16 +49,22 @@ export function validateDeck(value) {
   if (value.schemaVersion!==1) throw new ValidationError('Unsupported deck schema version');
   if (!Array.isArray(value.slides) || !value.slides.length || value.slides.length>LIMITS.slides) throw new ValidationError(`A deck needs 1–${LIMITS.slides} slides`);
   if(!Number.isSafeInteger(value.revision) || value.revision<0) throw new ValidationError('Invalid revision');
-  const seen=new Set();
-  return {schemaVersion:1,id:id(value.id,'Deck id'),title:text(value.title,'Title',LIMITS.title),theme:id(value.theme,'Theme'),revision:value.revision,
+  const seen=new Set();let imageBytes=0;
+  const deck={schemaVersion:/** @type {1} */(1),id:id(value.id,'Deck id'),title:text(value.title,'Title',LIMITS.title),theme:id(value.theme,'Theme'),revision:value.revision,
     slides:value.slides.map(slide=>{
       requireObject(slide,'Slide');
       const slideId=id(slide.id,'Slide id');
       if(seen.has(slideId)) throw new ValidationError('Slide ids must be unique');
       seen.add(slideId);
+      if(slide.image!==undefined){
+        if(typeof slide.image!=='string'||slide.image.length>3*1024*1024||!/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(slide.image))throw new ValidationError('Slide image must be a PNG or JPEG data URL under 3 MB');
+        imageBytes+=slide.image.length;if(imageBytes>12*1024*1024)throw new ValidationError('Deck images exceed the 12 MB encoded budget');
+      }
       if(!LAYOUTS.includes(slide.layout)) throw new ValidationError('Unsupported slide layout');
-      return {id:slideId,layout:slide.layout,title:text(slide.title,'Slide title',LIMITS.title),body:text(slide.body,'Slide body',LIMITS.body),notes:text(slide.notes,'Speaker notes',LIMITS.notes),duration:number(slide.duration,'Slide duration',0,3600),drawings:drawings(slide.drawings)};
+      return {id:slideId,layout:slide.layout,title:text(slide.title,'Slide title',LIMITS.title),body:text(slide.body,'Slide body',LIMITS.body),notes:text(slide.notes,'Speaker notes',LIMITS.notes),duration:number(slide.duration,'Slide duration',0,3600),drawings:drawings(slide.drawings),...(slide.image!==undefined?{image:slide.image}:{})};
     })};
+  if(new TextEncoder().encode(JSON.stringify(deck)).length>LIMITS.deckBytes)throw new ValidationError('Deck exceeds the 20 MB storage budget');
+  return deck;
 }
 
 /** @param {string} [title] @param {Layout} [layout] @returns {Slide} */
