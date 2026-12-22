@@ -1,3 +1,8 @@
+/** @typedef {{x:number,y:number,t:number}} DrawingPoint */
+/** @typedef {{color:string,width:number,points:DrawingPoint[]}} Drawing */
+/** @typedef {'title'|'bullets'|'split'|'quote'|'section'} Layout */
+/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[]}} Slide */
+/** @typedef {{schemaVersion:1,id:string,title:string,theme:string,revision:number,slides:Slide[]}} Deck */
 export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000});
 export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
@@ -9,7 +14,7 @@ function requireObject(value, name) {
   if (!value || typeof value!=='object' || Array.isArray(value)) throw new ValidationError(`${name} must be an object`);
 }
 function text(value, name, max) {
-  if (typeof value!=='string' || value.length>max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) throw new ValidationError(`${name} must be text of at most ${max} characters`);
+  if (typeof value!=='string' || value.length>max || [...value].some(char=>char.charCodeAt(0)<32&&![9,10,13].includes(char.charCodeAt(0)))) throw new ValidationError(`${name} must be text of at most ${max} characters`);
   return value;
 }
 function id(value, name) {
@@ -38,6 +43,7 @@ function drawings(value) {
   });
 }
 
+/** @param {any} value @returns {Deck} */
 export function validateDeck(value) {
   requireObject(value,'Deck');
   if (value.schemaVersion!==1) throw new ValidationError('Unsupported deck schema version');
@@ -55,12 +61,15 @@ export function validateDeck(value) {
     })};
 }
 
+/** @param {string} [title] @param {Layout} [layout] @returns {Slide} */
 export function createSlide(title='', layout='bullets') {
   return {id:globalThis.crypto.randomUUID(),layout,title,body:'',notes:'',duration:60,drawings:[]};
 }
+/** @returns {Deck} */
 export function createDeck(title='未命名簡報', theme='editorial') {
   return validateDeck({schemaVersion:1,id:globalThis.crypto.randomUUID(),title,theme,revision:0,slides:[createSlide(title,'title')]});
 }
+/** @param {string} markdown @param {string} [theme] @returns {Deck} */
 export function fromMarkdown(markdown, theme='editorial') {
   text(markdown,'Markdown',1024*1024);
   const slides=markdown.replace(/\r\n/g,'\n').split(/^\s*---\s*$/m).filter(part=>part.trim()).map((part,index)=>{

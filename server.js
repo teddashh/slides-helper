@@ -1,0 +1,101 @@
+import http from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Worker} from 'node:worker_threads';
+import {DeckStore,StoreError} from './lib/store.js';
+
+const root=path.dirname(fileURLToPath(import.meta.url));
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const pptxType='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+function json(response,status,value){response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});response.end(JSON.stringify(value));}
+async function body(request,limit){
+  const chunks=[];let bytes=0;
+  for await(const chunk of request){bytes+=chunk.length;if(bytes>limit)throw new StoreError('Request body exceeds allowed size',413);chunks.push(chunk);}
+  return Buffer.concat(chunks);
+}
+async function readJson(request){
+  if(!request.headers['content-type']?.startsWith('application/json'))throw new StoreError('Content-Type must be application/json',415);
+  try{return JSON.parse((await body(request,8*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
+}
+
+export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace=''}={}){
+  if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
+  const store=new DeckStore(database);const workers=new Set();
+  async function convert(operation,value){
+    if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
+    return new Promise((resolve,reject)=>{
+      const worker=new Worker(new URL('./lib/pptx-worker.js',import.meta.url),{workerData:{operation,value},resourceLimits:{maxOldGenerationSizeMb:192}});workers.add(worker);
+      let settled=false;
+      const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);workers.delete(worker);void worker.terminate();error?reject(error):resolve(result);};
+      const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),30000);timer.unref();
+      worker.once('message',message=>message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result));
+      worker.once('error',()=>finish(new StoreError('Conversion could not complete',422)));
+      worker.once('exit',()=>finish(new StoreError('Conversion stopped unexpectedly',422)));
+    });
+  }
+  const handleRequest=async(request,response)=>{
+    response.setHeader('X-Content-Type-Options','nosniff');
+    response.setHeader('Referrer-Policy','no-referrer');
+    response.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+    try{
+      const address=server.address();
+      const port=address&&typeof address==='object'?address.port:undefined;
+      const hosts=new Set([`127.0.0.1:${port}`,`localhost:${port}`,`[::1]:${port}`]);
+      if(!embedded&&!hosts.has(request.headers.host))throw new StoreError('This service accepts localhost requests only',403);
+      if(request.headers.origin&&request.headers.origin!==`${embedded&&request.protocol==='https'?'https':'http'}://${request.headers.host}`)throw new StoreError('Cross-origin requests are not allowed',403);
+      if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
+      const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
+      if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false});
+      if(url.pathname==='/api/decks'){
+        if(method==='GET')return json(response,200,{decks:store.list()});
+        if(method==='POST')return json(response,201,store.create(await readJson(request)));
+      }
+      const match=/^\/api\/decks\/([a-zA-Z0-9][a-zA-Z0-9_-]{0,79})(?:\/(history|restore))?$/.exec(url.pathname);
+      if(match){
+        const [,id,action]=match;
+        if(action==='history'&&method==='GET')return json(response,200,{history:store.history(id)});
+        if(action==='restore'&&method==='POST')return json(response,200,store.restore(id,await readJson(request)));
+        if(!action&&method==='GET')return json(response,200,store.get(id));
+        if(!action&&method==='PUT')return json(response,200,store.update(id,await readJson(request)));
+        if(!action&&method==='DELETE'){store.delete(id,Number(url.searchParams.get('revision')));response.writeHead(204);return response.end();}
+      }
+      if(url.pathname==='/api/export/pptx'&&method==='POST'){
+        const result=await convert('export',await readJson(request));
+        response.writeHead(200,{'Content-Type':pptxType,'Content-Disposition':'attachment; filename="presentation.pptx"','Cache-Control':'no-store'});return response.end(Buffer.from(result));
+      }
+      if(url.pathname==='/api/import/pptx'&&method==='POST')return json(response,200,await convert('import',await body(request,20*1024*1024)));
+      if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
+      if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
+      const pathname=decodeURIComponent(url.pathname);
+      let directory=publicDirectory,relative=pathname==='/'?'index.html':pathname.slice(1);
+      if(pathname.startsWith('/core/')){directory=path.join(root,'core');relative=pathname.slice(6);}
+      if(pathname.startsWith('/templates/')){directory=path.join(root,'templates');relative=pathname.slice(11);}
+      const target=path.resolve(directory,relative);
+      if(!target.startsWith(path.resolve(directory)+path.sep))throw new StoreError('File not found',404);
+      if(!mime[path.extname(target)])throw new StoreError('File not found',404);
+      const info=await stat(target);if(!info.isFile())throw new StoreError('File not found',404);
+      let content=await readFile(target);
+      if(storageNamespace&&path.extname(target)==='.html')content=Buffer.from(content.toString('utf8').replace('</head>',`<meta name="storage-namespace" content="${storageNamespace}"></head>`));
+      response.writeHead(200,{'Content-Type':mime[path.extname(target)],'Content-Length':content.length,'Cache-Control':'no-cache'});
+      response.end(method==='HEAD'?undefined:content);
+    }catch(error){
+      const status=error.statusCode||(['ENOENT','ENOTDIR'].includes(error.code)?404:500);
+      if(status>=500)console.error('Request failed:',error.message);
+      if(!response.headersSent)json(response,status,{error:status>=500?'The request could not complete. Please retry.':error.message});else response.end();
+    }
+  };
+  let closed=false;
+  const closeStore=()=>{if(closed)return;closed=true;for(const worker of workers)void worker.terminate();store.close();};
+  const server=Object.assign(http.createServer(handleRequest),{handleRequest,closeStore});
+  server.requestTimeout=30000;server.headersTimeout=10000;server.keepAliveTimeout=5000;
+  server.on('close',server.closeStore);
+  return server;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const port=Number(process.env.PORT||4173);
+  if(!Number.isSafeInteger(port)||port<1||port>65535)throw new Error('PORT must be between 1 and 65535');
+  const server=createApp({database:process.env.SLIDES_DATABASE||path.join(root,'data/slides.sqlite')});
+  server.listen(port,'127.0.0.1',()=>console.log(`簡報小幫手 http://127.0.0.1:${port}`));
+  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>server.close());
+}
