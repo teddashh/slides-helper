@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import http from 'node:http';
+import {GenerationService} from '../lib/generation.js';
+import {startWorkflow,approveOutline} from '../core/workflow.js';
+import {createApp} from '../server.js';
+const input={brief:'Pilot review. Explain the measured outcomes. Recommend the next step.',targetLength:3,sources:[{id:'facts',title:'Facts',text:'The pilot covered 18 sites. Response time reached 30 minutes.',priority:'must'}]};
+const source=startWorkflow(input),approved=approveOutline(source);
+const outline={title:'Pilot review',slides:source.workflow.outline};
+function fixture(t,handler){const db=new DatabaseSync(':memory:');const requests=[];const service=new GenerationService({database:db,fetchImpl:async(url,options)=>{assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');const request=JSON.parse(options.body);requests.push(request);assert.deepEqual(request.provider.max_price,{prompt:0,completion:0});const result=await handler(request,requests.length);return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(result),reasoning:'MUST NOT STORE'}}]}));}});t.after(()=>{service.close();db.close();});return {service,requests};}
+const base={prompt:'Preserve all evidence and create a clear slide design',apiKey:'test-key-not-a-real-secret'};
+test('outline stage compares independent proposals and synthesizes with one durable attempt',async t=>{
+ const {service,requests}=fixture(t,()=>outline);const events=[];const result=await service.begin({...base,stage:'outline',input}).run(event=>events.push(event.stage));
+ assert.equal(requests.length,3);assert.equal(result.workflow.stage,'outline');assert.equal(result.workflow.proposals.length,3);assert.equal(result.workflow.engine,'free-ai');assert.equal(service.status().used,1);assert.ok(events.includes('synthesizing'));assert.ok(!JSON.stringify(result).includes('MUST NOT STORE'));assert.ok(!JSON.stringify(result).includes(base.apiKey));
+});
+test('failed outline strategy retains valid alternatives; missing mandatory content cannot replace draft',async t=>{
+ const {service,requests}=fixture(t,(_request,n)=>n===1?{slides:[]} : outline);const result=await service.begin({...base,stage:'outline',input}).run();assert.equal(requests.length,3);assert.equal(result.workflow.proposals.length,2);
+ const bad=fixture(t,()=>({title:'Incomplete',slides:source.workflow.outline.map(slide=>({...slide,keyPoints:[],title:'Missing'}))}));await assert.rejects(bad.service.begin({...base,stage:'revise-outline',deck:source}).run(),/mandatory/i);assert.equal(source.workflow.outline[1].title,outline.slides[1].title);
+});
+test('design and selected-slide redesign preserve identity, other slides and actual image assets',async t=>{
+ const {service}=fixture(t,request=>{
+  const context=JSON.parse(request.messages[1].content);
+  return {slides:context.slides.map(slide=>({title:slide.title,body:slide.body,notes:slide.notes,design:{...slide.design,composition:'editorial'}}))};
+ });
+ const designed=await service.begin({...base,stage:'design',deck:source}).run();assert.equal(designed.id,source.id);assert.equal(designed.workflow.stage,'design');
+ const before=structuredClone(designed);const changed=await service.begin({...base,stage:'redesign',deck:designed,slideIndex:1}).run();assert.deepEqual(changed.slides[0],before.slides[0]);assert.deepEqual(changed.slides[2],before.slides[2]);assert.ok(changed.workflow.versions[changed.slides[1].id].length>before.workflow.versions[before.slides[1].id].length);
+});
+test('translation is a structured separate edition and invalid stage settings consume no attempt',async t=>{
+ const {service}=fixture(t,()=>({language:'zh',title:'試點報告',slides:approved.slides.map(slide=>({id:slide.id,title:'試點結果',body:'18 個據點，30 分鐘。',notes:'說明試點結果',items:slide.design.items.map(item=>({label:item.label,detail:item.detail}))}))}));
+ const result=await service.begin({...base,stage:'translate',deck:approved,language:'zh'}).run();assert.equal(result.workflow.variants[0].language,'zh');assert.deepEqual(result.slides,approved.slides);
+ const used=service.status().used;assert.throws(()=>service.begin({...base,stage:'redesign',deck:approved,slideIndex:99}),/Choose a slide/);assert.throws(()=>service.begin({...base,stage:'translate',deck:approved,language:'invalid'}),/English/);assert.equal(service.status().used,used);
+});
+test('real HTTP staged generation emits progress and preserves source state through SQLite',async t=>{
+ let calls=0;const upstream=http.createServer(async(req,res)=>{for await(const part of req)void part;calls++;res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(outline)}}]}));});await new Promise(resolve=>upstream.listen(0,'127.0.0.1',resolve));
+ const app=createApp({database:':memory:',generationFetch:(_url,options)=>fetch(`http://127.0.0.1:${upstream.address().port}`,options)});await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));t.after(async()=>{app.closeAllConnections();upstream.closeAllConnections();await new Promise(resolve=>app.close(resolve));await new Promise(resolve=>upstream.close(resolve));});const url=`http://127.0.0.1:${app.address().port}`;
+ const options=value=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
+ const response=await fetch(url+'/api/generate',options({...base,stage:'outline',input}));const stream=await response.text();assert.equal(calls,3);assert.match(stream,/synthesizing/);const event=stream.split('\n\n').find(block=>block.startsWith('event: complete'));assert.ok(event);const {deck}=JSON.parse(event.split('data: ')[1]);const stored=await(await fetch(url+'/api/decks',options(deck))).json();const loaded=await(await fetch(url+'/api/decks/'+stored.id)).json();assert.deepEqual(loaded.workflow.input.sources,source.workflow.input.sources);assert.equal(loaded.workflow.proposals.length,3);
+});
+test('visual review uses actual image input and cannot be bypassed by finalization',async t=>{
+ const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+ const {service,requests}=fixture(t,()=>({pass:false,scores:{content:4,style:2,coherence:4},issues:['The title is clipped.']}));
+ const deck=await service.begin({...base,stage:'review',deck:approved,slideIndex:1,options:{referenceImage:pixel}}).run();
+ assert.equal(requests[0].messages[1].content[1].image_url.url,pixel);assert.equal(deck.workflow.reports.find(report=>report.slideId===deck.slides[1].id).passed,false);
+ const {finalizeWorkflow}=await import('../core/workflow.js');assert.throws(()=>finalizeWorkflow(deck),/blocking/);
+ assert.throws(()=>service.begin({...base,stage:'review',deck:approved,slideIndex:1}),/actual rendered/);
+});
