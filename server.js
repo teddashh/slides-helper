@@ -79,6 +79,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
         const result=await convert('export',await readJson(request));
         response.writeHead(200,{'Content-Type':pptxType,'Content-Disposition':'attachment; filename="presentation.pptx"','Cache-Control':'no-store'});return response.end(Buffer.from(result));
       }
+      if(url.pathname==='/api/material'&&method==='POST')return json(response,200,await convert('material',{name:url.searchParams.get('name'),bytes:await body(request,20*1024*1024)}));
       if(url.pathname==='/api/import/pptx'&&method==='POST')return json(response,200,await convert(url.searchParams.get('mode')==='visual'?'visual':'import',await body(request,20*1024*1024)));
       if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
       if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
