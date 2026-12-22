@@ -1,0 +1,558 @@
+import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
+import { openDocumentStore, readDocument, writeDocument } from './storage.js';
+import { strings } from './i18n.js';
+import { renderSlide, drawTracks, safeTheme, themeName, coverURL } from './render.js';
+
+/** @typedef {{
+ * 'connection': HTMLElement,
+ * 'language': HTMLButtonElement,
+ * 'main': HTMLElement,
+ * 'library': HTMLElement,
+ * 'new-deck': HTMLButtonElement,
+ * 'import-deck': HTMLButtonElement,
+ * 'markdown-open': HTMLButtonElement,
+ * 'templates': HTMLElement,
+ * 'refresh-server': HTMLButtonElement,
+ * 'deck-list': HTMLElement,
+ * 'editor': HTMLElement,
+ * 'back': HTMLButtonElement,
+ * 'deck-title': HTMLInputElement,
+ * 'save-state': HTMLElement,
+ * 'sync-deck': HTMLButtonElement,
+ * 'export-json': HTMLButtonElement,
+ * 'export-pptx': HTMLButtonElement,
+ * 'present': HTMLButtonElement,
+ * 'add-slide': HTMLButtonElement,
+ * 'slide-list': HTMLElement,
+ * 'move-up': HTMLButtonElement,
+ * 'move-down': HTMLButtonElement,
+ * 'duplicate-slide': HTMLButtonElement,
+ * 'remove-slide': HTMLButtonElement,
+ * 'slide-number': HTMLElement,
+ * 'undo': HTMLButtonElement,
+ * 'redo': HTMLButtonElement,
+ * 'print': HTMLButtonElement,
+ * 'preview': HTMLElement,
+ * 'slide-title': HTMLInputElement,
+ * 'slide-body': HTMLTextAreaElement,
+ * 'slide-notes': HTMLTextAreaElement,
+ * 'theme': HTMLSelectElement,
+ * 'layout': HTMLSelectElement,
+ * 'duration': HTMLInputElement,
+ * 'voice': HTMLSelectElement,
+ * 'speech-rate': HTMLInputElement,
+ * 'read-notes': HTMLButtonElement,
+ * 'stop-notes': HTMLButtonElement,
+ * 'delete-deck': HTMLButtonElement,
+ * 'toast': HTMLElement,
+ * 'file-input': HTMLInputElement,
+ * 'markdown-dialog': HTMLDialogElement,
+ * 'markdown-text': HTMLTextAreaElement,
+ * 'markdown-create': HTMLButtonElement,
+ * 'confirm-dialog': HTMLDialogElement,
+ * 'confirm-title': HTMLElement,
+ * 'confirm-text': HTMLElement,
+ * 'presenter': HTMLElement,
+ * 'presenter-title': HTMLElement,
+ * 'audience': HTMLButtonElement,
+ * 'fullscreen': HTMLButtonElement,
+ * 'exit-presenter': HTMLButtonElement,
+ * 'live-slide': HTMLElement,
+ * 'drawing': HTMLCanvasElement,
+ * 'live-notes': HTMLElement,
+ * 'elapsed': HTMLElement,
+ * 'target': HTMLElement,
+ * 'timer-pause': HTMLButtonElement,
+ * 'timer-reset': HTMLButtonElement,
+ * 'live-read': HTMLButtonElement,
+ * 'live-pause': HTMLButtonElement,
+ * 'live-stop': HTMLButtonElement,
+ * 'note-size': HTMLInputElement,
+ * 'next-title': HTMLElement,
+ * 'previous': HTMLButtonElement,
+ * 'live-counter': HTMLElement,
+ * 'next': HTMLButtonElement,
+ * 'draw-toggle': HTMLButtonElement,
+ * 'pen-color': HTMLInputElement,
+ * 'record-drawing': HTMLButtonElement,
+ * 'replay-drawing': HTMLButtonElement,
+ * 'clear-drawing': HTMLButtonElement,
+ * 'print-deck': HTMLElement,
+ * 'version-list': HTMLSelectElement,
+ * 'save-version': HTMLButtonElement,
+ * 'restore-version': HTMLButtonElement,
+ * 'suggest-layout': HTMLButtonElement,
+ * 'convert-slide': HTMLButtonElement,
+ * 'server-versions': HTMLSelectElement,
+ * 'load-versions': HTMLButtonElement,
+ * 'restore-server-version': HTMLButtonElement,
+ * }} Elements */
+/** @template {string} K @param {K} id @returns {K extends keyof Elements ? Elements[K] : HTMLElement} */
+const $ = id => /** @type {K extends keyof Elements ? Elements[K] : HTMLElement} */ (document.getElementById(id));
+const NAMESPACE = document.querySelector('meta[name="storage-namespace"]')?.getAttribute('content') || 'slides-helper';
+const STORAGE = `${NAMESPACE}.library.v1`;
+const HISTORY = `${NAMESPACE}.history.v1`;
+const STATIC_MODE = document.querySelector('meta[name="slides-mode"]')?.getAttribute('content') === 'static';
+let language = readStorage(`${NAMESPACE}.language`, 'zh');
+if (!strings[language]) language = 'zh';
+const t = key => strings[language][key] || strings.en[key] || key;
+let themes = [], examples = [], library = {}, histories = {};
+let deck = null, selected = 0, presenting = false, serverAvailable = false, visualImport = false;
+let undoStack = [], redoStack = [], toastTimer = 0, autosaveTimer = 0, inputUndoTimer = 0;
+let voiceList = [], readQueue = [], activeUtterance = null, speechGeneration = 0;
+let elapsed = 0, timerStart = 0, timerPaused = false, timerInterval = 0;
+let drawingEnabled = false, recording = false, recordingStart = 0, activeTrack = null, replayFrame = 0, broadcastFrame = 0;
+let restoredRevision = 0;
+/** @type {IDBDatabase | null} */
+let documents = null;
+let writeQueue = Promise.resolve();
+function persistDocument(key, value) {
+  if (!documents) { toast(t('storageBlocked')); return; }
+  const payload = clone(value);
+  writeQueue = writeQueue.then(() => writeDocument(documents, key, payload)).then(() => { $('save-state').textContent = t('saved'); }).catch(() => toast(t('saveError')));
+}
+const sessionId = crypto.randomUUID();
+const audienceId = new URLSearchParams(location.search).get('audience');
+let channel = null;
+
+function readStorage(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch (error) { toast(error.name === 'QuotaExceededError' ? t('saveError') : t('storageBlocked')); return false; }
+}
+function toast(message) {
+  clearTimeout(toastTimer); $('toast').textContent = message; $('toast').hidden = false;
+  toastTimer = window.setTimeout(() => { $('toast').hidden = true; }, 6500);
+}
+function element(tag, text, className) {
+  const el = document.createElement(tag); if (text != null) el.textContent = text; if (className) el.className = className; return el;
+}
+function currentTheme() { return themes.find(item => item.id === deck?.theme) || themes[0] || safeTheme(); }
+function currentSlide() { return deck?.slides[selected]; }
+/** @param {Event} event */
+function inputValue(event) { const target = event.target; return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement ? target.value : ''; }
+function clone(value) { return structuredClone(value); }
+function stamp() { return new Date().toISOString(); }
+function saveLocal() {
+  if (!deck) return;
+  library[deck.id] = { deck: clone(deck), modifiedAt: stamp(), dirty: true };
+  persistDocument(STORAGE, library);
+}
+function scheduleSave() { saveLocal(); }
+function remember() {
+  if (!deck) return;
+  undoStack.push(JSON.stringify(deck)); if (undoStack.length > 40) undoStack.shift(); redoStack = []; updateUndo();
+}
+function updateUndo() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; }
+function changeSlide(update, { full = false } = {}) {
+  remember(); Object.assign(currentSlide(), update); saveLocal(); if (full) renderEditor(); else renderPreview();
+}
+function undo(redo = false) {
+  const source = redo ? redoStack : undoStack, target = redo ? undoStack : redoStack;
+  if (!source.length) return;
+  target.push(JSON.stringify(deck)); deck = JSON.parse(source.pop()); selected = Math.min(selected, deck.slides.length - 1);
+  saveLocal(); renderEditor(); updateUndo();
+}
+function formatTime(seconds) { const s = Math.max(0, Math.floor(seconds)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+function applyLanguage() {
+  document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  $('language').textContent = language === 'zh' ? 'English' : '繁體中文';
+  $('connection').textContent = t(serverAvailable ? 'server' : 'local');
+  $('deck-title').ariaLabel = language === 'zh' ? '簡報名稱' : 'Presentation title';
+  renderTemplates(); renderLibrary(); populateThemes(); populateVoices();
+  if (deck) renderEditor();
+}
+function renderTemplates() {
+  $('templates').replaceChildren(...themes.map((candidate, index) => {
+    const theme = safeTheme(candidate), button = element('button', null, 'template');
+    button.dataset.theme = theme.id;
+    const preview = element('div', null, 'template-preview');
+    preview.style.backgroundColor = theme.background; preview.style.color = theme.foreground; preview.style.fontFamily = theme.font;
+    if (theme.cover) { const img = element('img', null, 'cover'); img.src = coverURL(theme.cover); img.alt = ''; img.loading = 'lazy'; preview.append(img); }
+    const kicker = element('span', `COLLECTION ${String(index + 1).padStart(2, '0')}`, 'theme-kicker');
+    const heading = element('strong', themeName(theme, language));
+    const line = element('span', null, 'theme-line'); line.style.backgroundColor = theme.accent;
+    preview.append(kicker, heading, line);
+    const meta = element('div', null, 'template-meta');
+    meta.append(element('strong', themeName(theme, language)), element('small', t('example') + ' ↗'));
+    button.append(preview, meta); button.addEventListener('click', () => createFromTheme(theme.id)); return button;
+  }));
+}
+function renderLibrary() {
+  const entries = Object.values(library).sort((a, b) => (b.modifiedAt || '').localeCompare(a.modifiedAt || ''));
+  if (!entries.length) { $('deck-list').replaceChildren(element('p', t('empty'), 'empty')); return; }
+  $('deck-list').replaceChildren(...entries.map(entry => {
+    const d = entry.deck, button = element('button', null, 'deck-card');
+    const icon = element('span', String(d.slides.length).padStart(2, '0'), 'deck-icon');
+    const theme = safeTheme(themes.find(item => item.id === d.theme)); icon.style.backgroundColor = theme.background; icon.style.color = theme.foreground;
+    const text = element('span', null, 'deck-text'); text.append(element('strong', d.title), element('small', `${d.slides.length} ${t('slideCount')} · ${new Date(entry.modifiedAt || Date.now()).toLocaleDateString(language === 'zh' ? 'zh-TW' : 'en-US')}`));
+    button.append(icon, text); button.addEventListener('click', () => openDeck(d)); return button;
+  }));
+}
+function populateThemes() {
+  $('theme').replaceChildren(...themes.map(theme => { const option = element('option', themeName(theme, language)); option.value = theme.id; return option; }));
+}
+function createFromTheme(id) {
+  const source = examples.find(example => example.theme === id);
+  const candidate = source ? clone(source) : createDeck(t('newTitle'), id);
+  candidate.id = crypto.randomUUID(); candidate.revision = 0; candidate.theme = id;
+  candidate.slides.forEach(slide => { slide.id = crypto.randomUUID(); });
+  openDeck(validateDeck(candidate)); saveLocal();
+}
+function openDeck(candidate) {
+  stopPlayback(); deck = validateDeck(clone(candidate)); selected = 0; undoStack = []; redoStack = [];
+  $('library').hidden = true; $('editor').hidden = false; renderEditor(); window.scrollTo(0, 0);
+}
+function renderPreview() {
+  const slide = currentSlide(); if (!slide) return;
+  renderSlide($('preview'), slide, currentTheme(), selected, deck.slides.length, deck.title);
+  $('slide-number').textContent = `${t('slide')} ${String(selected + 1).padStart(2, '0')} / ${String(deck.slides.length).padStart(2, '0')}`;
+  renderSlideList();
+}
+function renderSlideList() {
+  $('slide-list').replaceChildren(...deck.slides.map((slide, index) => {
+    const item = element('li'); const button = element('button', null, 'slide-select' + (index === selected ? ' active' : ''));
+    button.setAttribute('aria-current', index === selected ? 'true' : 'false');
+    button.append(element('span', String(index + 1).padStart(2, '0')), element('span', slide.title || t('newSlide')));
+    button.addEventListener('click', () => { saveLocal(); selected = index; renderEditor(); }); item.append(button); return item;
+  }));
+  $('move-up').disabled = selected === 0; $('move-down').disabled = selected === deck.slides.length - 1;
+  $('remove-slide').disabled = deck.slides.length === 1;
+}
+function renderEditor() {
+  if (!deck) return;
+  const slide = currentSlide();
+  $('server-versions').replaceChildren();
+  $('deck-title').value = deck.title; $('slide-title').value = slide.title; $('slide-body').value = slide.body; $('slide-notes').value = slide.notes;
+  $('theme').value = deck.theme; $('layout').value = slide.layout; $('duration').value = slide.duration;
+  $('sync-deck').title = serverAvailable ? '' : t('serverNeeded');
+  renderPreview(); updateUndo(); renderHistory();
+  $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
+  if ($('convert-slide')) $('convert-slide').hidden = !slide.image;
+}
+async function api(path, options = {}) {
+  const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(new URL(`./api/${path}`, location.href), { ...options, signal: controller.signal });
+    if (!response.ok) { const error = new Error(response.status === 409 ? t('syncConflict') : t('networkError')); Object.assign(error, { status: response.status }); throw error; }
+    return response;
+  } finally { clearTimeout(timeout); }
+}
+async function probeServer() {
+  if (STATIC_MODE) return;
+  if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname) && NAMESPACE === 'slides-helper') return;
+  try { const response = await api('decks'); const payload = await response.json(); serverAvailable = Array.isArray(payload.decks); const health = await (await api('health')).json(); visualImport = Boolean(health.visualImport); } catch { serverAvailable = false; }
+  $('connection').textContent = t(serverAvailable ? 'server' : 'local');
+}
+async function saveServer() {
+  if (!serverAvailable) return toast(t('serverNeeded'));
+  saveLocal();
+  const button = $('sync-deck'), snapshot = clone(deck), id = snapshot.id;
+  button.disabled = true;
+  try {
+    const response = await api(snapshot.revision ? `decks/${encodeURIComponent(id)}` : 'decks', { method: snapshot.revision ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot) });
+    const canonical = await response.json();
+    const saved = validateDeck(canonical.deck || canonical);
+    if (deck?.id === id) {
+      const unchanged = JSON.stringify(deck) === JSON.stringify(snapshot);
+      deck.revision = saved.revision;
+      library[id] = { deck: clone(deck), modifiedAt: stamp(), dirty: !unchanged };
+      persistDocument(STORAGE, library);
+    } else if (library[id]) { library[id].deck.revision = saved.revision; persistDocument(STORAGE, library); }
+    renderHistory(); toast(t('syncSuccess'));
+
+  } catch (error) { toast(error.message); } finally { button.disabled = false; }
+}
+async function loadServerDecks() {
+  if (!serverAvailable) { await probeServer(); if (!serverAvailable) return toast(t('serverNeeded')); }
+  $('refresh-server').disabled = true;
+  try {
+    const payload = await (await api('decks')).json();
+    for (const item of payload.decks) {
+      const canonical = await (await api(`decks/${encodeURIComponent(item.id)}`)).json();
+      const remote = validateDeck(canonical.deck || canonical), existing = library[remote.id];
+      if (existing?.dirty && JSON.stringify(existing.deck) !== JSON.stringify(remote)) {
+        if (existing.deck.revision === remote.revision) continue;
+        remote.id = crypto.randomUUID(); remote.revision = 0; remote.title += language === 'zh' ? '（伺服器副本）' : ' (server copy)';
+        toast(t('conflictCopy'));
+      }
+      library[remote.id] = { deck: remote, modifiedAt: stamp(), dirty: false };
+    }
+    persistDocument(STORAGE, library); renderLibrary(); if (!payload.decks.length) toast(t('noServerDecks'));
+  } catch (error) { toast(error.message); } finally { $('refresh-server').disabled = false; }
+}
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob), link = element('a'); link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function filename(extension) { return `${(deck.title || 'slides').replace(/[<>:"/\\|?*]/g, '_').split('').map(char => char.charCodeAt(0) < 32 ? '_' : char).join('').slice(0, 100)}.${extension}`; }
+async function importFile(file) {
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) return toast(t('importLarge'));
+  try {
+    let candidate;
+    if (/\.pptx$/i.test(file.name)) {
+      if (!serverAvailable) return toast(t('serverNeeded'));
+      if (!visualImport && !await confirmAction(language === 'zh' ? '以可編輯文字匯入？' : 'Import editable text?', language === 'zh' ? '本機未安裝 LibreOffice。文字模式會保留標題、文字與講稿，但不保留原有圖片、圖表與版面。' : 'LibreOffice is not installed. Text mode preserves titles, text, and notes, but not original images, charts, or layout.', language === 'zh' ? '匯入文字' : 'Import text')) return;
+      candidate = await (await api(`import/pptx?mode=${visualImport ? 'visual' : 'text'}`, { method: 'POST', headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }, body: file })).json();
+      if (!visualImport) toast(language === 'zh' ? '已匯入標題、文字與講稿，並套用可編輯版型。' : 'Titles, text, and notes imported into editable layouts.');
+    } else if (/\.(?:md|markdown|txt)$/i.test(file.name)) candidate = fromMarkdown(await file.text());
+    else candidate = JSON.parse(await file.text());
+    candidate = validateDeck(candidate.deck || candidate); candidate.id = crypto.randomUUID(); candidate.revision = 0;
+    openDeck(candidate); saveLocal();
+  } catch (error) { toast(error.status ? error.message : `${t('invalid')} ${error.message || ''}`); }
+}
+async function exportPptx() {
+  if (!serverAvailable) return toast(t('serverNeeded'));
+  $('export-pptx').disabled = true;
+  try { const response = await api('export/pptx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(deck) }); download(await response.blob(), filename('pptx')); }
+  catch (error) { toast(error.message); } finally { $('export-pptx').disabled = false; }
+}
+function confirmAction(title, message, action = t('confirm')) {
+  $('confirm-dialog').querySelector('[value=confirm]').textContent = action;
+  $('confirm-title').textContent = title; $('confirm-text').textContent = message;
+  return new Promise(resolve => { const dialog = $('confirm-dialog'); dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true }); dialog.showModal(); });
+}
+function populateVoices() {
+  voiceList = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(voice => voice.localService);
+  const previous = $('voice').value;
+  $('voice').replaceChildren(...(voiceList.length ? voiceList.map(voice => { const option = element('option', `${voice.name} · ${voice.lang}`); option.value = voice.voiceURI; return option; }) : [element('option', t('noVoice'))]));
+  if (voiceList.some(voice => voice.voiceURI === previous)) $('voice').value = previous;
+  else { const preferred = voiceList.find(voice => voice.lang.startsWith(language === 'zh' ? 'zh' : 'en')); if (preferred) $('voice').value = preferred.voiceURI; }
+  $('read-notes').disabled = !voiceList.length; $('live-read').disabled = !voiceList.length;
+}
+function stopSpeech() { speechGeneration++; readQueue = []; activeUtterance = null; window.speechSynthesis?.cancel(); }
+function readNotes() {
+  stopSpeech(); const notes = currentSlide()?.notes;
+  if (!notes?.trim()) return toast(t('noNotes'));
+  const voice = voiceList.find(item => item.voiceURI === $('voice').value); if (!voice) return toast(t('noVoice'));
+  // Short utterances avoid browser engines silently ending long speaker scripts.
+  readQueue = notes.match(/[^。！？.!?\n]+[。！？.!?\n]?/g)?.flatMap(part => part.match(/[\s\S]{1,180}/g)) || [];
+  const generation = speechGeneration;
+  const next = () => {
+    if (generation !== speechGeneration || !readQueue.length) return;
+    activeUtterance = new SpeechSynthesisUtterance(readQueue.shift()); activeUtterance.voice = voice; activeUtterance.lang = voice.lang; activeUtterance.rate = Number($('speech-rate').value);
+    activeUtterance.onend = next; activeUtterance.onerror = event => { if (!['interrupted','canceled'].includes(event.error)) toast(t('audioError')); };
+    speechSynthesis.speak(activeUtterance);
+  }; next();
+}
+function stopPlayback() { stopSpeech(); cancelAnimationFrame(replayFrame); replayFrame = 0; }
+function tickTimer() {
+  const seconds = elapsed + (timerPaused ? 0 : (performance.now() - timerStart) / 1000);
+  $('elapsed').textContent = formatTime(seconds); const target = Number(currentSlide()?.duration) || 0;
+  $('target').textContent = target ? `/ ${formatTime(target)}` : '';
+  $('elapsed').parentElement.classList.toggle('over', target > 0 && seconds > target);
+}
+function resetTimer() { elapsed = 0; timerStart = performance.now(); timerPaused = false; $('timer-pause').textContent = t('pauseTimer'); tickTimer(); }
+function present() {
+  saveLocal(); presenting = true; $('presenter').hidden = false; $('main').inert = true; document.querySelector('header').inert = true;
+  document.body.style.overflow = 'hidden'; resetTimer(); clearInterval(timerInterval); timerInterval = window.setInterval(tickTimer, 200); renderLive(); $('exit-presenter').focus();
+}
+function exitPresenter() {
+  stopPlayback(); finishTrack(); recording = false; drawingEnabled = false; clearInterval(timerInterval); timerInterval = 0;
+  presenting = false; $('presenter').hidden = true; $('main').inert = false; document.querySelector('header').inert = false; document.body.style.overflow = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  renderEditor(); $('present').focus(); broadcast({ ended: true });
+}
+function renderLive() {
+  if (!presenting) return;
+  const slide = currentSlide(); renderSlide($('live-slide'), slide, currentTheme(), selected, deck.slides.length, deck.title);
+  $('presenter-title').textContent = deck.title; $('live-notes').textContent = slide.notes || t('notesPlaceholder');
+  $('next-title').textContent = deck.slides[selected + 1] ? `${t('next')} · ${deck.slides[selected + 1].title}` : t('end');
+  $('live-counter').textContent = `${selected + 1} / ${deck.slides.length}`;
+  $('previous').disabled = selected === 0; $('next').disabled = selected === deck.slides.length - 1;
+  drawTracks($('drawing'), slide.drawings); updateDrawingControls(); broadcast();
+}
+function navigate(delta) {
+  const next = Math.max(0, Math.min(deck.slides.length - 1, selected + delta)); if (next === selected) return;
+  finishTrack(); recording = false; stopPlayback(); selected = next; resetTimer(); renderLive();
+}
+function updateDrawingControls() {
+  $('draw-toggle').setAttribute('aria-pressed', String(drawingEnabled)); $('drawing').style.pointerEvents = drawingEnabled ? 'auto' : 'none';
+  $('drawing').style.cursor = drawingEnabled ? 'crosshair' : 'default';
+  $('record-drawing').setAttribute('aria-pressed', String(recording)); $('record-drawing').textContent = t(recording ? 'recording' : 'record');
+}
+function point(event) {
+  const rect = $('drawing').getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)), t: recording ? Math.min(1800000, Math.round(performance.now() - recordingStart)) : 0 };
+}
+function finishTrack() { if (activeTrack) { activeTrack = null; saveLocal(); } }
+function replayDrawings() {
+  stopPlayback(); const tracks = currentSlide().drawings || []; if (!tracks.length) return toast(t('noDrawings'));
+  const total = Math.max(...tracks.map(track => track.points.at(-1)?.t || 0)); const start = performance.now();
+  const frame = () => { const until = performance.now() - start; drawTracks($('drawing'), tracks, until); broadcast({ until }); if (until < total) replayFrame = requestAnimationFrame(frame); };
+  frame();
+}
+function broadcast(extra = {}) {
+  if (!deck || !channel) return;
+  channel.postMessage({ type: 'slide', slide: clone(currentSlide()), theme: currentTheme(), index: selected, total: deck.slides.length, title: deck.title, ...extra });
+}
+function openAudience() {
+  const url = new URL(location.href); url.search = ''; url.searchParams.set('audience', sessionId);
+  const popup = window.open(url, `${NAMESPACE}-${sessionId}`, 'popup,width=1280,height=720');
+  if (!popup) toast(t('popupBlocked'));
+}
+function snapshot() {
+  if (!deck) return;
+  const entries = histories[deck.id] || []; entries.unshift({ savedAt: stamp(), deck: clone(deck) }); histories[deck.id] = entries.slice(0, 15);
+  persistDocument(HISTORY, histories); toast(t('snapshotSaved')); renderHistory();
+}
+function renderHistory() {
+  if (!$('version-list') || !deck) return;
+  const list = histories[deck.id] || [];
+  $('version-list').replaceChildren(...(list.length ? list.map((entry, index) => { const option = element('option', `${new Date(entry.savedAt).toLocaleString(language === 'zh' ? 'zh-TW' : 'en-US')} · ${entry.deck.slides.length} ${t('slideCount')}`); option.value = String(index); return option; }) : [element('option', t('historyEmpty'))]));
+  $('restore-version').disabled = !list.length;
+  $('load-versions').disabled = !deck.revision || !serverAvailable;
+  $('restore-server-version').disabled = !deck.revision || !$('server-versions').options.length;
+}
+function restoreSnapshot() {
+  const item = histories[deck.id]?.[Number($('version-list').value)]; if (!item) return;
+  remember(); restoredRevision = deck.revision; deck = clone(item.deck); deck.revision = restoredRevision; selected = 0; saveLocal(); renderEditor(); toast(t('restored'));
+}
+function addHistoryControls() {
+  const aside = document.querySelector('.inspector'); aside.append(element('hr'));
+  const label = element('label'), text = element('span', t('history')); text.dataset.i18n = 'history';
+  const select = element('select'); select.id = 'version-list'; label.append(text, select);
+  const save = element('button', t('snapshot')); save.id = 'save-version'; save.dataset.i18n = 'snapshot'; save.addEventListener('click', snapshot);
+  const restore = element('button', t('restore')); restore.id = 'restore-version'; restore.dataset.i18n = 'restore'; restore.addEventListener('click', restoreSnapshot);
+  const suggest = element('button', t('suggest')); suggest.id = 'suggest-layout'; suggest.dataset.i18n = 'suggest';
+  suggest.addEventListener('click', () => { const layouts = ['bullets','split','quote','title','section']; const index = layouts.indexOf(currentSlide().layout); changeSlide({ layout: layouts[(index + 1) % layouts.length] }, { full: true }); toast(t('suggested')); });
+  const convert = element('button', language === 'zh' ? '轉為可編輯排版' : 'Convert to editable layout'); convert.id = 'convert-slide'; convert.hidden = true;
+  convert.addEventListener('click', () => { remember(); delete currentSlide().image; saveLocal(); renderEditor(); });
+  const remoteLabel = element('label'), remoteText = element('span', t('serverVersion')); remoteText.dataset.i18n = 'serverVersion';
+  const remoteSelect = element('select'); remoteSelect.id = 'server-versions'; remoteLabel.append(remoteText, remoteSelect);
+  const load = element('button', t('loadVersions')); load.id = 'load-versions'; load.dataset.i18n = 'loadVersions';
+  load.addEventListener('click', async () => {
+    if (!serverAvailable || !deck.revision) return toast(t('serverNeeded'));
+    const id = deck.id; load.disabled = true;
+    try { const result = await (await api(`decks/${encodeURIComponent(id)}/history`)).json();
+      if (deck.id !== id) return;
+      remoteSelect.replaceChildren(...result.history.map(item => { const option = element('option', `v${item.revision} · ${item.title}`); option.value = String(item.revision); return option; }));
+      $('restore-server-version').disabled = !result.history.length;
+    } catch (error) { toast(error.message); } finally { load.disabled = false; }
+  });
+  const restoreRemote = element('button', t('restoreServer')); restoreRemote.id = 'restore-server-version'; restoreRemote.dataset.i18n = 'restoreServer'; restoreRemote.disabled = true;
+  restoreRemote.addEventListener('click', async () => {
+    if (!deck.revision || !remoteSelect.value) return;
+    const id = deck.id; snapshot(); restoreRemote.disabled = true;
+    try { const result = await (await api(`decks/${encodeURIComponent(id)}/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: deck.revision, targetRevision: Number(remoteSelect.value) }) })).json();
+      if (deck.id !== id) return;
+      remember(); deck = validateDeck(result.deck || result); selected = 0; saveLocal(); renderEditor(); toast(t('restored'));
+    } catch (error) { toast(error.message); } finally { restoreRemote.disabled = false; }
+  });
+  aside.append(label, save, restore, remoteLabel, load, restoreRemote, suggest, convert);
+}
+function wire() {
+  $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
+  $('new-deck').addEventListener('click', () => { openDeck(createDeck(t('newTitle'), themes[0]?.id || 'editorial')); saveLocal(); });
+  $('back').addEventListener('click', () => { saveLocal(); stopSpeech(); $('editor').hidden = true; $('library').hidden = false; renderLibrary(); });
+  $('import-deck').addEventListener('click', () => $('file-input').click());
+  $('file-input').addEventListener('change', async () => { await importFile($('file-input').files[0]); $('file-input').value = ''; });
+  $('markdown-open').addEventListener('click', () => $('markdown-dialog').showModal());
+  $('markdown-create').addEventListener('click', () => { try { openDeck(fromMarkdown($('markdown-text').value)); saveLocal(); $('markdown-dialog').close(); } catch (error) { toast(error.message); } });
+  $('refresh-server').addEventListener('click', loadServerDecks); $('sync-deck').addEventListener('click', saveServer);
+  $('export-json').addEventListener('click', () => { saveLocal(); download(new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' }), filename('json')); });
+  $('export-pptx').addEventListener('click', exportPptx);
+  $('print').addEventListener('click', () => { $('print-deck').replaceChildren(...deck.slides.map((slide, index) => { const page = element('div', null, 'print-page'); renderSlide(page, slide, currentTheme(), index, deck.slides.length, deck.title); return page; })); window.print(); });
+  for (const [id, key] of [['slide-title','title'],['slide-body','body'],['slide-notes','notes']]) {
+    $(id).addEventListener('input', event => { if (!inputUndoTimer) remember(); clearTimeout(inputUndoTimer); inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700); currentSlide()[key] = inputValue(event); scheduleSave(); renderPreview(); });
+  }
+  $('deck-title').addEventListener('input', event => { deck.title = inputValue(event); scheduleSave(); renderPreview(); });
+  $('theme').addEventListener('change', event => { remember(); deck.theme = inputValue(event); saveLocal(); renderPreview(); });
+  $('layout').addEventListener('change', event => changeSlide({ layout: inputValue(event) }));
+  $('duration').addEventListener('change', event => { const duration = Math.max(0, Math.min(3600, Number(inputValue(event)) || 0)); $('duration').value = String(duration); changeSlide({ duration }); });
+  $('add-slide').addEventListener('click', () => { if (deck.slides.length >= 200) return toast('200 slides maximum'); remember(); deck.slides.splice(selected + 1, 0, { id: crypto.randomUUID(), layout: 'bullets', title: t('newSlide'), body: t('newBody'), notes: '', duration: 60, drawings: [] }); selected++; saveLocal(); renderEditor(); $('slide-title').focus(); });
+  $('duplicate-slide').addEventListener('click', () => { if (deck.slides.length >= 200) return toast('200 slides maximum'); remember(); const slide = clone(currentSlide()); slide.id = crypto.randomUUID(); deck.slides.splice(selected + 1, 0, slide); selected++; saveLocal(); renderEditor(); });
+  for (const [id, delta] of [['move-up', -1],['move-down', 1]]) $(String(id)).addEventListener('click', () => { const next = selected + Number(delta); if (next < 0 || next >= deck.slides.length) return; remember(); [deck.slides[selected], deck.slides[next]] = [deck.slides[next], deck.slides[selected]]; selected = next; saveLocal(); renderEditor(); });
+  $('remove-slide').addEventListener('click', async () => { if (deck.slides.length < 2) return toast(t('lastSlide')); if (!await confirmAction(t('removeTitle'), t('removeText'))) return; remember(); deck.slides.splice(selected, 1); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); });
+  $('delete-deck').addEventListener('click', async () => {
+    const deleting = { id: deck.id, revision: deck.revision };
+    if (!await confirmAction(t('deleteTitle'), t('deleteText'))) return;
+    try {
+      if (deleting.revision) { if (!serverAvailable) return toast(t('serverNeeded')); await api(`decks/${encodeURIComponent(deleting.id)}?revision=${deleting.revision}`, { method: 'DELETE' }); }
+      clearTimeout(autosaveTimer); delete library[deleting.id]; delete histories[deleting.id]; persistDocument(STORAGE, library); persistDocument(HISTORY, histories);
+      if (deck?.id === deleting.id) { deck = null; $('editor').hidden = true; $('library').hidden = false; }
+      renderLibrary(); toast(t('deleted'));
+    } catch (error) { toast(error.message); }
+  });
+  $('undo').addEventListener('click', () => undo()); $('redo').addEventListener('click', () => undo(true));
+  $('read-notes').addEventListener('click', readNotes); $('stop-notes').addEventListener('click', stopSpeech);
+  $('present').addEventListener('click', present); $('exit-presenter').addEventListener('click', exitPresenter);
+  $('previous').addEventListener('click', () => navigate(-1)); $('next').addEventListener('click', () => navigate(1));
+  $('fullscreen').addEventListener('click', () => { const action = document.fullscreenElement ? document.exitFullscreen() : $('presenter').requestFullscreen(); action?.catch(error => toast(error.message)); });
+  $('audience').addEventListener('click', openAudience);
+  $('timer-pause').addEventListener('click', () => { if (!timerPaused) elapsed += (performance.now() - timerStart) / 1000; else timerStart = performance.now(); timerPaused = !timerPaused; $('timer-pause').textContent = t(timerPaused ? 'resumeTimer' : 'pauseTimer'); tickTimer(); });
+  $('timer-reset').addEventListener('click', resetTimer); $('live-read').addEventListener('click', readNotes); $('live-stop').addEventListener('click', stopSpeech);
+  $('live-pause').addEventListener('click', () => { if (!window.speechSynthesis) return; if (speechSynthesis.paused) speechSynthesis.resume(); else speechSynthesis.pause(); });
+  $('note-size').addEventListener('input', event => { $('live-notes').style.fontSize = `${inputValue(event)}px`; });
+  $('draw-toggle').addEventListener('click', () => { drawingEnabled = !drawingEnabled; finishTrack(); updateDrawingControls(); });
+  $('record-drawing').addEventListener('click', () => { finishTrack(); recording = !recording; if (recording) { recordingStart = performance.now(); drawingEnabled = true; toast(t('recordHint')); } else { saveLocal(); toast(t('recordSaved')); } updateDrawingControls(); });
+  $('replay-drawing').addEventListener('click', replayDrawings);
+  $('clear-drawing').addEventListener('click', () => { stopPlayback(); remember(); currentSlide().drawings = []; activeTrack = null; saveLocal(); drawTracks($('drawing'), []); broadcast(); });
+  $('drawing').addEventListener('pointerdown', event => {
+    if (!drawingEnabled) return;
+    cancelAnimationFrame(replayFrame); const tracks = currentSlide().drawings ||= [];
+    if (tracks.length >= 160) return toast(t('drawLimit'));
+    activeTrack = { color: $('pen-color').value, width: 5, points: [point(event)] }; tracks.push(activeTrack);
+    $('drawing').setPointerCapture(event.pointerId); event.preventDefault();
+  });
+  $('drawing').addEventListener('pointermove', event => {
+    if (!activeTrack) return;
+    if (currentSlide().drawings.reduce((sum, track) => sum + track.points.length, 0) >= 20000) { finishTrack(); toast(t('drawLimit')); return; }
+    activeTrack.points.push(point(event)); drawTracks($('drawing'), currentSlide().drawings);
+    if (!broadcastFrame) broadcastFrame = requestAnimationFrame(() => { broadcastFrame = 0; broadcast(); });
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) $('drawing').addEventListener(event, finishTrack);
+  window.addEventListener('keydown', event => {
+    const typing = event.target instanceof HTMLElement && (['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName) || event.target.isContentEditable);
+    if (presenting) {
+      if (event.key === 'Escape') { exitPresenter(); return; }
+      if (typing) return;
+      if (['ArrowRight','ArrowDown','PageDown',' ','j','J'].includes(event.key)) { event.preventDefault(); navigate(1); }
+      else if (['ArrowLeft','ArrowUp','PageUp','k','K'].includes(event.key)) { event.preventDefault(); navigate(-1); }
+      else if (event.key.toLowerCase() === 'f') $('fullscreen').click();
+    } else if (deck && !$('editor').hidden && !typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(event.shiftKey); }
+  });
+  window.addEventListener('pagehide', () => { if (deck) saveLocal(); stopPlayback(); clearInterval(timerInterval); channel?.close(); });
+  window.addEventListener('offline', () => toast(t('offline')));
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', populateVoices);
+}
+async function initAudience() {
+  document.body.className = 'audience-mode';
+  const stage = element('div'); stage.id = 'audience-stage';
+  const slide = element('div', null, 'slide-frame'); slide.id = 'audience-slide';
+  const canvas = element('canvas'); canvas.width = 1600; canvas.height = 900;
+  const waiting = element('p', `${t('audienceWait')} ${t('audienceHint')}`, 'audience-wait');
+  stage.append(slide, canvas); document.body.replaceChildren(stage, waiting); stage.hidden = true;
+  try { channel = new BroadcastChannel(`${NAMESPACE}-${audienceId}`); } catch { waiting.textContent = 'This browser does not support audience synchronization.'; return; }
+  channel.onmessage = event => {
+    const data = event.data;
+    if (data?.type !== 'slide') return;
+    if (data.ended) { waiting.hidden = false; stage.hidden = true; return; }
+    try { const safe = validateDeck({ schemaVersion: 1, id: 'audience', title: data.title, theme: data.theme?.id || 'editorial', revision: 0, slides: [data.slide] });
+      renderSlide(slide, safe.slides[0], data.theme, data.index, data.total, safe.title); drawTracks(canvas, safe.slides[0].drawings, data.until ?? Infinity); waiting.hidden = true; stage.hidden = false;
+    } catch { /* Ignore malformed same-origin window messages. */ }
+  };
+  channel.postMessage({ type: 'ready' });
+  window.addEventListener('keydown', event => { if (event.key.toLowerCase() === 'f') { const action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); action?.catch(() => {}); } });
+  window.addEventListener('pagehide', () => channel.close());
+}
+async function init() {
+  if (audienceId) return initAudience();
+  try { documents = await openDocumentStore(NAMESPACE); } catch { toast(t('storageBlocked')); }
+  const stored = (documents ? await readDocument(documents, STORAGE) : null) || readStorage(STORAGE, {});
+  for (const [id, entry] of Object.entries(stored)) { try { library[id] = { ...entry, deck: validateDeck(entry.deck) }; } catch { /* A damaged record must not prevent access to other saved decks. */ } }
+  histories = (documents ? await readDocument(documents, HISTORY) : null) || readStorage(HISTORY, {});
+  const resources = await Promise.allSettled([fetch('./templates/themes.json').then(res => res.json()), fetch('./templates/examples.json').then(res => res.json())]);
+  themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
+  examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
+  addHistoryControls(); wire(); applyLanguage();
+  if (STATIC_MODE) {
+    for (const id of ['sync-deck', 'export-pptx', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
+    const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
+  }
+  try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
+  await probeServer();
+}
+init().catch(error => toast(error.message));

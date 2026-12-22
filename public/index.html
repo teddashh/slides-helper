@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="簡報小幫手：製作、編輯、演練與播放簡報。免 GPU，免 API 金鑰。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"></head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">跳到主要內容</a>
+<header class="masthead"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">簡</span><span data-i18n="brand">簡報小幫手</span><small>SLIDES HELPER</small></a><div class="header-actions"><span id="connection" class="connection"></span><button id="language" class="quiet" lang="en">English</button><a class="quiet" href="https://github.com/teddashh/slides-helper" target="_blank" rel="noopener">GitHub ↗</a></div></header>
+<main id="main">
+<section id="library">
+<div class="intro"><div><p class="eyebrow" data-i18n="eyebrow">一份簡報，一段清楚的故事</p><h1 data-i18n="headline">把想法，講得漂亮。</h1><p class="intro-copy" data-i18n="intro">從第一張投影片到最後一次彩排。選擇經典版型，寫下內容，帶著講稿自信上台。</p></div><div class="intro-actions"><button id="new-deck" class="primary" data-i18n="new">建立簡報 ＋</button><button id="import-deck" data-i18n="import">匯入檔案</button><button id="markdown-open" class="quiet" data-i18n="markdown">貼上 Markdown</button></div></div>
+<div class="section-head"><h2 data-i18n="templates">從經典開始</h2><span data-i18n="templatesHint">每個風格，都能繼續編輯。</span></div><div id="templates" class="template-grid" aria-label="Templates"></div>
+<div class="section-head library-head"><h2 data-i18n="work">我的簡報</h2><button id="refresh-server" class="quiet" data-i18n="refresh">讀取伺服器簡報</button></div><div id="deck-list" class="deck-list"></div>
+<footer><span data-i18n="footer">內容留在你的瀏覽器。使用本機伺服器，可儲存至 SQLite 並匯入／匯出 PowerPoint。</span><span>CREATE · REHEARSE · PRESENT</span></footer>
+</section>
+<section id="editor" hidden>
+<div class="editor-heading"><button id="back" class="quiet" data-i18n="back">← 我的簡報</button><input id="deck-title" aria-label="簡報名稱" maxlength="200"><div class="editor-actions"><span id="save-state" role="status"></span><button id="sync-deck" data-i18n="sync">儲存至伺服器</button><button id="export-json" data-i18n="backup">備份 JSON</button><button id="export-pptx" data-i18n="powerpoint">匯出 PPTX</button><button id="present" class="primary" data-i18n="present">開始簡報 ↗</button></div></div>
+<div class="workbench"><aside class="slide-sidebar"><div class="section-head"><h2 data-i18n="slides">投影片</h2><button id="add-slide" class="quiet" data-i18n="add">新增 ＋</button></div><ol id="slide-list"></ol><div class="slide-actions"><button id="move-up" data-i18n="up">上移</button><button id="move-down" data-i18n="down">下移</button><button id="duplicate-slide" data-i18n="duplicate">複製</button><button id="remove-slide" class="danger" data-i18n="remove">刪除</button></div></aside>
+<div class="editing-stage"><div class="preview-top"><span id="slide-number"></span><div><button id="undo" class="quiet" data-i18n="undo">復原</button><button id="redo" class="quiet" data-i18n="redo">重做</button><button id="print" class="quiet" data-i18n="print">列印 / PDF</button></div></div><div id="preview" class="slide-frame"></div><div class="edit-fields"><label><span data-i18n="slideTitle">投影片標題</span><input id="slide-title" maxlength="300"></label><label><span data-i18n="body">內容 · 一行一個重點</span><textarea id="slide-body" rows="5" maxlength="8000"></textarea></label><label><span data-i18n="notes">講者筆記 · 不會出現在觀眾視窗</span><textarea id="slide-notes" rows="4" maxlength="20000"></textarea></label></div></div>
+<aside class="inspector"><h2 data-i18n="design">設計與演練</h2><label><span data-i18n="theme">簡報風格</span><select id="theme"></select></label><label><span data-i18n="layout">投影片版型</span><select id="layout"><option value="title" data-i18n="layoutTitle">封面</option><option value="bullets" data-i18n="layoutBullets">重點</option><option value="split" data-i18n="layoutSplit">雙欄</option><option value="quote" data-i18n="layoutQuote">引言</option><option value="section" data-i18n="layoutSection">章節</option></select></label><label><span data-i18n="duration">目標秒數</span><input id="duration" type="number" min="0" max="3600" step="15"></label><p class="small" data-i18n="durationHint">每張投影片獨立計時。0 表示不限時。</p><hr><label><span data-i18n="voice">朗讀聲音</span><select id="voice"></select></label><label><span data-i18n="rate">朗讀速度</span><input id="speech-rate" type="range" min="0.6" max="1.5" value="1" step="0.1"></label><p class="small" data-i18n="voiceHint">只使用裝置提供的本機語音。沒有本機聲音時，仍可自行演練。</p><button id="read-notes" data-i18n="read">朗讀講稿</button><button id="stop-notes" class="quiet" data-i18n="stop">停止朗讀</button><hr><p class="small" data-i18n="backupHint">編輯會自動儲存在此瀏覽器。請定期下載 JSON 備份。</p><button id="delete-deck" class="quiet danger" data-i18n="deleteDeck">刪除此簡報</button></aside></div>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<input id="file-input" type="file" accept=".json,.md,.markdown,.txt,.pptx" hidden>
+<dialog id="markdown-dialog"><form method="dialog"><div class="section-head"><h2 data-i18n="markdown">貼上 Markdown</h2><button value="cancel" class="quiet" aria-label="Close">×</button></div><p data-i18n="markdownHint">用 # 表示標題、--- 分頁。用 ??? 分隔講稿。</p><textarea id="markdown-text" rows="12" aria-label="Markdown"># 一個值得分享的想法
+
+讓觀眾記住一件事。
+
+---
+
+## 三個關鍵
+
+- 問題是什麼？
+- 你的觀點是什麼？
+- 下一步怎麼做？</textarea><div class="dialog-actions"><button value="cancel" data-i18n="cancel">取消</button><button id="markdown-create" type="button" class="primary" data-i18n="create">建立簡報</button></div></form></dialog>
+<dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="dialog-actions"><button value="cancel" data-i18n="cancel">取消</button><button value="confirm" class="primary" data-i18n="confirm">確認刪除</button></div></form></dialog>
+<section id="presenter" hidden aria-label="Presenter"><div class="presenter-top"><span id="presenter-title"></span><div><button id="audience" data-i18n="audience">觀眾視窗 ↗</button><button id="fullscreen" data-i18n="fullscreen">全螢幕</button><button id="exit-presenter" data-i18n="exit">結束 · Esc</button></div></div><div class="presenter-grid"><div class="presenter-screen"><div id="live-slide" class="slide-frame"></div><canvas id="drawing" width="1600" height="900" aria-label="Slide drawing canvas"></canvas></div><aside class="speaker-panel"><p class="eyebrow" data-i18n="speaker">講者筆記</p><div id="live-notes"></div><div class="timer"><span id="elapsed">00:00</span><span id="target"></span></div><div class="speaker-controls"><button id="timer-pause" data-i18n="pauseTimer">暫停計時</button><button id="timer-reset" data-i18n="resetTimer">重設</button></div><div class="speaker-controls"><button id="live-read" data-i18n="read">朗讀講稿</button><button id="live-pause" data-i18n="pauseVoice">暫停 / 繼續</button><button id="live-stop" data-i18n="stop">停止朗讀</button></div><label><span data-i18n="noteSize">講稿字級</span><input id="note-size" type="range" min="16" max="36" value="22"></label><p id="next-title" class="small"></p></aside></div><div class="presenter-bottom"><div><button id="previous" aria-label="Previous slide">←</button><span id="live-counter"></span><button id="next" aria-label="Next slide">→</button></div><div class="drawing-controls"><button id="draw-toggle" aria-pressed="false" data-i18n="pen">畫記</button><input id="pen-color" type="color" value="#d64d36" aria-label="Pen color"><button id="record-drawing" aria-pressed="false" data-i18n="record">錄製畫記</button><button id="replay-drawing" data-i18n="replay">重播畫記</button><button id="clear-drawing" data-i18n="clear">清除畫記</button></div></div></section>
+<div id="print-deck" aria-hidden="true"></div>
+<script type="module" src="./app.js"></script>
+</body></html>
