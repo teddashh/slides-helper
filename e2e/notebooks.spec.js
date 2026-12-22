@@ -11,7 +11,7 @@ test.beforeEach(async()=>{
  server=createApp({database:path.join(directory,'slides.sqlite'),notebookOptions:{adapterPath}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin=`http://127.0.0.1:${server.address().port}`;
 });
 test.afterEach(async()=>{await new Promise(resolve=>server.close(resolve));await rm(directory,{recursive:true,force:true});});
-async function open(page){await page.goto(origin);if((await page.locator('html').getAttribute('lang'))!=='en')await page.locator('#language').click();await expect(page.locator('#connection')).toContainText('connected');await page.locator('#workflow-start').click();await page.locator('#notebooks-panel summary').click();}
+async function open(page){await page.goto(origin);await expect(page.locator('#workflow-start')).toBeVisible();if((await page.locator('html').getAttribute('lang'))!=='en')await page.locator('#language').click();await expect(page.locator('#connection')).toContainText('connected');await page.locator('#workflow-start').click();await page.locator('#notebooks-panel summary').click();}
 async function connect(page){await open(page);await page.locator('#notebook-label').fill('My sources');await page.locator('#notebook-session').setInputFiles({name:'storage_state.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(session))});await page.locator('#notebook-connect').click();await page.locator('#notebook-picker').selectOption('nb-1');await expect(page.locator('#notebook-documents')).toBeVisible();}
 test('NotebookLM selection enters the actual design workflow with editable text and original image',async({page})=>{
  test.setTimeout(90000);await connect(page);for(const width of [390,1280]){await page.setViewportSize({width,height:900});await page.locator('#notebooks-panel').screenshot({path:'/tmp/slides-notebook-mobile.png'});const bounds=await page.locator('#notebooks-panel').evaluate(node=>({width:node.clientWidth,scroll:node.scrollWidth,overflow:[...node.querySelectorAll('*')].filter(item=>item.getBoundingClientRect().right>node.getBoundingClientRect().right+1).map(item=>({tag:item.tagName,id:item.id,width:item.getBoundingClientRect().width}))}));expect(bounds.scroll,JSON.stringify(bounds)).toBeLessThanOrEqual(bounds.width+1);}await page.setViewportSize({width:390,height:900});await page.locator('#notebooks-panel').screenshot({path:'/tmp/slides-notebook-mobile.png'});await expect(page.locator('[data-notebook-id="not-ready"]')).toBeDisabled();
@@ -27,4 +27,10 @@ test('NotebookLM report generation polls, survives reload, resumes and cancels l
 test('missing optional adapter provides complete setup steps outside the repository',async({page})=>{
  await writeFile(path.join(directory,'fixture.py'),"print('{\"error\":\"DEPENDENCY\"}')\n");await page.setViewportSize({width:390,height:900});await open(page);
  await expect(page.locator('#notebooks-panel pre')).toContainText('notebooklm-py[browser]==0.8.7');await expect(page.locator('#notebooks-panel pre')).toContainText('playwright install chromium');await expect(page.locator('#notebooks-panel pre')).toContainText('login --storage');await expect(page.locator('#notebooks-panel pre')).toContainText('$HOME/.local/share/slides-helper');expect(await page.locator('#notebooks-panel').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+});
+
+test('transient notebook failures show retry guidance and recover without suggesting installation',async({page})=>{
+ await writeFile(path.join(directory,'fixture.py'),"print('{\"error\":\"UPSTREAM\"}')\n");await open(page);
+ await expect(page.locator('#notebook-status')).toContainText('could not complete');await expect(page.locator('#notebooks-panel pre')).toHaveCount(0);await expect(page.locator('#notebook-refresh')).toBeEnabled();
+ await writeFile(path.join(directory,'fixture.py'),fixture);await page.locator('#notebook-refresh').click();await expect(page.locator('#notebook-session')).toBeVisible();
 });

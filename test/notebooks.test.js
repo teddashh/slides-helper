@@ -88,6 +88,8 @@ test('all account handlers share the two-process admission limit',async t=>{
  for(const f of fixtures)ids.push((await f.request('/connections','POST',{storageState:state})).body.connection.id);
  const pending=fixtures.slice(0,2).map((f,index)=>f.request(`/connections/${ids[index]}/notebooks/nb-1/ingest`,'POST',{docs:[{kind:'source',id:'slow'}]}));await new Promise(resolve=>setTimeout(resolve,150));
  assert.equal((await fixtures[2].request(`/connections/${ids[2]}/notebooks`)).status,429);
+ const capacity=await fixtures[2].request();assert.equal(capacity.status,200);assert.equal(capacity.body.temporary,true);assert.match(capacity.body.message,/busy/i);
  fixtures[0].handler.close();fixtures[1].handler.close();for(const response of await Promise.all(pending))assert.equal(response.status,499);
  assert.equal((await fixtures[2].request(`/connections/${ids[2]}/notebooks`)).status,200);
+ assert.equal((await fixtures[2].request()).body.available,true,'availability recovers without a stale negative cache');
 });
