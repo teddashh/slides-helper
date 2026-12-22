@@ -1,5 +1,6 @@
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
-import { openDocumentStore, readDocument, writeDocument } from './storage.js';
+import { openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
+import { setupGeneration } from './generation.js';
 import { strings } from './i18n.js';
 import { renderSlide, drawTracks, safeTheme, themeName, coverURL } from './render.js';
 
@@ -106,6 +107,30 @@ let restoredRevision = 0;
 /** @type {IDBDatabase | null} */
 let documents = null;
 let writeQueue = Promise.resolve();
+const pendingDecks = new Set();
+let flushingDecks = false;
+async function persistDeckEntry(id) {
+  pendingDecks.add(id);
+  if (flushingDecks || !documents) return;
+  flushingDecks = true;
+  try {
+    while (pendingDecks.size) {
+      const key = pendingDecks.values().next().value; pendingDecks.delete(key);
+      if (!library[key]) continue;
+      const result = await saveDeckRecord(documents, clone(library[key]), t('conflictSuffix'));
+      if (result.conflict) {
+        const latest = library[key] || result.entry;
+        const newId = result.entry.deck.id;
+        library[newId] = { ...latest, deck: { ...latest.deck, id: newId, revision: 0, title: result.entry.deck.title }, storageRevision: result.entry.storageRevision };
+        if (result.previous) library[key] = result.previous; else delete library[key];
+        pendingDecks.delete(key); pendingDecks.add(newId);
+        if (deck?.id === key) { deck = clone(library[newId].deck); $('deck-title').value = deck.title; }
+        toast(t('tabConflict')); renderLibrary();
+      } else if (library[key]) library[key].storageRevision = result.entry.storageRevision;
+    }
+    $('save-state').textContent = t('saved');
+  } catch { toast(t('saveError')); } finally { flushingDecks = false; }
+}
 function persistDocument(key, value) {
   if (!documents) { toast(t('storageBlocked')); return; }
   const payload = clone(value);
@@ -137,8 +162,8 @@ function clone(value) { return structuredClone(value); }
 function stamp() { return new Date().toISOString(); }
 function saveLocal() {
   if (!deck) return;
-  library[deck.id] = { deck: clone(deck), modifiedAt: stamp(), dirty: true };
-  persistDocument(STORAGE, library);
+  library[deck.id] = { deck: clone(deck), modifiedAt: stamp(), dirty: true, storageRevision: library[deck.id]?.storageRevision || 0 };
+  persistDeckEntry(deck.id);
 }
 function scheduleSave() { saveLocal(); }
 function remember() {
@@ -233,10 +258,10 @@ function renderEditor() {
   $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
   if ($('convert-slide')) $('convert-slide').hidden = !slide.image;
 }
-async function api(path, options = {}) {
-  const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), 20000);
+async function api(path, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(new URL(`./api/${path}`, location.href), { ...options, signal: controller.signal });
+    const response = await fetch(new URL(`./api/${path}`, location.href), { ...options, signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal });
     if (!response.ok) { const error = new Error(response.status === 409 ? t('syncConflict') : t('networkError')); Object.assign(error, { status: response.status }); throw error; }
     return response;
   } finally { clearTimeout(timeout); }
@@ -259,9 +284,9 @@ async function saveServer() {
     if (deck?.id === id) {
       const unchanged = JSON.stringify(deck) === JSON.stringify(snapshot);
       deck.revision = saved.revision;
-      library[id] = { deck: clone(deck), modifiedAt: stamp(), dirty: !unchanged };
-      persistDocument(STORAGE, library);
-    } else if (library[id]) { library[id].deck.revision = saved.revision; persistDocument(STORAGE, library); }
+      library[id] = { deck: clone(deck), modifiedAt: stamp(), dirty: !unchanged, storageRevision: library[id]?.storageRevision || 0 };
+      persistDeckEntry(id);
+    } else if (library[id]) { library[id].deck.revision = saved.revision; persistDeckEntry(id); }
     renderHistory(); toast(t('syncSuccess'));
 
   } catch (error) { toast(error.message); } finally { button.disabled = false; }
@@ -279,9 +304,10 @@ async function loadServerDecks() {
         remote.id = crypto.randomUUID(); remote.revision = 0; remote.title += language === 'zh' ? '（伺服器副本）' : ' (server copy)';
         toast(t('conflictCopy'));
       }
-      library[remote.id] = { deck: remote, modifiedAt: stamp(), dirty: false };
+      library[remote.id] = { deck: remote, modifiedAt: stamp(), dirty: false, storageRevision: library[remote.id]?.storageRevision || 0 };
+      persistDeckEntry(remote.id);
     }
-    persistDocument(STORAGE, library); renderLibrary(); if (!payload.decks.length) toast(t('noServerDecks'));
+    renderLibrary(); if (!payload.decks.length) toast(t('noServerDecks'));
   } catch (error) { toast(error.message); } finally { $('refresh-server').disabled = false; }
 }
 function download(blob, filename) {
@@ -296,13 +322,20 @@ async function importFile(file) {
     if (/\.pptx$/i.test(file.name)) {
       if (!serverAvailable) return toast(t('serverNeeded'));
       if (!visualImport && !await confirmAction(language === 'zh' ? '以可編輯文字匯入？' : 'Import editable text?', language === 'zh' ? '本機未安裝 LibreOffice。文字模式會保留標題、文字與講稿，但不保留原有圖片、圖表與版面。' : 'LibreOffice is not installed. Text mode preserves titles, text, and notes, but not original images, charts, or layout.', language === 'zh' ? '匯入文字' : 'Import text')) return;
-      candidate = await (await api(`import/pptx?mode=${visualImport ? 'visual' : 'text'}`, { method: 'POST', headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }, body: file })).json();
+      const progress = element('dialog'); progress.id = 'import-progress';
+      const message = element('p', t('importWorking')); message.setAttribute('role', 'status');
+      const cancel = element('button', t('cancel')); cancel.type = 'button'; cancel.id = 'import-cancel';
+      const controller = new AbortController();
+      cancel.addEventListener('click', () => controller.abort()); progress.addEventListener('cancel', () => controller.abort());
+      progress.append(message, cancel); document.body.append(progress); progress.showModal();
+      try { candidate = await (await api(`import/pptx?mode=${visualImport ? 'visual' : 'text'}`, { method: 'POST', headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }, body: file, signal: controller.signal }, visualImport ? 130000 : 20000)).json(); }
+      finally { progress.close(); progress.remove(); }
       if (!visualImport) toast(language === 'zh' ? '已匯入標題、文字與講稿，並套用可編輯版型。' : 'Titles, text, and notes imported into editable layouts.');
     } else if (/\.(?:md|markdown|txt)$/i.test(file.name)) candidate = fromMarkdown(await file.text());
     else candidate = JSON.parse(await file.text());
     candidate = validateDeck(candidate.deck || candidate); candidate.id = crypto.randomUUID(); candidate.revision = 0;
     openDeck(candidate); saveLocal();
-  } catch (error) { toast(error.status ? error.message : `${t('invalid')} ${error.message || ''}`); }
+  } catch (error) { toast(error.name === 'AbortError' ? t('importCancelled') : error.status ? error.message : `${t('invalid')} ${error.message || ''}`); }
 }
 async function exportPptx() {
   if (!serverAvailable) return toast(t('serverNeeded'));
@@ -396,7 +429,7 @@ function openAudience() {
 function snapshot() {
   if (!deck) return;
   const entries = histories[deck.id] || []; entries.unshift({ savedAt: stamp(), deck: clone(deck) }); histories[deck.id] = entries.slice(0, 15);
-  persistDocument(HISTORY, histories); toast(t('snapshotSaved')); renderHistory();
+  persistDocument(`history:${deck.id}`, histories[deck.id]); toast(t('snapshotSaved')); renderHistory();
 }
 function renderHistory() {
   if (!$('version-list') || !deck) return;
@@ -467,11 +500,13 @@ function wire() {
   for (const [id, delta] of [['move-up', -1],['move-down', 1]]) $(String(id)).addEventListener('click', () => { const next = selected + Number(delta); if (next < 0 || next >= deck.slides.length) return; remember(); [deck.slides[selected], deck.slides[next]] = [deck.slides[next], deck.slides[selected]]; selected = next; saveLocal(); renderEditor(); });
   $('remove-slide').addEventListener('click', async () => { if (deck.slides.length < 2) return toast(t('lastSlide')); if (!await confirmAction(t('removeTitle'), t('removeText'))) return; remember(); deck.slides.splice(selected, 1); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); });
   $('delete-deck').addEventListener('click', async () => {
-    const deleting = { id: deck.id, revision: deck.revision };
+    const deleting = { id: deck.id, revision: deck.revision, storageRevision: library[deck.id]?.storageRevision || 0 };
     if (!await confirmAction(t('deleteTitle'), t('deleteText'))) return;
     try {
       if (deleting.revision) { if (!serverAvailable) return toast(t('serverNeeded')); await api(`decks/${encodeURIComponent(deleting.id)}?revision=${deleting.revision}`, { method: 'DELETE' }); }
-      clearTimeout(autosaveTimer); delete library[deleting.id]; delete histories[deleting.id]; persistDocument(STORAGE, library); persistDocument(HISTORY, histories);
+      clearTimeout(autosaveTimer); pendingDecks.delete(deleting.id);
+      if (documents && !await deleteDeckRecord(documents, deleting.id, library[deleting.id]?.storageRevision || deleting.storageRevision)) return toast(t('tabConflict'));
+      delete library[deleting.id]; delete histories[deleting.id];
       if (deck?.id === deleting.id) { deck = null; $('editor').hidden = true; $('library').hidden = false; }
       renderLibrary(); toast(t('deleted'));
     } catch (error) { toast(error.message); }
@@ -541,13 +576,26 @@ async function initAudience() {
 async function init() {
   if (audienceId) return initAudience();
   try { documents = await openDocumentStore(NAMESPACE); } catch { toast(t('storageBlocked')); }
-  const stored = (documents ? await readDocument(documents, STORAGE) : null) || readStorage(STORAGE, {});
+  const records = documents ? await readDeckRecords(documents) : [];
+  const migrated = documents ? await readDocument(documents, 'format:per-deck-v1') : false;
+  const legacy = migrated ? {} : ((documents ? await readDocument(documents, STORAGE) : null) || readStorage(STORAGE, {}));
+  const stored = { ...legacy, ...Object.fromEntries(records.map(entry => [entry.deck.id, entry])) };
   for (const [id, entry] of Object.entries(stored)) { try { library[id] = { ...entry, deck: validateDeck(entry.deck) }; } catch { /* A damaged record must not prevent access to other saved decks. */ } }
   histories = (documents ? await readDocument(documents, HISTORY) : null) || readStorage(HISTORY, {});
+  if (documents) {
+    for (const id of Object.keys(library)) {
+      histories[id] = await readDocument(documents, `history:${id}`) || histories[id] || [];
+      if (!migrated && !records.some(entry => entry.deck.id === id)) { const result = await saveDeckRecord(documents, library[id], t('conflictSuffix')); library[id].storageRevision = result.entry.storageRevision; }
+      if (!migrated && histories[id].length) await writeDocument(documents, `history:${id}`, histories[id]);
+    }
+    if (!migrated) await writeDocument(documents, 'format:per-deck-v1', true);
+  }
   const resources = await Promise.allSettled([fetch('./templates/themes.json').then(res => res.json()), fetch('./templates/examples.json').then(res => res.json())]);
   themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
-  addHistoryControls(); wire(); applyLanguage();
+  addHistoryControls(); wire();
+  setupGeneration({ translate: t, getDeck: () => deck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
+  applyLanguage();
   if (STATIC_MODE) {
     for (const id of ['sync-deck', 'export-pptx', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);

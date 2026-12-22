@@ -25,3 +25,59 @@ export function writeDocument(database, key, value) {
     transaction.onabort = () => reject(transaction.error);
   });
 }
+
+/** @param {IDBDatabase} database */
+export function readDeckRecords(database) {
+  return new Promise((resolve, reject) => {
+    const records = [];
+    const request = database.transaction('documents').objectStore('documents').openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) { resolve(records); return; }
+      if (String(cursor.key).startsWith('deck:')) records.push(cursor.value);
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+/** Compare and write in one transaction; a stale tab creates a recoverable draft. */
+export function saveDeckRecord(database, entry, conflictSuffix) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction('documents', 'readwrite');
+    const store = transaction.objectStore('documents');
+    const request = store.get(`deck:${entry.deck.id}`);
+    let result;
+    request.onsuccess = () => {
+      const previous = request.result;
+      const revision = previous?.storageRevision || 0;
+      const conflict = revision !== (entry.storageRevision || 0);
+      const record = structuredClone(entry);
+      if (conflict) {
+        record.deck.id = crypto.randomUUID(); record.deck.revision = 0;
+        record.deck.title = (record.deck.title + conflictSuffix).slice(0, 300);
+        record.storageRevision = 1;
+      } else record.storageRevision = revision + 1;
+      store.put(record, `deck:${record.deck.id}`);
+      result = { entry: record, conflict, previous };
+    };
+    transaction.oncomplete = () => resolve(result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+/** Do not delete a newer copy another tab saved while the dialog was open. */
+export function deleteDeckRecord(database, id, expectedRevision) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction('documents', 'readwrite');
+    const store = transaction.objectStore('documents');
+    const request = store.get(`deck:${id}`);
+    let deleted = false;
+    request.onsuccess = () => {
+      if ((request.result?.storageRevision || 0) !== expectedRevision) return;
+      store.delete(`deck:${id}`); store.delete(`history:${id}`); deleted = true;
+    };
+    transaction.oncomplete = () => resolve(deleted);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
