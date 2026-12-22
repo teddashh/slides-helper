@@ -1,0 +1,54 @@
+export class WorkflowError extends Error {
+  constructor(message){super(message);this.name='WorkflowError';this.statusCode=400;}
+}
+export const WORKFLOW_LIMITS=Object.freeze({slides:30,sources:24,sourceText:20000,totalSourceText:120000,versions:10});
+const IDENTIFIER=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
+function object(value,name){if(!value||typeof value!=='object'||Array.isArray(value))throw new WorkflowError(`${name} must be an object`);return value;}
+function text(value,name,max=8000){if(typeof value!=='string'||value.length>max||[...value].some(c=>c.charCodeAt(0)<32&&![9,10,13].includes(c.charCodeAt(0))))throw new WorkflowError(`${name} must be text of at most ${max} characters`);return value;}
+function id(value){if(typeof value!=='string'||!IDENTIFIER.test(value))throw new WorkflowError('Invalid workflow identifier');return value;}
+function list(value,name,max){if(!Array.isArray(value)||value.length>max)throw new WorkflowError(`${name} exceeds ${max} items`);return value;}
+export function imageData(value){if(typeof value!=='string'||value.length>3*1024*1024||!/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw new WorkflowError('Image must be a PNG or JPEG data URL under 3 MB');return value;}
+export function validateInput(value){
+  object(value,'Workflow input');
+  const targetLength=value.targetLength??6;
+  if(!Number.isSafeInteger(targetLength)||targetLength<1||targetLength>30)throw new WorkflowError('Choose 1 to 30 slides');
+  const language=value.language??'auto';if(!['auto','en','zh','both'].includes(language))throw new WorkflowError('Unsupported presentation language');
+  let total=0;const seen=new Set();
+  const sources=list(value.sources??[],'Sources',24).map(source=>{
+    object(source,'Source');const sourceId=id(source.id||globalThis.crypto.randomUUID());if(seen.has(sourceId))throw new WorkflowError('Source identifiers must be unique');seen.add(sourceId);
+    const sourceText=text(source.text??'','Source text',20000);total+=sourceText.length;
+    if(!['must','reference'].includes(source.priority))throw new WorkflowError('Source priority must be must or reference');
+    return {id:sourceId,title:text(source.title??'','Source title',300),text:sourceText,priority:source.priority,...(source.image!==undefined?{image:imageData(source.image)}:{})};
+  });
+  if(total>120000)throw new WorkflowError('Source text exceeds 120,000 characters');
+  return {brief:text(value.brief??'','Brief',6000),audience:text(value.audience??'','Audience',500),purpose:text(value.purpose??'general','Purpose',100),language,targetLength,author:text(value.author??'','Author',300),reportDate:text(value.reportDate??'','Report date',40),sources};
+}
+export function validateOutline(value,compositions){
+  const seen=new Set();
+  return list(value,'Outline',30).map(slide=>{
+    object(slide,'Outline slide');const slideId=id(slide.id);if(seen.has(slideId))throw new WorkflowError('Outline slide identifiers must be unique');seen.add(slideId);
+    if(!['image','diagram'].includes(slide.visual))throw new WorkflowError('Choose image or diagram treatment');
+    if(!compositions.includes(slide.layout))throw new WorkflowError('Unknown design composition');
+    return {id:slideId,title:text(slide.title,'Slide title',300),intent:text(slide.intent??'','Slide intent',1000),keyPoints:list(slide.keyPoints??[],'Key points',40).map(p=>text(p,'Key point',2000)),visual:slide.visual,imagePlan:text(slide.imagePlan??'','Image plan',2000),diagramPlan:text(slide.diagramPlan??'','Diagram plan',2000),layout:slide.layout,pinned:Boolean(slide.pinned),sourceIds:list(slide.sourceIds??[],'Source references',24).map(id),...(slide.imageSourceId?{imageSourceId:id(slide.imageSourceId)}:{})};
+  });
+}
+export function validateVariant(value){
+  object(value,'Language edition');if(!['en','zh'].includes(value.language))throw new WorkflowError('Language edition must be en or zh');
+  const seen=new Set();
+  return {language:value.language,title:text(value.title,'Edition title',300),slides:list(value.slides,'Edition slides',200).map(slide=>{
+    object(slide,'Edition slide');const slideId=id(slide.id);if(seen.has(slideId))throw new WorkflowError('Edition slide identifiers must be unique');seen.add(slideId);
+    return {id:slideId,title:text(slide.title,'Edition slide title',300),body:text(slide.body,'Edition body',8000),notes:text(slide.notes??'','Edition notes',20000),...(slide.items?{items:list(slide.items,'Edition items',40).map(item=>({label:text(item.label,'Edition item label',300),detail:text(item.detail??'','Edition item detail',2000)}))}:{}),...(slide.columns?{columns:list(slide.columns,'Edition columns',12).map(v=>text(v,'Column',300))}:{}),...(slide.rows?{rows:list(slide.rows,'Edition rows',30).map(row=>list(row,'Row',12).map(v=>text(v,'Cell',1000)))}:{})};
+  })};
+}
+export function validateWorkflow(value,validateSlide,compositions){
+  object(value,'Workflow');if(value.version!==1||!['outline','design','ready'].includes(value.stage))throw new WorkflowError('Unsupported workflow stage');
+  const input=validateInput(value.input);const sourceIds=new Set(input.sources.map(s=>s.id));
+  const checkOutline=outline=>{const out=validateOutline(outline,compositions);for(const slide of out)if(slide.sourceIds.some(key=>!sourceIds.has(key))||(slide.imageSourceId&&!sourceIds.has(slide.imageSourceId)))throw new WorkflowError('Outline references an unknown source');return out;};
+  const versions={};for(const [slideId,entries] of Object.entries(object(value.versions??{},'Slide versions'))){
+    id(slideId);if(Object.keys(versions).length>=200)throw new WorkflowError('Too many slide histories');
+    versions[slideId]=list(entries,'Slide history',10).map(entry=>{object(entry,'Slide version');const slide=validateSlide(entry.slide);if(slide.id!==slideId)throw new WorkflowError('Version belongs to another slide');return {id:id(entry.id),label:text(entry.label,'Version label',100),savedAt:text(entry.savedAt,'Saved date',40),slide};});
+  }
+  const reports=list(value.reports??[],'Quality reports',201).map(report=>({slideId:id(report.slideId),passed:Boolean(report.passed),issues:list(report.issues??[],'Quality issues',100).map(issue=>({code:text(issue.code,'Issue code',100),severity:issue.severity==='error'?'error':'warning',message:text(issue.message,'Issue message',2000)}))}));
+  const result={version:1,stage:value.stage,engine:value.engine==='free-ai'?'free-ai':'local',input,proposals:list(value.proposals??[],'Outline proposals',5).map(p=>({id:id(p.id),label:text(p.label,'Proposal label',100),summary:text(p.summary,'Proposal summary',1000),slides:checkOutline(p.slides)})),selectedProposal:Number.isInteger(value.selectedProposal)?value.selectedProposal:0,outline:checkOutline(value.outline),reports,sourceCoverage:list(value.sourceCoverage??[],'Source coverage',24).map(c=>({sourceId:id(c.sourceId),covered:Boolean(c.covered),missing:list(c.missing??[],'Missing content',200).map(s=>text(s,'Missing content',2000))})),versions,variants:list(value.variants??[],'Language editions',2).map(validateVariant),log:list(value.log??[],'Workflow log',50).map(e=>({stage:text(e.stage,'Log stage',80),message:text(e.message,'Log message',1000),at:text(e.at,'Log date',40)}))};
+  return result;
+}
