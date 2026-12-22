@@ -1,3 +1,4 @@
+import {updateSlideBody} from './core/design.js';
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
 import { openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
 import { setupSlideExport } from './studio-tools.js';
@@ -519,11 +520,11 @@ function wire() {
     finally { $('print').disabled = false; }
   });
   for (const [id, key] of [['slide-title','title'],['slide-body','body'],['slide-notes','notes']]) {
-    $(id).addEventListener('input', event => { if (!inputUndoTimer) remember(); clearTimeout(inputUndoTimer); inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700); currentSlide()[key] = inputValue(event); scheduleSave(); renderPreview(); });
+    $(id).addEventListener('input', event => { if (!inputUndoTimer) remember(); clearTimeout(inputUndoTimer); inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700); if(deck.workflow?.stage==='ready')deck.workflow.stage='design'; currentSlide()[key] = inputValue(event); if(key==='body')Object.assign(currentSlide(),updateSlideBody(currentSlide(),inputValue(event))); scheduleSave(); renderPreview(); });
   }
   $('deck-title').addEventListener('input', event => { deck.title = inputValue(event); scheduleSave(); renderPreview(); });
   $('theme').addEventListener('change', event => { remember(); deck.theme = inputValue(event); saveLocal(); renderPreview(); });
-  $('layout').addEventListener('change', event => changeSlide({ layout: inputValue(event) }));
+  $('layout').addEventListener('change', event => {const layout=inputValue(event),slide=currentSlide();changeSlide({layout,...(slide.design?{design:{...slide.design,composition:({title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'})[layout]}}:{})});});
   $('duration').addEventListener('change', event => { const duration = Math.max(0, Math.min(3600, Number(inputValue(event)) || 0)); $('duration').value = String(duration); changeSlide({ duration }); });
   $('add-slide').addEventListener('click', () => { if (deck.slides.length >= 200) return toast('200 slides maximum'); remember(); deck.slides.splice(selected + 1, 0, { id: crypto.randomUUID(), layout: 'bullets', title: t('newSlide'), body: t('newBody'), notes: '', duration: 60, drawings: [] }); selected++; saveLocal(); renderEditor(); $('slide-title').focus(); });
   $('duplicate-slide').addEventListener('click', () => { if (deck.slides.length >= 200) return toast('200 slides maximum'); remember(); const slide = clone(currentSlide()); slide.id = crypto.randomUUID(); deck.slides.splice(selected + 1, 0, slide); selected++; saveLocal(); renderEditor(); });
