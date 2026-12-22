@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Worker} from 'node:worker_threads';
 import {visualImportAvailable} from './lib/visual-import.js';
+import {GenerationService} from './lib/generation.js';
 import {DeckStore,StoreError} from './lib/store.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -20,9 +21,9 @@ async function readJson(request){
   try{return JSON.parse((await body(request,20*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
 }
 
-export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace=''}={}){
+export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace='',generationFetch=globalThis.fetch}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
-  const store=new DeckStore(database);const workers=new Set();const cancellations=new Set();
+  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch});const workers=new Set();const cancellations=new Set();
   async function convert(operation,value){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{
@@ -49,6 +50,18 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
       const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
+      if(url.pathname==='/api/generation/status'&&method==='GET')return json(response,200,generation.status());
+      if(url.pathname==='/api/generate'&&method==='POST'){
+        const task=generation.begin(await readJson(request));
+        const cancel=()=>task.cancel();response.once('close',cancel);if(response.destroyed)task.cancel();
+        response.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});response.flushHeaders();
+        const event=(name,value)=>{if(!response.destroyed)response.write(`event: ${name}\ndata: ${JSON.stringify(value)}\n\n`);};
+        const heartbeat=setInterval(()=>{if(!response.destroyed)response.write(': waiting\n\n');},15000);heartbeat.unref();
+        try{const deck=await task.run(status=>event('status',status));event('complete',{deck,quota:generation.status()});}
+        catch(error){event('error',{error:error.message,status:error.statusCode||502,quota:generation.status()});}
+        finally{clearInterval(heartbeat);response.removeListener('close',cancel);response.end();}
+        return;
+      }
       if(url.pathname==='/api/decks'){
         if(method==='GET')return json(response,200,{decks:store.list()});
         if(method==='POST')return json(response,201,store.create(await readJson(request)));
@@ -88,7 +101,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
     }
   };
   let closed=false;
-  const closeStore=()=>{if(closed)return;closed=true;for(const cancel of cancellations)cancel();store.close();};
+  const closeStore=()=>{if(closed)return;closed=true;generation.close();for(const cancel of cancellations)cancel();store.close();};
   const server=Object.assign(http.createServer(handleRequest),{handleRequest,closeStore});
   server.requestTimeout=30000;server.headersTimeout=10000;server.keepAliveTimeout=5000;
   server.on('close',server.closeStore);
