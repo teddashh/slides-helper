@@ -27,7 +27,7 @@ test('design and selected-slide redesign preserve identity, other slides and act
  const before=structuredClone(designed);const changed=await service.begin({...base,stage:'redesign',deck:designed,slideIndex:1}).run();assert.deepEqual(changed.slides[0],before.slides[0]);assert.deepEqual(changed.slides[2],before.slides[2]);assert.ok(changed.workflow.versions[changed.slides[1].id].length>before.workflow.versions[before.slides[1].id].length);
 });
 test('translation is a structured separate edition and invalid stage settings consume no attempt',async t=>{
- const {service}=fixture(t,()=>({language:'zh',title:'試點報告',slides:approved.slides.map(slide=>({id:slide.id,title:'試點結果',body:'18 個據點，30 分鐘。',notes:'說明試點結果',items:slide.design.items.map(item=>({label:item.label,detail:item.detail}))}))}));
+ const {service}=fixture(t,()=>({language:'zh',title:'試點報告',slides:approved.slides.map(slide=>({id:slide.id,title:slide.title,body:slide.body,notes:slide.notes,items:slide.design.items.map(item=>({label:item.label,detail:item.detail}))}))}));
  const result=await service.begin({...base,stage:'translate',deck:approved,language:'zh'}).run();assert.equal(result.workflow.variants[0].language,'zh');assert.deepEqual(result.slides,approved.slides);
  const used=service.status().used;assert.throws(()=>service.begin({...base,stage:'redesign',deck:approved,slideIndex:99}),/Choose a slide/);assert.throws(()=>service.begin({...base,stage:'translate',deck:approved,language:'invalid'}),/English/);assert.equal(service.status().used,used);
 });

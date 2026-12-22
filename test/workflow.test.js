@@ -44,3 +44,11 @@ test('multiple mandatory chart images each get a distinct preserved design slot'
  const deck=approveOutline(startWorkflow({brief:'Review. Compare the source charts.',targetLength:3,sources:[{id:'first-chart',title:'First chart',text:'18 sites',priority:'must',image:pixel},{id:'second-chart',title:'Second chart',text:'30 minutes',priority:'must',image:second}]}));
  assert.equal(deck.slides.filter(slide=>slide.design.image===pixel).length,1);assert.equal(deck.slides.filter(slide=>slide.design.image===second).length,1);assert.ok(deck.workflow.sourceCoverage.every(source=>source.covered));
 });
+test('translation cannot silently retain untranslated design labels or alter source numbers',()=>{
+ const deck=approveOutline(startWorkflow(input));
+ const variant={language:'zh',title:'營運報告',slides:deck.slides.map(slide=>({id:slide.id,title:slide.title,body:slide.body,notes:slide.notes}))};
+ assert.throws(()=>setLanguageVariant(deck,variant),/design items/);
+ variant.slides.forEach((slide,index)=>{slide.items=deck.slides[index].design.items.map(item=>({label:item.label,detail:item.detail}));});
+ const numeric=variant.slides.find(slide=>slide.body.includes('45'));numeric.body=numeric.body.replace('45','999');numeric.items=numeric.items.map(item=>({...item,label:item.label.replace('45','999')}));
+ assert.throws(()=>setLanguageVariant(deck,variant),/numeric/);
+});

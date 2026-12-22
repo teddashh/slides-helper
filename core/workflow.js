@@ -88,10 +88,25 @@ export function redesignSlide(value,index,options={}){
 }
 export function finalizeWorkflow(value){const deck=reviewDeck(editable(value,['design']),{repair:false});if(deck.workflow.reports.some(report=>!report.passed))throw new WorkflowError('Resolve blocking design or source-coverage issues before finalizing');deck.workflow.stage='ready';log(deck.workflow,'ready','Finalized the reviewed slide designs for presentation.');return validateDeck(deck);}
 export function reopenWorkflow(value){const deck=editable(value,['ready','design']);deck.workflow.stage='design';log(deck.workflow,'design','Reopened the finalized design.');return validateDeck(deck);}
-export function setLanguageVariant(value,variant){const deck=editable(value,['design','ready']),parsed=validateVariant(variant);if(parsed.slides.length!==deck.slides.length||parsed.slides.some((slide,index)=>slide.id!==deck.slides[index].id))throw new WorkflowError('A language edition must match every original slide in order');deck.workflow.variants=deck.workflow.variants.filter(entry=>entry.language!==parsed.language);deck.workflow.variants.push(parsed);return validateDeck(deck);}
+function numericEvidence(slide){
+ const content=[slide.title,slide.body,slide.notes,...(slide.items||slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.rows||slide.design?.rows||[]).flat(),...(slide.sections||[]).flatMap(section=>[section.title,section.script])].join(' ');
+ return [...new Set((content.match(/\d+(?:[.,]\d+)*/g)||[]).map(token=>token.replaceAll(',','')))].sort().join('|');
+}
+export function setLanguageVariant(value,variant){
+ const deck=editable(value,['design','ready']),parsed=validateVariant(variant);
+ if(parsed.slides.length!==deck.slides.length||parsed.slides.some((slide,index)=>slide.id!==deck.slides[index].id))throw new WorkflowError('A language edition must match every original slide in order');
+ parsed.slides.forEach((slide,index)=>{
+  const original=deck.slides[index];
+  if((original.design?.items?.length||0)!==(slide.items?.length||0))throw new WorkflowError('Translate all design items in their original order');
+  if(original.design?.columns&&(slide.columns?.length!==original.design.columns.length||slide.rows?.length!==original.design.rows?.length))throw new WorkflowError('Translate every table column and row');
+  if((original.sections?.length||0)!==(slide.sections?.length||0)||slide.sections?.some((section,i)=>section.id!==original.sections[i].id))throw new WorkflowError('Translate every speaker section in its original order');
+  if(numericEvidence(original)!==numericEvidence(slide))throw new WorkflowError('A translated edition must preserve the numeric evidence on each slide');
+ });
+ deck.workflow.variants=deck.workflow.variants.filter(entry=>entry.language!==parsed.language);deck.workflow.variants.push(parsed);return validateDeck(deck);
+}
 export function getLanguageVariant(value,language){
  const deck=editable(value,['design','ready']),edition=deck.workflow.variants.find(entry=>entry.language===language);if(!edition)throw new WorkflowError('Create or import this translated edition first');deck.id=globalThis.crypto.randomUUID();deck.revision=0;deck.title=edition.title;
- deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;}return result;});delete deck.workflow;return validateDeck(deck);
+ deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections)result.sections=slide.sections.map((section,i)=>({...section,...translated.sections[i]}));return result;});delete deck.workflow;return validateDeck(deck);
 }
 export function applyAIOutline(value,answer,{replaceProposals=true}={}){
  const deck=editable(value,['outline']);if(!answer||!Array.isArray(answer.slides))throw new WorkflowError('AI outline must include slides');
