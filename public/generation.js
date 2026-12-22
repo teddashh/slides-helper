@@ -1,5 +1,5 @@
 /** Free-model generation UI. API credentials stay in this dialog's memory. */
-export function setupGeneration({ translate, getDeck, getTheme, onComplete, beforeRevise, notify, available, staticMode }) {
+export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onComplete, beforeRevise, notify, available, staticMode }) {
   const t = translate;
   const make = (tag, key, className = '') => { const node = document.createElement(tag); if (key) { node.textContent = t(key); node.dataset.i18n = key; } node.className = className; return node; };
   const dialog = make('dialog'); dialog.id = 'generation-dialog';
@@ -18,6 +18,7 @@ export function setupGeneration({ translate, getDeck, getTheme, onComplete, befo
   let revise = false, controller = null, busy = false;
   const quotaText = value => `${t('aiQuota')} ${value.remaining} / ${value.limit}`;
   const open = async editing => {
+    if(editing && getDeck()?.workflow) return onWorkflow();
     if (!available()) return notify(t('serverNeeded'));
     revise = editing; heading.textContent = t(editing ? 'aiRevise' : 'aiCreate'); status.textContent = ''; prompt.value = '';
     dialog.showModal(); prompt.focus();

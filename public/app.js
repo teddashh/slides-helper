@@ -1,8 +1,10 @@
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
 import { openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
+import { setupWorkflow } from './workflow-ui.js';
+import { setupIcons } from './icon-ui.js';
 import { setupGeneration } from './generation.js';
 import { strings } from './i18n.js';
-import { renderSlide, drawTracks, safeTheme, themeName, coverURL } from './render.js';
+import { renderSlide, drawTracks, safeTheme, themeName } from './render.js';
 
 /** @typedef {{
  * 'connection': HTMLElement,
@@ -104,6 +106,7 @@ let voiceList = [], readQueue = [], activeUtterance = null, speechGeneration = 0
 let elapsed = 0, timerStart = 0, timerPaused = false, timerInterval = 0;
 let drawingEnabled = false, recording = false, recordingStart = 0, activeTrack = null, replayFrame = 0, broadcastFrame = 0;
 let restoredRevision = 0;
+let workflowUI, iconUI;
 /** @type {IDBDatabase | null} */
 let documents = null;
 let writeQueue = Promise.resolve();
@@ -185,7 +188,7 @@ function remember() {
 }
 function updateUndo() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; }
 function changeSlide(update, { full = false } = {}) {
-  remember(); Object.assign(currentSlide(), update); saveLocal(); if (full) renderEditor(); else renderPreview();
+  remember(); if(deck.workflow?.stage==='ready')deck.workflow.stage='design'; Object.assign(currentSlide(), update); saveLocal(); if (full) renderEditor(); else renderPreview();
 }
 function undo(redo = false) {
   const source = redo ? redoStack : undoStack, target = redo ? undoStack : redoStack;
@@ -202,18 +205,16 @@ function applyLanguage() {
   $('deck-title').ariaLabel = language === 'zh' ? '簡報名稱' : 'Presentation title';
   renderTemplates(); renderLibrary(); populateThemes(); populateVoices();
   if (deck) renderEditor();
+  workflowUI?.render();
 }
 function renderTemplates() {
-  $('templates').replaceChildren(...themes.map((candidate, index) => {
+  $('templates').replaceChildren(...themes.map(candidate => {
     const theme = safeTheme(candidate), button = element('button', null, 'template');
     button.dataset.theme = theme.id;
-    const preview = element('div', null, 'template-preview');
-    preview.style.backgroundColor = theme.background; preview.style.color = theme.foreground; preview.style.fontFamily = theme.font;
-    if (theme.cover) { const img = element('img', null, 'cover'); img.src = coverURL(theme.cover); img.alt = ''; img.loading = 'lazy'; preview.append(img); }
-    const kicker = element('span', `COLLECTION ${String(index + 1).padStart(2, '0')}`, 'theme-kicker');
-    const heading = element('strong', themeName(theme, language));
-    const line = element('span', null, 'theme-line'); line.style.backgroundColor = theme.accent;
-    preview.append(kicker, heading, line);
+    const preview = element('div', null, 'template-preview slide-frame');
+    const sample = examples.find(item => item.theme === theme.id);
+    const first = sample?.slides[0] || createDeck(themeName(theme, language), theme.id).slides[0];
+    renderSlide(preview, first, theme, 0, sample?.slides.length || 1, sample?.title || first.title);
     const meta = element('div', null, 'template-meta');
     meta.append(element('strong', themeName(theme, language)), element('small', t('example') + ' ↗'));
     button.append(preview, meta); button.addEventListener('click', () => createFromTheme(theme.id)); return button;
@@ -270,6 +271,7 @@ function renderEditor() {
   renderPreview(); updateUndo(); renderHistory();
   $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
   if ($('convert-slide')) $('convert-slide').hidden = !slide.image;
+  iconUI?.render();
 }
 async function api(path, options = {}, timeoutMs = 20000) {
   const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -607,7 +609,11 @@ async function init() {
   themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
   addHistoryControls(); wire();
-  setupGeneration({ translate: t, getDeck: () => deck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
+  iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
+  workflowUI = setupWorkflow({ getDeck: () => deck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable,
+    notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
+  });
+  setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: () => deck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
   applyLanguage();
   if (STATIC_MODE) {
     for (const id of ['sync-deck', 'export-pptx', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
