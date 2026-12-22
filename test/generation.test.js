@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
+import {readFile} from 'node:fs/promises';
 import {GenerationService} from '../lib/generation.js';
 import {createApp} from '../server.js';
-import {createDeck} from '../core/deck.js';
+import {createDeck,validateDeck} from '../core/deck.js';
+import {adoptWorkflow} from '../core/workflow.js';
 
 const answer={title:'A clear talk',slides:[{layout:'title',title:'A clear talk',body:'A focused argument',notes:'Welcome',duration:60}]};
 const response=value=>new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(value)}}]}),{headers:{'Content-Type':'application/json'}});
@@ -40,6 +42,23 @@ test('revision sends only text and notes, keeps deck identity, and strips image 
   let payload;const api=service(t,async(_url,options)=>{payload=JSON.parse(options.body);return response(answer);});
   const changed=await api.begin({...input,deck}).run();assert.equal(changed.id,deck.id);assert.equal(changed.revision,3);
   assert.ok(!payload.messages[1].content.includes('base64'));assert.equal(changed.slides[0].image,undefined);
+});
+test('direct revision adopts rich templates and preserves design icons sections and slide identity',async t=>{
+  const example=JSON.parse(await readFile(new URL('../templates/examples.json',import.meta.url),'utf8'))[0];
+  example.slides[0].icons=[{id:'existing-icon',icon:'tabler-outline/book',x:80,y:70,w:8,h:8,color:'#123456',rotation:0}];
+  example.slides[0].sections=[{id:'talk',title:'Opening',script:'Preserve this introduction.',duration:45,kind:'talk'}];
+  const deck=validateDeck(example),before=structuredClone(deck);let context;
+  const api=service(t,async(_url,options)=>{context=JSON.parse(JSON.parse(options.body).messages[1].content);return response({slides:context.slides});});
+  const result=await api.begin({...input,deck}).run();assert.equal(result.workflow.stage,'design');assert.equal(result.workflow.engine,'free-ai');assert.equal(result.id,before.id);assert.equal(result.revision,before.revision);assert.deepEqual(result.slides,before.slides);assert.deepEqual(deck,before);
+  assert.ok(context.outline.every(plan=>plan.pinned));assert.deepEqual(result.workflow.versions[deck.slides[0].id][0].slide,before.slides[0]);assert.equal(api.status().used,1);
+});
+test('oversized rich decks and finalized design revisions fail before provider calls or quota consumption',t=>{
+  const api=service(t,async()=>{assert.fail('Invalid requests must not call the provider');});
+  const deck=createDeck('Existing deck');deck.slides[0].sections=[{id:'talk',title:'Opening',script:'Original content',duration:45,kind:'talk'}];
+  const oversized={...deck,slides:Array.from({length:31},(_,index)=>({...structuredClone(deck.slides[0]),id:`existing-${index}`}))},before=JSON.stringify(oversized);
+  assert.throws(()=>api.begin({...input,deck:oversized}),/30 slides/);assert.equal(JSON.stringify(oversized),before);
+  const ready=adoptWorkflow(deck);ready.workflow.stage='ready';for(const stage of [undefined,'design','redesign'])assert.throws(()=>api.begin({...input,deck:ready,stage,slideIndex:0}),/Reopen/);
+  assert.equal(api.status().used,0);assert.equal(api.status().active,false);
 });
 test('concurrency, timeout, cancellation and quota accounting are bounded',async t=>{
   let aborted=false;
