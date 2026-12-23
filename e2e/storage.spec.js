@@ -48,10 +48,7 @@ test('visual duplication beyond the image budget preserves the last valid deck a
  expect(boundary).toEqual({rejected:true,count:5});
 });
 
-test('an immediate reload recovers the most recent edit while another tab holds the database',async({context,page})=>{
- await page.goto('/');await page.locator('#templates button').first().click();
- await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
- await expect(page.locator('#reopen-design')).toBeVisible();await settled(page);
+async function holdDatabase(context){
  const blocker=await context.newPage();
  await blocker.goto('/');
  await blocker.evaluate(async()=>{
@@ -64,6 +61,14 @@ test('an immediate reload recovers the most recent edit while another tab holds 
    hold();
   });
  });
+ return blocker;
+}
+
+test('an immediate reload recovers the most recent edit while another tab holds the database',async({context,page})=>{
+ await page.goto('/');await page.locator('#templates button').first().click();
+ await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
+ await expect(page.locator('#reopen-design')).toBeVisible();await settled(page);
+ const blocker=await holdDatabase(context);
  try{
   await page.locator('#reopen-design').click();
   await page.locator('#slide-title').fill('A revision made just before reload');
@@ -77,4 +82,37 @@ test('an immediate reload recovers the most recent edit while another tab holds 
  await expect(page.locator('#present')).toBeHidden();
  await settled(page);await page.reload();
  await expect(page.locator('#deck-list button')).toHaveCount(1);
+});
+
+test('a blocked library cannot swallow an image deck larger than the session storage quota',async({page,context})=>{
+ test.setTimeout(90000);
+ await page.goto('/');await page.waitForSelector('#workflow-start');
+ const blocker=await holdDatabase(context);
+ try{
+  await page.evaluate(async()=>{
+   const {createDeck}=await import('/core/deck.js');
+   const deck=createDeck('Large checkpoint'),slide=deck.slides[0];
+   const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a11cAAAAASUVORK5CYII'+'A'.repeat(1970001);
+   deck.slides=[slide,...[1,2,3].map(i=>({...slide,id:crypto.randomUUID(),title:'Picture '+i,image}))];
+   const transfer=new DataTransfer();
+   transfer.items.add(new File([JSON.stringify(deck)],'large.json',{type:'application/json'}));
+   const input=document.querySelector('#file-input');input.files=transfer.files;input.dispatchEvent(new Event('change'));
+  });
+  await expect(page.locator('#slide-list li')).toHaveCount(4);
+  await page.locator('#slide-title').fill('The very last edit');
+  await page.reload({waitUntil:'commit'});
+ }finally{
+  await blocker.evaluate(()=>window.release());await blocker.close();
+ }
+ await expect(page.locator('#deck-list button')).toHaveCount(1);
+ await page.reload();await expect(page.locator('#deck-list button')).toHaveCount(1);
+ await page.locator('#deck-list button').click();
+ await expect(page.locator('#slide-title')).toHaveValue('The very last edit');
+ await expect(page.locator('#slide-list li')).toHaveCount(4);
+ expect(await page.evaluate(async()=>{
+  const {openDocumentStore}=await import('/storage.js');
+  const db=await openDocumentStore('slides-helper.recovery');
+  const count=db.transaction('documents').objectStore('documents').count();
+  return new Promise(resolve=>{count.onsuccess=()=>{db.close();resolve(count.result);};});
+ })).toBe(0);
 });

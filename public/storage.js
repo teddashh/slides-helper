@@ -78,7 +78,7 @@ export function saveDeckRecord(database, entry, conflictSuffix) {
 // Navigation can abort every queued IndexedDB transaction, including an
 // explicit commit waiting on a different tab. Keep the unsaved tail in this
 // tab until the next open. Large image decks may exceed session storage.
-export function checkpointDecks(database, entries, activeWrite) {
+export function checkpointDecks(database, entries, activeWrite, overflow=null) {
   if (!entries.length) return;
   const writes = entries.map(entry => ({
     entry, parent: activeWrite?.id === entry.deck.id ? activeWrite.token : null
@@ -86,7 +86,9 @@ export function checkpointDecks(database, entries, activeWrite) {
   try {
     sessionStorage.setItem(database.name + '.pending', JSON.stringify(writes));
   } catch {
-    const tx = database.transaction('documents', 'readwrite');
+    // A writer in another tab can block the normal database past pagehide.
+    // Commit oversized records independently of that lock.
+    const tx = (overflow||database).transaction('documents', 'readwrite');
     const store = tx.objectStore('documents');
     for (const write of writes) store.put(write, 'pending:' + crypto.randomUUID());
     tx.commit();
@@ -95,10 +97,24 @@ export function checkpointDecks(database, entries, activeWrite) {
 
 // Consume checkpoints exactly once, in the same transaction as the recovered
 // write. Only the interrupted tab's own preceding write may advance its base.
-export function recoverDecks(database, conflictSuffix) {
-  return new Promise((resolve,reject) => {
+export async function recoverDecks(database, conflictSuffix, overflow=null) {
+  const oversized=new Map();
+  if(overflow){
+    await new Promise((resolve,reject)=>{
+      const tx=overflow.transaction('documents');
+      const cursor=tx.objectStore('documents').openCursor(IDBKeyRange.bound('pending:', 'pending;'));
+      cursor.onsuccess=()=>{
+        const item=cursor.result;
+        if(item){oversized.set(item.key,item.value);item.continue();}
+      };
+      tx.oncomplete=()=>resolve(true);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }
+  await new Promise((resolve,reject) => {
     const tx = database.transaction('documents', 'readwrite');
     const store = tx.objectStore('documents');
+    for(const [id,write] of oversized)store.put(write,id);
     const key = database.name + '.pending';
     let staged = null;
     try {
@@ -134,6 +150,17 @@ export function recoverDecks(database, conflictSuffix) {
     };
     tx.onabort = () => reject(tx.error);
   });
+  // Remove only records that are now committed in the primary database.
+  if(oversized.size){
+    await new Promise((resolve,reject)=>{
+      const tx=overflow.transaction('documents','readwrite');
+      const store=tx.objectStore('documents');
+      for(const id of oversized.keys())store.delete(id);
+      tx.oncomplete=()=>resolve(true);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }
+  return true;
 }
 /** Do not delete a newer copy another tab saved while the dialog was open. */
 export function deleteDeckRecord(database, id, expectedRevision) {

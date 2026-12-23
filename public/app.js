@@ -115,6 +115,7 @@ let restoredRevision = 0;
 let workflowUI, iconUI, slideExportUI, rehearsalUI;
 /** @type {IDBDatabase | null} */
 let documents = null;
+let recoveryStore = null;
 let writeQueue = Promise.resolve();
 const pendingDecks = new Set();
 let activeWrite = null;
@@ -717,7 +718,7 @@ function wire() {
     if (!documents) return;
     const ids = new Set(pendingDecks);
     if (activeWrite) ids.add(activeWrite.id);
-    checkpointDecks(documents, [...ids].map(id => library[id]).filter(Boolean), activeWrite);
+    checkpointDecks(documents, [...ids].map(id => library[id]).filter(Boolean), activeWrite, recoveryStore);
   });
   window.addEventListener('offline', () => toast(t('offline')));
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (preparing || presenting) populateVoices(); });
@@ -745,7 +746,11 @@ async function initAudience() {
 async function init() {
   if (audienceId) return initAudience();
   try { documents = await openDocumentStore(NAMESPACE); } catch { toast(t('storageBlocked')); }
-  if (documents) await recoverDecks(documents, t('conflictSuffix'));
+  if (documents) {
+    try { recoveryStore = await openDocumentStore(NAMESPACE + '.recovery'); }
+    catch { toast(t('storageBlocked')); }
+    await recoverDecks(documents, t('conflictSuffix'), recoveryStore);
+  }
   const records = documents ? await readDeckRecords(documents) : [];
   if (records.length) $('save-state').textContent = t('saved');
   const migrated = documents ? await readDocument(documents, 'format:per-deck-v1') : false;
