@@ -57,6 +57,12 @@ Compositions: `cover`, `editorial`, `comparison`, `process`, `timeline`, `metric
 
 A deck supports 1–200 slides. Titles allow 300 characters, body text 8,000, notes and section scripts 20,000, and slide/section duration 0–3,600 seconds. Each encoded image is limited to 3 MiB. Images across current slides, source material and slide versions share a 12 MiB encoded budget; the complete JSON deck must fit within 20 MiB. Validation returns a normalized copy and rejects invalid updates before persistence.
 
+## Approval and speaker preparation
+
+Use `isFinalized(deck)` for both deck formats. Guided decks use `workflow.stage === "ready"`. Decks without a workflow can use the optional `finalized: true` field. Older plain decks open as drafts. Attaching a workflow preserves approval. Plain decks can review up to 200 slides without creating an outline.
+
+`deliveryReports(deck)` returns per-slide checks. The browser also measures rendered text before calling `finalizeWorkflow(deck)`. Use `updateSpeaker(deck, index, patch)` on a finalized deck for `notes`, `duration` or `sections`. Speaker edits preserve the slide designs and approval. Call `reopenWorkflow(deck)` to resume editing before a design revision. The generation API rejects approved revisions before reserving quota.
+
 ## Local design workflow
 
 `core/workflow.js` exposes pure browser-compatible functions. They return a new validated deck; callers persist the result through browser storage or the deck API.
@@ -68,13 +74,17 @@ flowchart LR
   C --> D[Editable designs and targeted revision]
   D --> E[Source and visual review]
   E --> F[Finalize]
-  F --> G[Rehearse and present]
+  D --> P[Silent draft preview]
+  P -->|Edit slide| D
+  F --> G[Present to audience]
+  F --> H[Optional private rehearsal]
+  H -->|Save script and timing| F
   F -->|Reopen| D
 ```
 
 ```js
 import {
-  startWorkflow, approveOutline, reviewDeck, finalizeWorkflow
+  startWorkflow, approveOutline, reviewDeck, finalizeWorkflow, updateSpeaker
 } from './core/workflow.js';
 
 let deck = startWorkflow({
@@ -88,6 +98,7 @@ let deck = startWorkflow({
 deck = approveOutline(deck);
 deck = reviewDeck(deck, {repair: false});
 deck = finalizeWorkflow(deck); // Rejects blocking quality/source reports.
+deck = updateSpeaker(deck, 0, {notes: 'Explain the pilot.', duration: 45});
 ```
 
 Input supports `brief`, `audience`, `purpose`, `language` (`auto`, `en`, `zh`, `both`), `targetLength`, `author`, `reportDate`, `confidential`, `footer`, and `sources`. Choose 1–30 slides, or `0` / `"auto"` for a material-derived count. `sources` contains up to 24 `{id,title,text,priority,image?}` objects: priority is `must` or `reference`, text is at most 20,000 characters per source and 120,000 in total. Images must be supplied assets. Local planning organizes the supplied material and does not perform semantic translation or generate new image assets.

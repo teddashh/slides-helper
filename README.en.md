@@ -1,6 +1,6 @@
 # Slides Helper · 簡報小幫手
 
-Take one deck from source material through outlines, slide design, review, rehearsal, and presentation. The core workflow needs no GPU or API key.
+Outline, design and preview a deck before finalizing it. Present the finished deck directly or open a private rehearsal first. No GPU or API key is required for the core workflow.
 
 [Try the demo](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
 
@@ -30,8 +30,13 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 1. **Material and brief:** set audience, purpose, language, page count, and cover details. Add text, PDF, PPTX, PNG/JPEG; distinguish required sources from references. Choose automatic page count, one-page infographic, or two-page proposal.
 2. **Outline and proposals:** compare narratives, edit page content and separate image/diagram plans, inspect ranked layout candidates, and select automatic or pinned compositions before approval.
 3. **Slide design:** edit text, labels, tables, and explicitly supplied values. Replace an icon, image, or diagram component, or redesign the whole slide. Reference choices specify what content, layout, imagery, concept, and style to take or preserve.
-4. **Review and versions:** check required sources, content capacity, bounds, and actual rendered fit. Optionally review real slide screenshots with a free model. Blocking issues prevent finalization. Save and restore page versions; reopen a finalized deck.
-5. **Delivery and rehearsal:** edit English and Traditional Chinese editions with shared design and images. Export a deck or single page to PPTX, back up to JSON, or print PDF. Talk/demo sections have separate notes, timers, and optional CPU audio. The audience window synchronizes slides and recorded drawings.
+4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional free-model screenshot reviews.
+5. **Review & finalize.** Check the order and content in the thumbnail grid. Select a thumbnail to enlarge it. Fix missing titles, missing required material and text overflow before selecting **Finalize deck**. Blank decks, templates and imports can use the same review directly from the canvas.
+6. **Choose how to present.** Select **Present** to go live. For a private run, select **Prepare rehearsal** to edit scripts, timings, demo sections and CPU narration. **Start practice** keeps the session on the speaker’s screen. Press Esc to return to rehearsal, then **Back to final deck**.
+
+**Revisions.** Script and timing changes preserve approval. Select **Return to editing** to change the slides, then finalize them again. English and Traditional Chinese editions share designs and images. Export a deck or a single slide to PPTX, save JSON or print to PDF.
+
+![Design, review, final deck and optional rehearsal screens](docs/workflow.png)
 
 Existing rich templates retain their design, icons, and slide IDs when entering the workflow. Insertions, removals, reordering, and edits reconcile outlines and review state and invalidate stale translations.
 
@@ -95,7 +100,7 @@ node --expose-gc scripts/benchmark-history.mjs
 
 Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface tests, static build/link checks, and Chromium end-to-end tests. Install the CPU tools above for conversion and narration tests.
 
-All 94 unit/API tests and 35 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
+All 97 unit/API tests and 41 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
 
 ## Demo and license
 
