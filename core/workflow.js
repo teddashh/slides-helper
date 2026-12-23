@@ -102,7 +102,7 @@ function exactPageShape(slides){
 export function selectProposal(value,index){const deck=editable(value,['outline']);if(!Number.isInteger(index)||!deck.workflow.proposals[index])throw new WorkflowError('Outline proposal not found');deck.workflow.outline=exactPageShape(clone(deck.workflow.proposals[index].slides));deck.workflow.input.targetLength=deck.workflow.outline.length;deck.workflow.selectedProposal=index;deck.title=deck.workflow.outline[0].title;log(deck.workflow,'outline',`Selected ${deck.workflow.proposals[index].label}`);return validateDeck(deck);}
 // A later outline pass should not regenerate a finished layout, image or
 // speaker script just because another page moved.
-function revisePlannedSlide(slide,previous,plan,input){
+export function revisePlannedSlide(slide,previous,plan,input){
  if(!slide||!previous)return designFromPlan(plan,input);
  const pointsChanged=JSON.stringify(previous.keyPoints)!==JSON.stringify(plan.keyPoints);
  const layoutChanged=plan.layout!==previous.layout||plan.visual!==previous.visual||

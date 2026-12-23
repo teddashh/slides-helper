@@ -1,4 +1,4 @@
-import {adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
+import {revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
@@ -138,6 +138,10 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   box.append(credential.wrap,prompt.wrap,submit,cancel,status,quota);panel.append(box);
   box.addEventListener('toggle',async()=>{if(!box.open||!available())return;try{const r=await fetch('./api/generation/status',{signal:AbortSignal.timeout(5000)});if(r.ok){const q=await r.json();quota.textContent=tr(`剩餘 ${q.remaining} / ${q.limit} 次`,`${q.remaining} / ${q.limit} attempts remaining`);}}catch{quota.textContent=tr('無法取得額度','Quota unavailable');}});
  }
+ function layoutLabel(id){
+  const names={cover:'封面',editorial:'重點條列',comparison:'並列比較',process:'步驟流程',timeline:'時間軸',metrics:'關鍵數字','bar-chart':'橫條圖',table:'表格',image:'圖文對照',quote:'引言',section:'章節頁','icon-grid':'圖示網格',cycle:'循環圖',hub:'中心關係圖'};
+  return tr(names[id]||id,id.charAt(0).toUpperCase()+id.slice(1).replaceAll('-',' '));
+ }
  function outlineView(){
   const d=getDeck(),w=d.workflow,draft=clone(w.outline),revising=w.stage==='design';
   const selected=Math.max(0,draft.findIndex(plan=>plan.id===planId));
@@ -155,6 +159,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   }
   const title=field(tr('簡報名稱','Presentation title'),d.title);title.input.id='outline-title';
   const save=()=>updateOutline(getDeck(),{title:title.input.value,slides:draft});
+  const images=w.input.sources.filter(source=>source.image);
   const workbench=make('div','','outline-workbench'),rail=make('aside','','outline-rail'),list=make('div','','outline-list');
   rail.ariaLabel=tr('選取大綱頁面','Choose an outline page');
   const add=button(tr('＋ 新增頁面','＋ Add page'),()=>{
@@ -187,14 +192,53 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
     const plan=field(tr('設計方向','Design direction'),row[keyName]||'','textarea');plan.input.maxLength=2000;plan.input.rows=2;plan.input.oninput=()=>{row[keyName]=plan.input.value;};box.append(label,plan.wrap);plans.append(box);
    }card.append(plans);
    const pin=make('input');pin.type='checkbox';pin.checked=Boolean(row.pinned);pin.onchange=()=>{row.pinned=pin.checked;};const pinLabel=make('label','','inline-label');pinLabel.append(pin,make('span',tr('鎖定選取的版型','Pin the selected layout')));card.append(pinLabel);
-   const candidates=make('div','','layout-candidates');candidates.append(button(tr('自動建議版型','Auto layout'),()=>{row.layout=availableLayouts(row)[0].id;row.pinned=false;apply(save());},!row.pinned?'selected':''));
-   if(!card.hidden)for(const candidate of availableLayouts(row)){
-    const b=button('',()=>{row.layout=candidate.id;row.pinned=true;apply(save());},row.layout===candidate.id?'selected':'');b.title=candidate.description;b.setAttribute('aria-label',candidate.label);
-    const preview=make('div','','slide-frame');renderSlide(preview,{id:row.id,title:row.title,body:row.keyPoints.join('\n'),notes:'',duration:60,drawings:[],layout:'bullets',design:{composition:candidate.id,eyebrow:'',summary:row.intent,items:row.keyPoints.map(label=>({label,detail:''}))}},getTheme(),index,draft.length,d.title);
-    b.append(preview,make('span',candidate.label));candidates.append(b);
-   }card.append(candidates);
+   if(images.length){
+    const photo=field(tr('使用素材原圖','Original source image'),'','select');
+    photo.input.className='plan-image';
+    const blank=make('option',tr('不指定圖片','No image selected'));blank.value='';photo.input.append(blank);
+    for(const source of images){const option=make('option',source.title);option.value=source.id;photo.input.append(option);}
+    photo.input.value=row.visual==='image'?(row.imageSourceId||images.find(source=>row.sourceIds.includes(source.id))?.id||''):'';
+    photo.input.onchange=()=>{
+     const id=photo.input.value;
+     if(id){row.imageSourceId=id;if(!row.sourceIds.includes(id))row.sourceIds.push(id);}
+     else delete row.imageSourceId;
+     row.visual=id?'image':'diagram';row.pinned=false;row.layout=availableLayouts(row)[0].id;
+     apply(save());
+    };
+    plans.firstElementChild.append(photo.wrap);
+   }
+   const candidates=make('div','','layout-candidates');
+   function compare(){
+    const options=availableLayouts(row);
+    if(!options.some(choice=>choice.id===row.layout))options.unshift({id:row.layout,label:'',description:''});
+    candidates.replaceChildren();
+    for(const candidate of options){
+     if(row.visual==='image'&&candidate.id!=='image')continue;
+     const b=button('',()=>{row.layout=candidate.id;row.pinned=true;apply(save());});
+     b.setAttribute('aria-pressed',String(row.layout===candidate.id));b.dataset.layout=candidate.id;
+     const frame=make('div','','slide-frame');frame.setAttribute('aria-hidden','true');
+     try{
+      const original=revising?d.slides.find(slide=>slide.id===row.id):null;
+      const sample=revisePlannedSlide(original,w.outline[index],{...row,layout:candidate.id},w.input);
+      renderSlide(frame,sample,getTheme(),index,draft.length,title.input.value);
+     }catch(error){b.disabled=true;frame.textContent=error.message;}
+     b.append(frame,make('span',layoutLabel(candidate.id)));candidates.append(b);
+    }
+   }
+   if(!card.hidden){
+    compare();
+    let frame=0;
+    const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(card.isConnected)compare();});};
+    for(const control of [title,subject,points,intent])control.input.addEventListener('input',refresh);
+   }
+   const auto=button(tr('建議版型','Suggest layout'),()=>{row.layout=availableLayouts(row)[0].id;row.pinned=false;apply(save());});
+   const tools=make('div','','plan-tools');tools.append(pinLabel,auto);card.append(tools,candidates);
    const refs=make('fieldset','','source-references');refs.append(make('legend',tr('對應素材','Linked sources')));
-   for(const source of w.input.sources){const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=row.sourceIds.includes(source.id);checkbox.onchange=()=>{row.sourceIds=checkbox.checked?[...row.sourceIds,source.id]:row.sourceIds.filter(id=>id!==source.id);};const label=make('label','','inline-label');label.append(checkbox,make('span',source.title));refs.append(label);}if(w.input.sources.length)card.append(refs);
+   for(const source of w.input.sources){const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=row.sourceIds.includes(source.id);checkbox.onchange=()=>{row.sourceIds=checkbox.checked?[...row.sourceIds,source.id]:row.sourceIds.filter(id=>id!==source.id);
+    if(!checkbox.checked&&source.image&&row.visual==='image'&&(!row.imageSourceId||source.id===row.imageSourceId)){
+     delete row.imageSourceId;row.visual='diagram';row.pinned=false;row.layout=availableLayouts(row)[0].id;apply(save());
+    }
+   };const label=make('label','','inline-label');label.append(checkbox,make('span',source.title));refs.append(label);}if(w.input.sources.length)card.append(refs);
    const remove=button(tr('移除此頁','Remove page'),()=>{const slides=draft.filter(page=>page.id!==row.id);const next=updateOutline(getDeck(),{title:title.input.value,slides});planId=slides[Math.min(index,slides.length-1)].id;apply(next);},'quiet danger');remove.disabled=draft.length<=1;reorder.append(remove);list.append(card);
   });
   const current=rail.children[selected];rail.scrollLeft=current.offsetLeft-rail.offsetLeft;rail.scrollTop=current.offsetTop-rail.offsetTop;
@@ -230,7 +274,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
     const image=make('input');image.id='component-image';image.type='file';image.accept='image/png,image/jpeg';image.ariaLabel=tr('替換圖片元件','Replace image component');
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
    }else if((patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
-    const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',id);o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
+    const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',layoutLabel(id));o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
     const replace=button(tr('替換圖解，保留內容','Replace diagram, retain content'),()=>{patch.design.composition=diagram.input.value;apply(saveSlideVersion(save(),designIndex,'Diagram component update'));});replace.id='component-replace';body.append(diagram.wrap,replace);
    }
    const fields=make('div');body.append(fields);
@@ -276,7 +320,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未儲存為版本','Current changes have no saved version'),'small');versionState.id='slide-version-state';body.append(versionState);
   const versions=make('select');versions.id='slide-version-select';versions.ariaLabel=tr('此頁版本','Slide version');for(const v of w.versions?.[slide.id]||[]){const o=make('option',v.label||v.id);o.value=v.id;versions.append(o);}body.append(versions,button(tr('還原此頁版本','Restore slide version'),()=>apply(restoreSlideVersion(getDeck(),designIndex,versions.value))));
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
-  const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',id);option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
+  const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',layoutLabel(id));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
   const directives=[];const checks=make('div','','directive-list');for(const [value,zh,en] of [['icons','使用圖示','Use icons'],['flowchart','改成流程圖','Use a flowchart'],['less-text','精簡視覺密度','Reduce density'],['image','使用參考圖片','Use reference image'],['change-layout','改變版面','Change layout']]){const cb=make('input');cb.type='checkbox';cb.onchange=()=>{const at=directives.indexOf(value);if(cb.checked&&at<0)directives.push(value);if(!cb.checked&&at>=0)directives.splice(at,1);};const l=make('label','','inline-label');l.append(cb,make('span',tr(zh,en)));checks.append(l);}
   const reference=make('input');reference.type='file';reference.accept='image/png,image/jpeg';reference.id='redesign-reference';reference.onchange=async()=>{try{if(reference.files[0]){const loaded=await imageFile(reference.files[0]);if(!active||!reference.isConnected)return;referenceImage=String(loaded);notify(tr('參考圖片已加入，套用重新設計後會儲存。','Reference image is ready. Apply redesign to save it.'));}}catch(e){notify(e.message);}};

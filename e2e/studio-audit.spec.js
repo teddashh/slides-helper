@@ -69,3 +69,21 @@ test('the outline follows one selected page through insertion, edits, reorder an
  await page.click('#outline-approve');
  await expect(page.locator('#design-title')).toHaveValue('社區走讀');
 });
+
+test('a page can use an original source image and compare real content in layout previews',async({page})=>{
+ await page.goto('/');await page.click('#workflow-start');
+ await page.fill('#brief-text','展演季。讀者參與。社區策展。合作活動。');
+ await page.fill('#brief-length','4');
+ await page.setInputFiles('#source-upload',{name:'reader.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=','base64')});
+ await expect(page.locator('#source-list')).toContainText('reader.png');
+ await page.click('#outline-create');await page.click('[data-outline-page="1"]');
+ const card=page.locator('.outline-card:visible');
+ await card.locator('.plan-title').fill('閱讀現場');
+ await expect(card.locator('[data-layout]').first()).toContainText('閱讀現場',{timeout:2200});
+ await card.locator('.plan-image').selectOption({label:'reader.png'});
+ await expect(card.locator('[data-layout=image] image[href^="data:image/png"]')).toHaveCount(1);
+ await page.click('#outline-approve');
+ await expect(page.locator('#workflow-preview image[href^="data:image/png"]')).toHaveCount(1);
+ await page.click('#design-open-canvas');const deck=await json(page);
+ expect(deck.slides[1].design.image).toBe(deck.workflow.input.sources[0].image);
+});
