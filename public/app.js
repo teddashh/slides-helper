@@ -252,6 +252,7 @@ function renderTemplates() {
   }));
 }
 function renderLibrary() {
+  let selection = 0;
   const entries = Object.values(library).sort((a, b) => (b.modifiedAt || '').localeCompare(a.modifiedAt || ''));
   if (!entries.length) { $('deck-list').replaceChildren(element('p', t('empty'), 'empty')); return; }
   $('deck-list').replaceChildren(...entries.map(entry => {
@@ -261,7 +262,23 @@ function renderLibrary() {
     const icon = element('span', String(count).padStart(2, '0'), 'deck-icon');
     const theme = safeTheme(themes.find(item => item.id === d.theme)); icon.style.backgroundColor = theme.background; icon.style.color = theme.foreground;
     const text = element('span', null, 'deck-text'); text.append(element('strong', d.title), element('small', `${t(planning ? 'outlineDraft' : isFinalized(d) ? 'approved' : 'draft')} · ${count} ${t('slideCount')} · ${new Date(entry.modifiedAt || Date.now()).toLocaleDateString(language === 'zh' ? 'zh-TW' : 'en-US')}`));
-    button.append(icon, text); button.addEventListener('click', () => { openDeck(d); if (planning) workflowUI.open(); }); return button;
+    button.append(icon, text);
+    button.addEventListener('click', async () => {
+      const request = ++selection;
+      try {
+        if (documents && !Object.hasOwn(histories, d.id)) {
+          const list = await readDocument(documents, `history:${d.id}`);
+          // A newer choice or a replaced library invalidates this selection.
+          if (selection !== request || !button.isConnected || $('library').hidden || document.querySelector('dialog[open]')) return;
+          histories[d.id] = list || [];
+        }
+        openDeck(d);
+        if (planning) workflowUI.open();
+      } catch (error) {
+        if (selection === request && button.isConnected) toast(error.message);
+      }
+    });
+    return button;
   }));
 }
 function populateThemes() {
@@ -757,14 +774,15 @@ async function init() {
   const legacy = migrated ? {} : ((documents ? await readDocument(documents, STORAGE) : null) || readStorage(STORAGE, {}));
   const stored = { ...legacy, ...Object.fromEntries(records.map(entry => [entry.deck.id, entry])) };
   for (const [id, entry] of Object.entries(stored)) { try { library[id] = { ...entry, deck: validateDeck(entry.deck) }; } catch { /* A damaged record must not prevent access to other saved decks. */ } }
-  histories = (documents ? await readDocument(documents, HISTORY) : null) || readStorage(HISTORY, {});
-  if (documents) {
+  if (!migrated) histories = (documents ? await readDocument(documents, HISTORY) : null) || readStorage(HISTORY, {});
+  if (documents && !migrated) {
+    const saved = new Set(records.map(entry => entry.deck.id));
     for (const id of Object.keys(library)) {
       histories[id] = await readDocument(documents, `history:${id}`) || histories[id] || [];
-      if (!migrated && !records.some(entry => entry.deck.id === id)) { const result = await saveDeckRecord(documents, library[id], t('conflictSuffix')); library[id].storageRevision = result.entry.storageRevision; }
-      if (!migrated && histories[id].length) await writeDocument(documents, `history:${id}`, histories[id]);
+      if (!saved.has(id)) { const result = await saveDeckRecord(documents, library[id], t('conflictSuffix')); library[id].storageRevision = result.entry.storageRevision; }
+      if (histories[id].length) await writeDocument(documents, `history:${id}`, histories[id]);
     }
-    if (!migrated) await writeDocument(documents, 'format:per-deck-v1', true);
+    await writeDocument(documents, 'format:per-deck-v1', true);
   }
   const resources = await Promise.allSettled(['themes','examples'].map(async name => {
     const response = await fetch(`./templates/${name}.json`, {signal: AbortSignal.timeout(12000)});

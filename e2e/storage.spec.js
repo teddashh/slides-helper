@@ -116,3 +116,48 @@ test('a blocked library cannot swallow an image deck larger than the session sto
   return new Promise(resolve=>{count.onsuccess=()=>{db.close();resolve(count.result);};});
  })).toBe(0);
 });
+
+test('library reads only selected history, resolves fast switches and restores the right snapshot',async({page})=>{
+ await page.goto('/');
+ await page.waitForSelector('#workflow-start');
+ await page.evaluate(async()=>{
+  const {openDocumentStore,writeDocument}=await import('/storage.js');
+  const {createDeck}=await import('/core/deck.js');
+  const db=await openDocumentStore('slides-helper');
+  for(const title of ['Alpha','Beta']){
+   const deck=createDeck(title,'editorial');
+   deck.id=title;
+   deck.slides[0].title=title;
+   await writeDocument(db,'deck:'+title,{deck,modifiedAt:'2026-03-01T00:00:00Z',storageRevision:1});
+   deck.slides[0].title=title+' saved';
+   await writeDocument(db,'history:'+title,[{deck,savedAt:'2026-02-01T00:00:00Z'}]);
+  }
+  db.close();
+ });
+ await page.addInitScript(()=>{
+  const get=IDBObjectStore.prototype.get;
+  window.historyReads=[];
+  IDBObjectStore.prototype.get=function(key){
+   if(String(key).startsWith('history:'))window.historyReads.push(key);
+   return get.call(this,key);
+  };
+ });
+ await page.reload();
+ await expect(page.locator('#deck-list button')).toHaveCount(2);
+ expect(await page.evaluate(()=>window.historyReads)).toEqual([]);
+ await page.evaluate(()=>{
+  const [a,b]=document.querySelectorAll('#deck-list button');
+  a.click();b.click();
+ });
+ await expect(page.locator('#deck-title')).toHaveValue('Beta');
+ await page.click('#restore-version');
+ await expect(page.locator('#slide-title')).toHaveValue('Beta saved');
+ await page.click('#back');
+ await page.locator('#deck-list button').filter({hasText:'Alpha'}).click();
+ await expect(page.locator('#deck-title')).toHaveValue('Alpha');
+ await page.click('#save-version');
+ await expect(page.locator('#version-list option')).toHaveCount(2);
+ await page.selectOption('#version-list','1');
+ await page.click('#restore-version');
+ await expect(page.locator('#slide-title')).toHaveValue('Alpha saved');
+});
