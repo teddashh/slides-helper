@@ -807,7 +807,7 @@ async function init() {
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
-  workflowUI = setupWorkflow({ briefStore, externalServices, getThemes: () => themes, selectSlide: index => {
+  workflowUI = setupWorkflow({ canRender: () => visualImport, briefStore, externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },

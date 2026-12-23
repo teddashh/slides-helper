@@ -28,3 +28,17 @@ test('proof the PowerPoint output locally and download the same project without 
  expect((await download).suggestedFilename()).toBe('slides-project.zip');
  await expect(page.locator('#workflow-finalize')).toBeVisible();
 });
+test('selected page proof returns to review without touching delivery approval',async({page,request})=>{
+ await request.delete('/__fixture__/calls');
+ await outline(page);await page.locator('#outline-approve').click();
+ await page.locator('.workflow-steps button').last().click();
+ const box=page.locator('.ai-stage').filter({has:page.locator('#stage-status-proof')});
+ await box.locator('summary').click({timeout:2500});
+ await box.locator('select').selectOption('1');
+ await box.locator('input[type=password]').fill('test-only-key');
+ await box.locator('button.primary').click();
+ await expect(page.locator('.workflow-log')).toContainText('powerpoint',{timeout:20000});
+ await expect(page.locator('#workflow-finalize')).toBeEnabled();
+ const calls=await (await request.get('/__fixture__/calls')).json();
+ expect(calls.map(c=>c.kind)).toEqual(['review']);expect(calls[0].multimodal).toBe(true);
+});
