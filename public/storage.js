@@ -31,14 +31,10 @@ export function writeDocument(database, key, value) {
 /** @param {IDBDatabase} database */
 export function readDeckRecords(database) {
   return new Promise((resolve, reject) => {
-    const records = [];
-    const request = database.transaction('documents').objectStore('documents').openCursor();
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if (!cursor) { resolve(records); return; }
-      if (String(cursor.key).startsWith('deck:')) records.push(cursor.value);
-      cursor.continue();
-    };
+    // Keep history, onboarding drafts and checkpoints outside the library read.
+    const decks = IDBKeyRange.bound('deck:', 'deck;', false, true);
+    const request = database.transaction('documents').objectStore('documents').getAll(decks);
+    request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
