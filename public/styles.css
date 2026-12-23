@@ -166,3 +166,7 @@ body:has(.style-gallery[open]){overflow:hidden}
 
 .brief-status{flex-wrap:wrap}
 .brief-status select{width:auto;max-width:min(100%,22rem)}
+#art-studies .studio-head{flex-wrap:wrap}
+#art-studies select{max-width:min(100%,22rem)}
+#art-studies .style-options button{white-space:normal;padding:var(--s3)}
+#art-studies .style-options span{color:var(--accent);font-weight:600}

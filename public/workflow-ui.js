@@ -1,5 +1,6 @@
+import {planReferences} from './core/direction.js';
 import {generationEvents} from './generation.js';
-import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
+import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
@@ -204,6 +205,49 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   box.append(credential.wrap,prompt.wrap,submit,cancel,status,quota);panel.append(box);
   box.addEventListener('toggle',async()=>{if(!box.open||!available())return;try{const r=await fetch('./api/generation/status',{signal:AbortSignal.timeout(5000)});if(r.ok){const q=await r.json();quota.textContent=tr(`剩餘 ${q.remaining} / ${q.limit} 次`,`${q.remaining} / ${q.limit} attempts remaining`);}}catch{quota.textContent=tr('無法取得額度','Quota unavailable');}});
  }
+ function directionStudies(source){
+  const dialog=make('dialog','','style-gallery'),head=make('div','','studio-head'),grid=make('div','','style-options');
+  dialog.id='art-studies';dialog.ariaLabel=tr('視覺提案','Visual directions');
+  const sample=make('select');sample.ariaLabel=tr('比較哪一頁','Compare page');
+  source.workflow.outline.forEach((page,i)=>{
+   const option=make('option',(i+1)+' · '+page.title.slice(0,24));
+   option.value=String(i);sample.append(option);
+  });
+  sample.selectedIndex=Math.min(1,sample.options.length-1);
+  head.append(make('h2',dialog.ariaLabel),sample,button(tr('返回大綱','Back to outline'),()=>dialog.close(),'quiet'));
+  const snapshot=JSON.stringify(getDeck());
+  const alternatives=[
+   ['story','botanical',tr('敘事留白','Editorial story'),tr('用大字與引言放慢節奏，突出關鍵句。','Use generous space and large quotations to slow down at key ideas.')],
+   ['evidence','architecture',tr('證據比較','Evidence first'),tr('並列觀點，使用原始數據繪製圖表。','Compare ideas side by side. Chart only supplied values.')],
+   ['diagram','bauhaus',tr('圖解路徑','Visual sequence'),tr('用圖示整理概念，依步驟說明關係。','Group concepts with icons and connect steps with diagrams.')]
+  ].map(([id,themeId,name,description])=>{
+   const theme=getThemes().find(item=>item.id===themeId)||getTheme();
+   const plan=chooseDirection(source,id,theme.id);
+   return {id,name,description,theme,plan,preview:approveOutline(plan),refs:planReferences(plan.workflow.outline,id)};
+  });
+  const beats={anchor:tr('定錨','Anchor'),dense:tr('資訊密集','Detail'),breathing:tr('留白','Pause'),standard:tr('展開','Develop')};
+  function draw(){
+   grid.replaceChildren();
+   for(const {id,name,description,theme,plan,preview,refs} of alternatives){
+    const pick=button('',()=>{
+     if(JSON.stringify(getDeck())!==snapshot)throw new Error(tr('簡報已變更，請重新比較。','Deck changed. Compare again.'));
+     dialog.close();apply(plan);
+    });
+    pick.dataset.direction=id;pick.setAttribute('aria-pressed',String(source.workflow.direction===id));
+    pick.append(make('strong',name+' · '+themeName(theme,getLanguage())),make('p',description,'small'));
+    const page=sample.selectedIndex;
+    for(const index of new Set([page===0?Math.min(1,refs.length-1):0,page])){
+     const frame=make('div','','slide-frame'),slide=preview.slides[index];
+     renderSlide(frame,slide,theme,index,refs.length,preview.title);
+     pick.append(frame,make('p',(index+1)+' / '+beats[refs[index].pace]+' · '+compositionLabel(slide.design.composition,getLanguage()),'small'));
+    }
+    pick.append(make('span',tr('採用此方向，保留鎖定頁 →','Use direction and retain pinned pages →')));
+    grid.append(pick);
+   }
+  }
+  sample.onchange=draw;draw();dialog.append(head,grid);panel.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ }
  function outlineView(){
   const d=getDeck(),w=d.workflow,draft=clone(w.outline),revising=w.stage==='design';
   let selected=Math.max(0,draft.findIndex(plan=>plan.id===planId));
@@ -327,6 +371,10 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   });
   selectPage(selected);
   const actions=make('div','','workflow-actions');const approve=button(revising?tr('返回逐頁設計','Return to slide design'):tr('確認大綱，進入設計','Approve outline and design'),()=>{const next=revising?save():approveOutline(save());designIndex=selected;view='design';apply(next);window.scrollTo(0,0);},'primary');approve.id='outline-approve';
+  if(!revising){
+   const study=button(w.direction?tr('視覺方向 · ','Direction · ')+themeName(getTheme(),getLanguage()):tr('比較三種視覺提案','Compare three visual directions'),()=>{flushEdits();directionStudies(save());});
+   study.id='art-directions';study.dataset.selected=w.direction||'';actions.append(study);
+  }
   actions.append(button(tr('儲存大綱','Save outline'),()=>apply(save())),approve);
   const head=make('div','','studio-head');head.append(make('h2',tr('大綱與分頁','Outline and pages')),actions);panel.insertBefore(head,revising?titleBar:proposals);
   if(revising)return;
