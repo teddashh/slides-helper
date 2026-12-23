@@ -47,3 +47,25 @@ test('studio renders the draft as you type and protects the latest page across n
  expect(saved.slides[1].title).toBe('現場驗證');expect(saved.slides[1].design.items[0].detail).toBe('四個書站');
  expect(saved.slides[2].title).toBe('重整前的最後修改');
 });
+
+test('the outline follows one selected page through insertion, edits, reorder and removal on a phone',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await outline(page);
+ const visible=page.locator('.outline-card:visible');
+ await expect(visible).toHaveCount(1,{timeout:1800});
+ await page.click('[data-outline-page="1"]');
+ await page.click('#outline-add');
+ await expect(page.locator('[data-outline-page]')).toHaveCount(5);
+ await visible.locator('.plan-title').fill('社區走讀');
+ await expect(page.locator('[data-outline-page="2"]')).toContainText('社區走讀');
+ await visible.locator('[data-move="1"]').click();
+ await expect(page.locator('[data-outline-page="3"]')).toHaveAttribute('aria-current','page');
+ await expect(visible.locator('.plan-title')).toHaveValue('社區走讀');
+ await page.click('[data-outline-page="4"]');await visible.locator('.danger').click();
+ await expect(page.locator('[data-outline-page]')).toHaveCount(4);
+ await expect(visible.locator('.plan-title')).toHaveValue('社區走讀');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+ expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThan(2450);
+ await page.click('#outline-approve');
+ await expect(page.locator('#design-title')).toHaveValue('社區走讀');
+});

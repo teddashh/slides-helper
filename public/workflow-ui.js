@@ -1,4 +1,5 @@
 import {adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
+import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide} from './studio-tools.js';
@@ -8,7 +9,7 @@ const clone=value=>structuredClone(value);
 export function setupWorkflow({selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,pickIcon}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
- let creating=false,saveDraft=null,draftTimer=0;
+ let planId=null,creating=false,saveDraft=null,draftTimer=0;
  function queueEdit(save){
   saveDraft=save;
   clearTimeout(draftTimer);
@@ -22,7 +23,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
  const button=(label,fn,className='')=>{const b=make('button',label,className);b.type='button';b.addEventListener('click',()=>{try{const r=fn();if(r?.catch)r.catch(e=>notify(e.message));}catch(e){notify(e.message);}});return b;};
  function apply(next){creating=false;commit(next);render();}
  function close(){flushEdits();notebookPanel?.dispose();notebookPanel=null;materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
- function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;referenceImage='';sources=fresh?[]:clone(getDeck()?.workflow?.input.sources||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
+ function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=fresh?[]:clone(getDeck()?.workflow?.input.sources||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
  const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
  function flushEdits(){
@@ -33,11 +34,11 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   if(next)commit(next);
  }
  function header(){
-  const top=make('div','','workflow-heading');top.append(make('div',tr('簡報設計工作室','Presentation design studio'),'workflow-title'),button(tr('返回編輯器','Back to editor'),close,'quiet'));panel.append(top);
+  const top=make('div','','workflow-heading');top.append(make('div',tr('簡報設計工作室','Presentation design studio'),'workflow-title'),button(creating||getDeck()?.workflow?.stage==='outline'?tr('回到簡報庫','Back to library'):tr('返回編輯器','Back to editor'),()=>{close();if(getDeck()?.workflow?.stage==='outline')document.getElementById('back').click();},'quiet'));panel.append(top);
   if(view==='review'&&!getDeck()?.workflow)return;
   const nav=make('nav','','workflow-steps');nav.ariaLabel=tr('設計步驟','Design steps');
   for(const [id,zh,en] of [['material','1 素材與目標','1 Material & brief'],['outline','2 大綱與提案','2 Outline & proposals'],['design','3 逐頁設計','3 Slide design'],['review','4 審查與交付','4 Review & deliver']]){
-   const b=button(tr(zh,en),()=>{flushEdits();view=id;render();},id===view?'active':'');b.disabled=busy||(id!=='material'&&(creating||!getDeck()?.workflow))||(id==='design'||id==='review')&&getDeck()?.workflow?.stage==='outline';b.setAttribute('aria-current',id===view?'step':'false');nav.append(b);
+   const b=button(tr(zh,en),()=>{flushEdits();if(view==='design'&&id==='outline')planId=getDeck().slides[designIndex]?.id;view=id;render();},id===view?'active':'');b.disabled=busy||(getDeck()?.workflow?.stage==='ready'&&!creating&&['outline','material'].includes(id))||(id!=='material'&&(creating||!getDeck()?.workflow))||(id==='design'||id==='review')&&getDeck()?.workflow?.stage==='outline';b.setAttribute('aria-current',id===view?'step':'false');nav.append(b);
   }panel.append(nav);
   const failure=getDeck()?.workflow?.failure;if(failure){const notice=make('div','','stage-failure');notice.append(make('p',failure.message),button(tr('從保留的進度繼續','Resume saved progress'),()=>apply(resumeWorkflow(getDeck()))));panel.append(notice);}
   const log=getDeck()?.workflow?.log;if(log?.length){const details=make('details','','workflow-log');details.append(make('summary',tr('處理紀錄','Workflow activity')));for(const row of log.slice(-12))details.append(make('p',`${row.stage} · ${row.message}`));panel.append(details);}
@@ -139,41 +140,67 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
  }
  function outlineView(){
   const d=getDeck(),w=d.workflow,draft=clone(w.outline),revising=w.stage==='design';
-  panel.append(make('h2',tr('選擇敘事，再逐頁確認。','Choose the narrative, then review each page.')));
+  const selected=Math.max(0,draft.findIndex(plan=>plan.id===planId));
+  planId=draft[selected].id;
   const proposals=make('div','','proposal-grid');
-  if(!revising)w.proposals.forEach((p,i)=>{const b=button('',()=>{flushEdits();apply(selectProposal(getDeck(),i));},'proposal');b.append(make('strong',p.label),make('p',p.summary),make('small',tr(`${p.slides.length} 頁`,`${p.slides.length} slides`)));b.dataset.proposal=String(i);proposals.append(b);});panel.append(proposals);
-  const title=field(tr('簡報名稱','Presentation title'),d.title);title.input.id='outline-title';panel.append(title.wrap);
+  const names={narrative:['依素材順序','沿著原始資料鋪陳。'],evidence:['數據優先','先講必要證據與數字。'],action:['行動優先','從決策與下一步切入。']};
+  if(!revising){
+   w.proposals.forEach((p,i)=>{
+    const b=button('',()=>{flushEdits();planId=null;apply(selectProposal(getDeck(),i));},'proposal');
+    const [label,summary]=w.engine==='local'&&getLanguage()==='zh'&&Object.hasOwn(names,p.id)?names[p.id]:[p.label,p.summary];
+    b.append(make('strong',label),make('p',summary));
+    b.dataset.proposal=String(i);b.setAttribute('aria-pressed',String(w.selectedProposal===i));proposals.append(b);
+   });
+   panel.append(proposals);
+  }
+  const title=field(tr('簡報名稱','Presentation title'),d.title);title.input.id='outline-title';
   const save=()=>updateOutline(getDeck(),{title:title.input.value,slides:draft});
-  const list=make('div','','outline-list');
+  const workbench=make('div','','outline-workbench'),rail=make('aside','','outline-rail'),list=make('div','','outline-list');
+  rail.ariaLabel=tr('選取大綱頁面','Choose an outline page');
+  const add=button(tr('＋ 新增頁面','＋ Add page'),()=>{
+   const page={id:crypto.randomUUID(),title:tr('新增投影片','New slide'),intent:'',keyPoints:[],visual:'diagram',layout:'editorial',pinned:false,sourceIds:[],imagePlan:'',diagramPlan:''};
+   const slides=draft.slice();slides.splice(selected+1,0,page);
+   const next=updateOutline(getDeck(),{title:title.input.value,slides});
+   planId=page.id;apply(next);
+   panel.querySelector('.outline-card:not([hidden]) .plan-title').select();
+  });
+  add.id='outline-add';add.disabled=draft.length>=WORKFLOW_LIMITS.slides;
+  const titleBar=make('div','','outline-titlebar');titleBar.append(title.wrap,add);panel.append(titleBar);
+  workbench.append(rail,list);panel.append(workbench);
   title.input.maxLength=200;
   title.input.oninput=()=>queueEdit(save);
   list.addEventListener('input',()=>queueEdit(save));
   draft.forEach((row,index)=>{
-   const card=make('article','','outline-card');card.dataset.outlineId=row.id;
+   const card=make('article','','outline-card');card.dataset.outlineId=row.id;card.hidden=index!==selected;
+   const nav=button('',()=>{flushEdits();planId=row.id;render();});
+   nav.setAttribute('aria-current',index===selected?'page':'false');nav.dataset.outlinePage=String(index);
+   const caption=make('span',row.title);nav.append(make('small',String(index+1).padStart(2,'0')),caption);rail.append(nav);
    const heading=make('div','','section-head');heading.append(make('h3',`${String(index+1).padStart(2,'0')} · ${row.title}`));
-   const reorder=make('div','','compact-actions');for(const [delta,label] of [[-1,'↑'],[1,'↓']]){const b=button(String(label),()=>{const target=index+Number(delta);[draft[index],draft[target]]=[draft[target],draft[index]];apply(save());});b.disabled=index+Number(delta)<0||index+Number(delta)>=draft.length;reorder.append(b);}heading.append(reorder);card.append(heading);
-   const subject=field(tr('標題','Title'),row.title);subject.input.maxLength=300;subject.input.oninput=()=>{row.title=subject.input.value;heading.querySelector('h3').textContent=String(index+1).padStart(2,'0')+' · '+row.title;};
-   const intent=field(tr('本頁要傳達什麼？','What should this page communicate?'),row.intent);intent.input.oninput=()=>{row.intent=intent.input.value;};
+   const reorder=make('div','','compact-actions');for(const [delta,label] of [[-1,'↑'],[1,'↓']]){const b=button(String(label),()=>{const target=index+Number(delta);[draft[index],draft[target]]=[draft[target],draft[index]];apply(save());});b.dataset.move=String(delta);b.ariaLabel=delta===-1?tr('上移一頁','Move up'):tr('下移一頁','Move down');b.disabled=index+Number(delta)<0||index+Number(delta)>=draft.length;reorder.append(b);}heading.append(reorder);card.append(heading);
+   const subject=field(tr('標題','Title'),row.title);subject.input.className='plan-title';subject.input.maxLength=300;subject.input.oninput=()=>{row.title=subject.input.value;caption.textContent=row.title;heading.querySelector('h3').textContent=String(index+1).padStart(2,'0')+' · '+row.title;};
+   const intent=field(tr('本頁要傳達什麼？','What should this page communicate?'),row.intent);intent.input.maxLength=1000;intent.input.oninput=()=>{row.intent=intent.input.value;};
    const points=field(tr('關鍵內容 · 一行一點','Key points · one per line'),row.keyPoints.join('\n'),'textarea');points.input.oninput=()=>{row.keyPoints=points.input.value.split('\n').filter(Boolean);};
-   card.append(subject.wrap,intent.wrap,points.wrap);
+   const pair=make('div','','outline-fields');pair.append(subject.wrap,intent.wrap);card.append(pair,points.wrap);
    const plans=make('div','','plan-pair');
    for(const [kind,name,keyName] of [['image',tr('圖片方案','Image plan'),'imagePlan'],['diagram',tr('圖解方案','Diagram plan'),'diagramPlan']]){
     const box=make('div','','plan-option');const choice=make('input');choice.type='radio';choice.name=`visual-${row.id}`;choice.value=kind;choice.checked=row.visual===kind;choice.onchange=()=>{row.visual=kind;row.pinned=false;row.layout=availableLayouts(row)[0].id;apply(save());};const label=make('label','','inline-label');label.append(choice,make('strong',name));
-    const plan=field(tr('設計方向','Design direction'),row[keyName]||'','textarea');plan.input.oninput=()=>{row[keyName]=plan.input.value;};box.append(label,plan.wrap);plans.append(box);
+    const plan=field(tr('設計方向','Design direction'),row[keyName]||'','textarea');plan.input.maxLength=2000;plan.input.rows=2;plan.input.oninput=()=>{row[keyName]=plan.input.value;};box.append(label,plan.wrap);plans.append(box);
    }card.append(plans);
    const pin=make('input');pin.type='checkbox';pin.checked=Boolean(row.pinned);pin.onchange=()=>{row.pinned=pin.checked;};const pinLabel=make('label','','inline-label');pinLabel.append(pin,make('span',tr('鎖定選取的版型','Pin the selected layout')));card.append(pinLabel);
    const candidates=make('div','','layout-candidates');candidates.append(button(tr('自動建議版型','Auto layout'),()=>{row.layout=availableLayouts(row)[0].id;row.pinned=false;apply(save());},!row.pinned?'selected':''));
-   for(const candidate of availableLayouts(row)){
+   if(!card.hidden)for(const candidate of availableLayouts(row)){
     const b=button('',()=>{row.layout=candidate.id;row.pinned=true;apply(save());},row.layout===candidate.id?'selected':'');b.title=candidate.description;b.setAttribute('aria-label',candidate.label);
     const preview=make('div','','slide-frame');renderSlide(preview,{id:row.id,title:row.title,body:row.keyPoints.join('\n'),notes:'',duration:60,drawings:[],layout:'bullets',design:{composition:candidate.id,eyebrow:'',summary:row.intent,items:row.keyPoints.map(label=>({label,detail:''}))}},getTheme(),index,draft.length,d.title);
     b.append(preview,make('span',candidate.label));candidates.append(b);
    }card.append(candidates);
    const refs=make('fieldset','','source-references');refs.append(make('legend',tr('對應素材','Linked sources')));
-   for(const source of w.input.sources){const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=row.sourceIds.includes(source.id);checkbox.onchange=()=>{row.sourceIds=checkbox.checked?[...row.sourceIds,source.id]:row.sourceIds.filter(id=>id!==source.id);};const label=make('label','','inline-label');label.append(checkbox,make('span',source.title));refs.append(label);}card.append(refs);
-   const remove=button(tr('移除此頁','Remove page'),()=>{draft.splice(index,1);apply(save());},'quiet danger');remove.disabled=draft.length<=1;card.append(remove);list.append(card);
-  });panel.append(list);
-  const actions=make('div','','workflow-actions');const approve=button(revising?tr('返回逐頁設計','Return to slide design'):tr('確認大綱，進入設計','Approve outline and design'),()=>{const next=revising?save():approveOutline(save());view='design';apply(next);window.scrollTo(0,0);},'primary');approve.id='outline-approve';
-  actions.append(button(tr('儲存大綱','Save outline'),()=>apply(save())),approve);panel.append(actions);
+   for(const source of w.input.sources){const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=row.sourceIds.includes(source.id);checkbox.onchange=()=>{row.sourceIds=checkbox.checked?[...row.sourceIds,source.id]:row.sourceIds.filter(id=>id!==source.id);};const label=make('label','','inline-label');label.append(checkbox,make('span',source.title));refs.append(label);}if(w.input.sources.length)card.append(refs);
+   const remove=button(tr('移除此頁','Remove page'),()=>{const slides=draft.filter(page=>page.id!==row.id);const next=updateOutline(getDeck(),{title:title.input.value,slides});planId=slides[Math.min(index,slides.length-1)].id;apply(next);},'quiet danger');remove.disabled=draft.length<=1;reorder.append(remove);list.append(card);
+  });
+  const current=rail.children[selected];rail.scrollLeft=current.offsetLeft-rail.offsetLeft;rail.scrollTop=current.offsetTop-rail.offsetTop;
+  const actions=make('div','','workflow-actions');const approve=button(revising?tr('返回逐頁設計','Return to slide design'):tr('確認大綱，進入設計','Approve outline and design'),()=>{const next=revising?save():approveOutline(save());designIndex=selected;view='design';apply(next);window.scrollTo(0,0);},'primary');approve.id='outline-approve';
+  actions.append(button(tr('儲存大綱','Save outline'),()=>apply(save())),approve);
+  const head=make('div','','studio-head');head.append(make('h2',tr('大綱與分頁','Outline and pages')),actions);panel.insertBefore(head,revising?titleBar:proposals);
   if(revising)return;
   aiControls('revise-outline',()=>({deck:save()}),tr('讓免費 AI 修改大綱','Revise outline with free AI'));
   aiControls('design',()=>({deck:save()}),tr('確認大綱並讓免費 AI 逐頁設計','Approve and design with free AI'));
@@ -388,6 +415,6 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   launch.textContent=tr('開始設計流程','Design a presentation');
   resume.textContent=tr('設計流程','Design workflow');
   if(!active)return;
-  clearTimeout(draftTimer);saveDraft=null;notebookPanel?.dispose();notebookPanel=null;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();}
+  clearTimeout(draftTimer);saveDraft=null;notebookPanel?.dispose();notebookPanel=null;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();const log=panel.querySelector('.workflow-log');if(log)panel.append(log);}
  return {open,preview,flushEdits,review:()=>{open(false,true);window.scrollTo(0,0);},render:()=>{flushEdits();render();},close};
 }

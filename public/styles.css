@@ -61,3 +61,52 @@ body:has(.design-proof[open]){overflow:hidden}
  .proof-tools{padding:var(--s2);gap:var(--s1)}
  .proof-tools button{font-size:13px;padding:10px}
 }
+
+/* One page at a time in the guided studio. */
+.workflow{padding-top:var(--s4)}
+.workflow-heading,.workflow-steps{margin-bottom:var(--s4)}
+.workflow-title{font-size:21px}
+.workflow-steps{padding-bottom:0}
+.workflow-steps button{padding:var(--s2) var(--s3)}
+.workflow-log{margin-top:var(--s5)}
+.studio-head,.outline-titlebar{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin:var(--s4) 0;flex-wrap:wrap}
+.studio-head h2,.studio-head .workflow-actions,.outline-titlebar label{margin:0}
+.outline-titlebar{align-items:flex-end}
+.outline-titlebar label{flex:1;min-width:0}
+.proposal-grid{margin:var(--s3) 0;gap:var(--s2)}
+.proposal{padding:var(--s3) var(--s4);background:transparent;border:1px solid var(--line);border-radius:var(--radius)}
+.proposal[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.proposal strong{font-size:15px}
+.proposal p{margin:0;font-size:13px}
+.outline-workbench{display:grid;grid-template-columns:minmax(180px,21%) minmax(0,1fr);gap:var(--s5);align-items:start;border-top:1px solid var(--line);padding-top:var(--s4)}
+.outline-rail{display:grid;position:sticky;top:var(--s4);max-height:78vh;gap:var(--s1);overflow:auto}
+.outline-rail button{display:flex;gap:var(--s3);text-align:left;min-width:0;align-items:center;background:transparent;border-color:transparent}
+.outline-rail span,.rail-title,.outline-card h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.outline-rail button[aria-current=page]{background:var(--ink);color:var(--paper)}
+.outline-rail small{font-variant-numeric:tabular-nums;opacity:.8}
+.outline-card{padding:0;border:0}
+.outline-card .section-head{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3)}
+.outline-card h3{margin:0;font-size:16px}
+.outline-card .compact-actions{flex-shrink:0;display:flex;gap:var(--s1)}
+.outline-fields,.plan-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+.plan-option{padding:var(--s3);background:transparent;border-radius:var(--radius)}
+.plan-option:has(:checked){background:var(--white)}
+.plan-option label{margin:0}
+.plan-option textarea{min-height:72px}
+.plan-pair{margin-bottom:var(--s3)}
+@media(max-width:700px){
+ .studio-head h2{font-size:20px}
+ .workflow-steps{display:grid;grid-template-columns:1fr 1fr}
+ .workflow-steps button{padding:var(--s1);white-space:normal}
+ .studio-head .workflow-actions{gap:var(--s2)}
+ .studio-head .workflow-actions button{font-size:14px;padding:var(--s2)}
+ .proposal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .proposal{text-align:center;padding:var(--s2) var(--s1)}
+ .proposal strong{font-size:13px}
+ .proposal p{display:none}
+ .outline-workbench,.outline-fields,.plan-pair{grid-template-columns:minmax(0,1fr);gap:var(--s2)}
+ .outline-rail{display:flex;position:relative;top:0;padding-bottom:var(--s2)}
+ .outline-rail button{flex:0 0 144px;font-size:14px;gap:var(--s2)}
+ .outline-card .compact-actions button{padding:var(--s2)}
+ .outline-card h3{font-size:14px}
+}
