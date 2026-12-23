@@ -95,9 +95,10 @@ All 93 unit/API tests and 35 browser tests passed. Alternating microbenchmarks w
 
 ## Demo and license
 
-The app retains native HTML/CSS/JavaScript. `npm run build` produces the interactive browser demo in `dist/`, limited to 20 MiB. Trigger **Publish demo** manually:
+The app retains native HTML/CSS/JavaScript. `npm run build` produces the interactive browser demo in `dist/`, limited to 20 MiB. Run **Verify** first, then **Publish demo** after it passes. Both support manual dispatch:
 
 ```sh
+gh workflow run ci.yml --ref main
 gh workflow run pages.yml --ref main
 ```
 

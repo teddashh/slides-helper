@@ -91,9 +91,10 @@ node --expose-gc scripts/benchmark-history.mjs
 
 ## 展示頁與授權
 
-沿用原生 HTML／CSS／JavaScript。`npm run build` 產生 `dist/`，包含完整瀏覽器操作展示，體積上限 20 MiB。**Publish demo** 手動部署 Pages：
+沿用原生 HTML／CSS／JavaScript。`npm run build` 產生 `dist/`，包含完整瀏覽器操作展示，體積上限 20 MiB。先以 **Verify** 執行完整驗證，通過後再用 **Publish demo** 部署 Pages。兩者皆支援手動觸發：
 
 ```sh
+gh workflow run ci.yml --ref main
 gh workflow run pages.yml --ref main
 ```
 
