@@ -143,3 +143,22 @@ test('cancelling during conversion reclaims the proof task and never sends the c
  const operation=task.run();task.cancel();
  await assert.rejects(operation,/cancelled/);assert.equal(sent,false);assert.equal(service.status().active,false);
 });
+test('adopted notes on other pages never reach single-slide review, repair, recheck or redesign',async t=>{
+ const {adoptWorkflow}=await import('../core/workflow.js');
+ const {fromMarkdown}=await import('../core/deck.js');
+ const deck=adoptWorkflow(fromMarkdown('# First\nVisible note\n???\nMy introduction\n---\n## Other\nVisible summary\n???\nPRIVATE_SECOND_SPEAKER'));
+ assert.match(deck.workflow.outline[1].intent,/PRIVATE_SECOND_SPEAKER/);
+ const db=new DatabaseSync(':memory:'),sent=[];
+ const service=new GenerationService({database:db,render:async d=>d.slides.map(()=>'data:image/jpeg;base64,YWJj'),fetchImpl:async(_,init)=>{
+  sent.push(init.body);
+  const review=JSON.parse(init.body).messages[0].content.startsWith('Review the rendered');
+  const answer=review?{pass:sent.length>1,issues:sent.length===1?['Improve positioning']:[],scores:{style:4,content:4,coherence:4}}:{slides:[{design:{composition:'cover',eyebrow:'A talk',items:[]}}]};
+  return Response.json({choices:[{message:{content:JSON.stringify(answer)}}]});
+ }});
+ t.after(()=>{service.close();db.close();});
+ const result=await service.begin({...base,stage:'proof',deck,slideIndex:0}).run();
+ await service.begin({...base,stage:'redesign',deck:result,slideIndex:0}).run();
+ assert.equal(sent.length,4);
+ assert.ok(sent.every(body=>!body.includes('PRIVATE_SECOND_SPEAKER')));
+ assert.match(result.workflow.outline[1].intent,/PRIVATE_SECOND_SPEAKER/);
+});
