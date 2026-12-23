@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startWorkflow,approveOutline,chooseDirection} from '../core/workflow.js';
+import {planReferences} from '../core/direction.js';
+import {prepareWorkflowRequest} from '../lib/workflow-generation.js';
+import {validateDeck} from '../core/deck.js';
+const draft=startWorkflow({brief:'A better library. Read. Learn. Connect. Access. Discover. Share. Follow up. Keep reading.',targetLength:5});
+test('direction uses editorial rhythm, protects pinned slides, and survives save and AI continuation',()=>{
+ const source=structuredClone(draft);
+ source.workflow.outline[2].pinned=true;source.workflow.outline[2].layout='comparison';
+ const a=chooseDirection(source,'story','botanical'),b=chooseDirection(source,'diagram','swiss');
+ assert.equal(b.workflow.outline[2].layout,'comparison');
+ assert.equal(b.workflow.outline[0].layout,'cover');
+ assert.notDeepEqual(a.workflow.outline.map(p=>p.layout),b.workflow.outline.map(p=>p.layout));
+ assert.equal(source.theme,'editorial');
+ const deck=approveOutline(validateDeck(JSON.parse(JSON.stringify(b))));
+ assert.equal(deck.workflow.direction,'diagram');
+ const context=JSON.parse(prepareWorkflowRequest({stage:'redesign',deck,slideIndex:1,prompt:'Continue'}).content);
+ assert.equal(context.direction,'diagram');assert.equal(context.references.length,5);
+ assert.equal(context.references[0].pace,'anchor');
+ assert.ok(context.references[1].candidates.length>=2);
+ assert.throws(()=>chooseDirection(source,'invalid','swiss'));
+});
+test('match evidence to geometry and avoid repeated dense layouts without discarding content',()=>{
+ const plans=draft.workflow.outline.slice(1).map(p=>({...p,keyPoints:['Read','Listen','Discuss'],layout:'editorial'}));
+ const refs=planReferences(plans,'diagram');
+ assert.notEqual(refs[0].layout,refs[1].layout);
+ assert.equal(planReferences([{...plans[0],keyPoints:['A: 12%','B: 54%']}],'evidence')[0].layout,'bar-chart');
+ assert.equal(planReferences([{...plans[0],visual:'image',imageSourceId:'photo'}])[0].layout,'image');
+});

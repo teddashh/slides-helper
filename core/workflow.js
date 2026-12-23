@@ -1,3 +1,5 @@
+import {availableLayouts,planReferences,DIRECTIONS} from './direction.js';
+export {availableLayouts} from './direction.js';
 import {createDeck,createSlide,validateDeck} from './deck.js';
 import {compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
@@ -239,24 +241,15 @@ export function updateOutline(value,patch){
  if(deck.title!==value.title)w.variants=[];
  return validateDeck(deck);
 }
-export function availableLayouts(outline){
- const content=[outline?.title,outline?.intent,...(outline?.keyPoints||[])].join(' '),points=outline?.keyPoints||[];
- /** @type {Array<[string,RegExp]>} */
- const rules=[['process',/step|process|sequence|first|next|步驟|流程|首先|接著/i],['timeline',/roadmap|timeline|milestone|\bQ[1-4]\b|時程|里程碑|季度|月份/i],['comparison',/compar|versus|\bvs\b|比較|優缺|選擇|方案/i],['cycle',/cycle|循環|週期/i],['hub',/network|relationship|hub|關係|網絡|中心/i],['metrics',/metric|revenue|growth|營收|成長|指標|%|％/i],['table',/table|matrix|表格|矩陣|\|/i]];
- const candidates=outline?.visual==='image'?['image','editorial','comparison']:['editorial','icon-grid','comparison','process','timeline','metrics','table','cycle','hub','quote'];
- if(outline?.layout==='cover'&&outline?.pinned&&points.length===0)return [{id:'cover',label:'cover',description:'A title page with the presentation byline'}];
- if(outline?.visual!=='image'&&points.length>=2&&points.every(point=>/^[^:：]+[:：]\s*-?\d+(?:\.\d+)?\s*[%％]?$/.test(point)))candidates.push('bar-chart');
- const baseScores=new Map(candidates.map((id,index)=>[id,candidates.length-index]));
- const score=id=>{
-  let value=baseScores.get(id);
-  for(const [name,pattern] of rules)if(id===name&&pattern.test(content))value+=30;
-  if(id==='bar-chart')value+=35;
-  if(id==='image'&&outline?.visual==='image')value+=100;
-  if(id==='process'&&points.length>6)value-=40;
-  if(id==='table'&&points.length>6)value+=20;
-  return value;
- };
- return candidates.sort((a,b)=>score(b)-score(a)).slice(0,4).map(id=>({id,label:id.replace(/-/g,' '),description:id==='image'?'A supplied image with editable caption and title':`Arrange editable content as ${id.replace(/-/g,' ')}`}));
+export function chooseDirection(value,direction,theme){
+ const deck=editable(value,['outline']);
+ if(!DIRECTIONS.includes(direction))throw new WorkflowError('Unknown visual direction');
+ const plans=deck.workflow.outline,refs=planReferences(plans,direction);
+ const next=updateOutline(deck,{slides:plans.map((plan,i)=>({...plan,layout:refs[i].layout}))});
+ next.workflow.direction=direction;
+ next.theme=theme;
+ log(next.workflow,'direction',direction+' / '+theme);
+ return validateDeck(next);
 }
 function outlineCoverage(workflow){const text=normalize(workflow.outline.flatMap(slide=>[slide.title,...slide.keyPoints]).join(' '));return workflow.input.sources.filter(source=>source.priority==='must').map(source=>({sourceId:source.id,covered:units(source.text).every(part=>text.includes(normalize(part)))&&(!source.image||workflow.outline.some(slide=>(slide.imageSourceId===source.id||(!slide.imageSourceId&&slide.sourceIds.includes(source.id)))&&slide.visual==='image')),missing:units(source.text).filter(part=>!text.includes(normalize(part)))}));}
 function coverage(deck){
