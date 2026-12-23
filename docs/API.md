@@ -1,36 +1,263 @@
 # API reference
 
-The standalone server accepts loopback hosts and same-origin requests. It is not a public multi-user server. `createApp({embedded:true})` is an integration API; its caller must authenticate every request and provide a separate database and browser namespace per account.
+The standalone server listens on `127.0.0.1:4173` and accepts loopback hosts and same-origin requests. `PORT` and `SLIDES_DATABASE` select the port and SQLite database. GitHub Pages runs the browser editor and local workflow; HTTP services below require the local server.
 
-## Deck model
+`createApp({embedded:true})` is an integration interface, not authentication. Its caller must authenticate every request and provide a separate database and `storageNamespace` per account. NotebookLM credentials use an account-specific directory beside that database. Do not share a `notebookOptions.directory` across accounts.
+
+JSON writes require `Content-Type: application/json`. Most routes accept bodies up to 20 MiB; NotebookLM requests have a separate 256 KiB limit. Errors return `{error}` with an HTTP status, except failures after an AI stream starts, which arrive as SSE events.
+
+## Deck and slide schema
+
+Existing `schemaVersion: 1` decks remain supported. Optional fields add design, icons, speaker sections and workflow state without changing the original required fields.
 
 ```json
-{"schemaVersion":1,"id":"example","title":"My presentation","theme":"editorial","revision":0,"slides":[{"id":"slide-1","layout":"title","title":"A clear idea","body":"One takeaway","notes":"Speaker notes","duration":60,"drawings":[]}]}
+{
+  "schemaVersion": 1,
+  "id": "example",
+  "title": "Pilot results",
+  "theme": "editorial",
+  "revision": 0,
+  "slides": [{
+    "id": "slide-1",
+    "layout": "bullets",
+    "title": "Measured coverage",
+    "body": "Sites: 18",
+    "notes": "Explain the measurement method.",
+    "duration": 60,
+    "drawings": [],
+    "design": {
+      "composition": "metrics",
+      "eyebrow": "Pilot results",
+      "summary": "",
+      "items": [{"label": "Sites", "detail": "18", "value": 18}]
+    },
+    "icons": [{"id": "book-1", "icon": "tabler-outline/book", "x": 80, "y": 70, "w": 8, "h": 8, "color": "#123456", "rotation": 0}],
+    "sections": [{"id": "talk-1", "title": "Explain", "script": "The pilot covered 18 sites.", "duration": 60, "kind": "talk"}]
+  }]
+}
 ```
 
-Layouts: `title`, `bullets`, `split`, `quote`, `section`. A slide can include a PNG/JPEG `image` data URL for visual imports. Drawings contain `color`, `width`, and normalized `points` with `x`, `y`, and elapsed `t` milliseconds. See `core/deck.js` for exact limits.
+| Field | Contract |
+| --- | --- |
+| `id`, slide/section IDs | Unique within their containing list; 1–80 ASCII letters, digits, `_` or `-`, starting with a letter or digit |
+| `layout` | Legacy `title`, `bullets`, `split`, `quote`, `section` |
+| `design` | Optional `{composition,eyebrow,summary,items,columns?,rows?,image?,caption?,footer?}` |
+| `design.items` | Up to 24 `{label,detail,value?,icon?}` entries; numeric values must be finite and within ±10¹² |
+| `design.columns`, `rows` | Editable table with at most 8 columns and 20 rows |
+| `image`, `design.image` | PNG/JPEG base64 data URLs; remote URLs and arbitrary SVG/HTML are rejected |
+| `icons` | Up to 80 catalog icons; percentage coordinates `x,y,w,h` in 0–100, `w,h >= 1`, wholly inside the slide; six-digit hex color, rotation 0–360 |
+| `sections` | Up to 50 `{id,title,script,duration,kind}` entries; `kind` is `talk` or `demo`; legacy `notes` and `duration` remain the fallback |
+| `drawings` | Up to 160 strokes `{color,width,points:[{x,y,t}]}`; coordinates 0–1, width 1–20, nondecreasing millisecond timestamps, at most 20,000 points per slide |
 
-## Routes
+Compositions: `cover`, `editorial`, `comparison`, `process`, `timeline`, `metrics`, `bar-chart`, `table`, `image`, `quote`, `section`, `icon-grid`, `cycle`, `hub`. Browser, print and PowerPoint use the same 1280 × 720 scene geometry. Catalog IDs come from `ICONS` / `searchIcons()` in `core/icons.js`; vector data loads on demand.
+
+A deck supports 1–200 slides. Titles allow 300 characters, body text 8,000, notes and section scripts 20,000, and slide/section duration 0–3,600 seconds. Each encoded image is limited to 3 MiB. Images across current slides, source material and slide versions share a 12 MiB encoded budget; the complete JSON deck must fit within 20 MiB. Validation returns a normalized copy and rejects invalid updates before persistence.
+
+## Local design workflow
+
+`core/workflow.js` exposes pure browser-compatible functions. They return a new validated deck; callers persist the result through browser storage or the deck API.
+
+```mermaid
+flowchart LR
+  A[Brief and required/reference material] --> B[Outline proposals]
+  B --> C[Edit plans and approve]
+  C --> D[Editable designs and targeted revision]
+  D --> E[Source and visual review]
+  E --> F[Finalize]
+  F --> G[Rehearse and present]
+  F -->|Reopen| D
+```
+
+```js
+import {
+  startWorkflow, approveOutline, reviewDeck, finalizeWorkflow
+} from './core/workflow.js';
+
+let deck = startWorkflow({
+  brief: 'Pilot results. Explain the evidence and agree the next step.',
+  audience: 'Project team', purpose: 'general', language: 'en',
+  targetLength: 2, author: 'Alex', reportDate: '2026-12-22',
+  sources: [{id: 'facts', title: 'Measured coverage',
+    text: 'The pilot covered 18 sites.', priority: 'must'}]
+});
+// The UI can edit and select proposals before this explicit approval.
+deck = approveOutline(deck);
+deck = reviewDeck(deck, {repair: false});
+deck = finalizeWorkflow(deck); // Rejects blocking quality/source reports.
+```
+
+Input supports `brief`, `audience`, `purpose`, `language` (`auto`, `en`, `zh`, `both`), `targetLength`, `author`, `reportDate`, `confidential`, `footer`, and `sources`. Choose 1–30 slides, or `0` / `"auto"` for a material-derived count. `sources` contains up to 24 `{id,title,text,priority,image?}` objects: priority is `must` or `reference`, text is at most 20,000 characters per source and 120,000 in total. Images must be supplied assets. Local planning organizes the supplied material and does not perform semantic translation or generate new image assets.
+
+The optional `deck.workflow` contains:
+
+| Field | Shape / purpose |
+| --- | --- |
+| `version`, `stage`, `engine` | `1`; `outline`, `design` or `ready`; `local` or `free-ai` |
+| `input` | Validated brief/source settings, concrete `targetLength`, and `lengthMode` (`auto` or `fixed`) |
+| `proposals`, `selectedProposal` | Up to five `{id,label,summary,slides}` proposals and selected index |
+| `outline` | Ordered plans `{id,title,intent,keyPoints,visual,imagePlan,diagramPlan,layout,pinned,sourceIds,imageSourceId?}`; `visual` is `image` or `diagram` |
+| `reports` | `{slideId,passed,issues:[{code,severity,message}]}`; severity is `error` or `warning` |
+| `sourceCoverage` | `{sourceId,covered,missing}` for mandatory material |
+| `versions` | Map of slide ID to up to ten `{id,label,savedAt,slide}` snapshots |
+| `variants` | English/Traditional Chinese editions, at most one per language |
+| `log`, `failure?` | Last 50 stage messages and optional `{stage,message,at}` failure record |
+
+Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableLayouts(plan)` to edit the outline and ranked layout choices. `approveOutline()` checks mandatory source coverage before creating designs. `reviewDeck(deck,{repair:true})` performs bounded local layout repair and checks source text against rendered content; text hidden only in notes does not count as visible evidence. The browser also measures actual rendered text overflow.
+
+`redesignSlide(deck,index,options)`, `saveSlideVersion(deck,index,label)`, and `restoreSlideVersion(deck,index,versionId)` support targeted edits and restoration. `finalizeWorkflow()` requires passing reports; `reopenWorkflow()` returns a finalized deck to design. `recordWorkflowFailure(deck,stage,message)` and `resumeWorkflow(deck)` preserve accepted artifacts after a failed stage.
+
+`adoptWorkflow(deck)` brings an existing deck into design review without regenerating slides or duplicating assets into initial history. `replaceWorkflowSlides(deck,slides)` reconciles insertions, removals, reorderings and edits with plans, histories and reports; changed content invalidates translations and reopens a finalized design. Both enforce the 30-slide workflow limit without truncating the source deck. Larger ordinary decks remain editable outside the workflow.
+
+`setLanguageVariant(deck,variant)` accepts a complete translated edition with matching slide/section IDs, design labels, tables and numeric evidence. `getLanguageVariant(deck,'en'|'zh')` creates a separate deck with a new deck ID and preserved images, icons and geometry. Selecting `language: "both"` does not itself create translations: request/import each edition explicitly.
+
+## Persistence and PowerPoint
 
 | Method | Route | Result |
 | --- | --- | --- |
-| GET | `/api/health` | Storage, GPU-free status, CPU visual-import availability |
+| GET | `/api/health` | `{ok,storage,gpu:false,visualImport}` |
 | GET | `/api/decks` | `{decks:[{id,title,theme,revision,slideCount,updatedAt}]}` |
-| POST | `/api/decks` | Create deck; server assigns revision 1 |
+| POST | `/api/decks` | Create a validated deck; server sets revision 1 |
 | GET | `/api/decks/:id` | Full deck |
-| PUT | `/api/decks/:id` | Submit full deck with current revision; stale writes return 409 |
-| DELETE | `/api/decks/:id?revision=N` | Delete only the expected revision |
-| GET | `/api/decks/:id/history` | Latest 50 saved revisions |
-| POST | `/api/decks/:id/restore` | `{revision,targetRevision}` creates a new current revision |
-| POST | `/api/export/pptx` | Deck JSON to PowerPoint binary |
-| POST | `/api/import/pptx?mode=text` | Raw PPTX to editable text deck |
-| POST | `/api/import/pptx?mode=visual` | Raw PPTX to CPU-rendered images and notes |
-| GET | `/api/generation/status` | `{limit,used,remaining,active,resetAt,model}` |
-| POST | `/api/generate` | JSON `{prompt,apiKey,deck?,theme?}`; SSE `status`, `complete`, `error` |
+| PUT | `/api/decks/:id` | Full deck with current revision; stale writes return 409 |
+| DELETE | `/api/decks/:id?revision=N` | Delete the expected revision; success is 204 |
+| GET | `/api/decks/:id/history` | `{history:[{revision,title,updatedAt}]}`, latest 50 revisions |
+| POST | `/api/decks/:id/restore` | `{revision,targetRevision}` restores into a new current revision |
+| POST | `/api/export/pptx` | Deck JSON → PowerPoint binary, including editable design elements/icons |
+| POST | `/api/import/pptx?mode=text` | Raw PPTX → editable text deck |
+| POST | `/api/import/pptx?mode=visual` | Raw PPTX → CPU-rendered slide images and notes; requires LibreOffice and Poppler |
 
-JSON writes use `Content-Type: application/json`. Upload PPTX as the raw body. The completed AI event contains `{deck,quota}`. The existing deck is not automatically persisted by generation. Closing the stream cancels generation. The API rejects custom model, endpoint, and provider settings.
+Deck CRUD validates schema and revision conflicts. Use the workflow helpers to apply approval/finalization rules; merely storing JSON is not a design review. Single-slide export uses the same export endpoint with a validated one-slide deck. Visual import preserves appearance as images; it does not make image contents editable.
 
-## Markdown
+## Optional free AI and SSE
+
+`GET /api/generation/status` returns `{limit,used,remaining,active,resetAt,model}`. `POST /api/generate` accepts:
+
+```js
+{
+  prompt: 'Preserve the measured evidence and improve the selected slide.',
+  apiKey,                        // supplied in memory by the caller
+  deck,                          // validated deck from the editor
+  stage: 'redesign',
+  slideIndex: 1,                  // zero-based
+  options: {composition: 'comparison', keepFrom: ['content']}
+}
+```
+
+| `stage` | Additional input / behavior |
+| --- | --- |
+| `outline` | `input` and optional `theme`; creates two proposals, two cross-critiques and a synthesis, up to five provider calls |
+| `revise-outline` | `deck` in outline stage; preserves required source coverage |
+| `design` | Approved designs, or an outline that is explicitly approved by this call; one design call and at most one AI repair |
+| `redesign` | `deck`, `slideIndex`, optional redesign `options`; retains other slides |
+| `translate` | `deck`, `language: "en"` or `"zh"`; stores a separate edition |
+| `review` | `deck`, `slideIndex`, `options.referenceImage` containing the actual rendered PNG/JPEG screenshot |
+
+Redesign options are `composition`, `comment` (1,000 characters maximum), `directives`, `referenceImage`, `takeFrom`, and `keepFrom`. Aspects are `layout`, `concept`, `content`, `images`, `style`; `keepFrom` wins conflicts. Legacy `keepLayout` / `keepContent` flags remain accepted. Directives are `icons`, `less-text`, `flowchart`, `image`, `infographic`, `change-layout` (underscore spellings remain accepted). Borrowing reference aspects requires an image. Local redesign can place supplied images; semantic reference interpretation requires the optional vision-capable provider.
+
+Visual review scores content, style and coherence from 1–5; any score ≤2 or a failed verdict produces a blocking report. The API needs an actual screenshot supplied by its caller; it cannot infer an image from JSON alone. The browser capture includes local template artwork and icons.
+
+Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–256 ASCII letters, digits, `.`, `_` or `-`. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Defaults are 60 seconds for legacy generation and 180 seconds for a staged operation.
+
+The server fixes the endpoint to OpenRouter's `openrouter/free` model, requests zero maximum prompt/completion prices, and rejects custom endpoint/model/provider settings. There is no paid fallback. Free model availability, image support and provider quotas may still limit a request.
+
+One active generation is allowed per service, with 20 accepted attempts per rolling 24 hours stored in SQLite. An outline's multiple provider calls count as one application attempt. Failed or cancelled accepted attempts still count; invalid input, an oversized rich deck or a finalized design revision is rejected before quota consumption. `resetAt` is the oldest counted attempt's expiry, not a simultaneous reset of all attempts.
+
+The response uses `text/event-stream` with 15-second keepalives:
+
+```text
+event: status
+data: {"stage":"designing","message":"Designing each approved slide"}
+
+event: complete
+data: {"deck":{...},"quota":{...}}
+```
+
+Errors after streaming begins use `event: error` with `{error,status,quota}`. This is stage/progress streaming, not token streaming. Use a POST `fetch()` and read its response stream. Abort the fetch or close the response to cancel. A completed deck is returned to the caller and is not automatically written to `/api/decks`.
+
+Without `stage`, an existing workflow routes to outline revision or design. A deck with `design`, `icons` or `sections` is adopted automatically so those fields and IDs survive. The original plain-deck API remains a 1–20-slide text-generation contract: it sends text/notes, creates new slide IDs and does not retain legacy image fields. Use `adoptWorkflow()` first when those images must be retained. Reopen a `ready` workflow before design/redesign; review and translation remain available.
+
+## Material extraction and local narration
+
+`POST /api/material?name=source.pdf` accepts the raw file body and returns `{name,text,characters}`. Supported formats are PDF, PPTX, and UTF-8 TXT/MD/Markdown/CSV. Input is limited to 20 MiB and extracted text to 120,000 characters. PDF extraction uses CPU `pdftotext` with a 15-second deadline. This endpoint extracts text; attach original PNG/JPEG charts separately or use visual PPTX import when their appearance must be retained. Split returned text into source entries of at most 20,000 characters before starting a workflow.
+
+`GET /api/narration` returns `{available,voices,maxCharacters:6000,format:"audio/wav"}`. `POST /api/narration` accepts `{text,voice?,rate?}` and returns a downloadable WAV:
+
+```sh
+curl --fail http://127.0.0.1:4173/api/narration \
+  -H 'Content-Type: application/json' \
+  --data '{"text":"Welcome to the presentation.","voice":"en-us","rate":175}' \
+  --output narration.wav
+```
+
+Install eSpeak NG, or point `SLIDES_ESPEAK` at its executable. Voices: `en-us`, `en-gb`, `cmn`, `yue`, `es`, `fr`, `de`. Rate is an integer from 80–300 words/minute, default 175; text is 1–6,000 characters. Synthesis is local CPU work, limited to 20 seconds and 20 MiB of WAV output. It does not upload speaker scripts to a cloud voice provider. The browser also offers device speech and caches up to eight WAV clips / 40 MiB per browser account namespace.
+
+Material, narration and PowerPoint conversion share two worker slots per app instance; saturation returns 429. Disconnecting cancels the conversion. General conversion deadlines are 30 seconds, or 120 seconds for visual PPTX import.
+
+## NotebookLM connections and material
+
+The optional adapter uses `notebooklm-py` on the CPU. Notebook data and generation remain on Google's service. The library is unofficial and its upstream API can change; the adapter was checked against version 0.8.7. See the [upstream Python API](https://github.com/teng-lin/notebooklm-py/blob/v0.8.7/docs/python-api.md).
+
+<a id="notebooklm-setup"></a>
+
+### Install and obtain a session file
+
+These Linux/macOS shell commands keep the optional environment outside the repository. Run the login command on a machine where you can complete a browser sign-in:
+
+```sh
+python3 -m venv "$HOME/.local/share/slides-helper/notebooklm"
+"$HOME/.local/share/slides-helper/notebooklm/bin/pip" install "notebooklm-py[browser]==0.8.7"
+"$HOME/.local/share/slides-helper/notebooklm/bin/python" -m playwright install chromium
+"$HOME/.local/share/slides-helper/notebooklm/bin/notebooklm" login \
+  --storage "$HOME/.local/share/slides-helper/notebooklm-session.json"
+SLIDES_NOTEBOOKLM_PYTHON="$HOME/.local/share/slides-helper/notebooklm/bin/python" npm start
+```
+
+From the material step, open **NotebookLM**, select that `notebooklm-session.json`, and connect. The `browser` extra and Chromium are for interactive login; the server adapter does not launch a browser to read material. Existing compatible `storage_state.json` files are also accepted. The package dependency and `login --storage` syntax were checked against the installed 0.8.7 CLI and [installation documentation](https://github.com/teng-lin/notebooklm-py/blob/v0.8.7/docs/installation.md).
+
+Treat the exported session file as a credential. The API accepts Google-domain cookies only, removes browser origin storage, and stores the normalized session in a 0600 file inside a 0700 directory. Responses contain connection metadata, never cookie values. Credentials are not included in decks or browser storage. The default directory is `<database>.notebooks`; in-memory app instances use isolated temporary directories. Disconnect removes the server's copy, not an exported file elsewhere or the Google account itself.
+
+### Routes
+
+In this table, `C` means `/api/notebooks/connections/:connectionId`, and `N` means `C/notebooks/:notebookId`. IDs are opaque values returned by the API.
+
+| Method | Route | Body / result |
+| --- | --- | --- |
+| GET | `/api/notebooks` | `{available,version,checkedAt,connections}`; optional `message`/`temporary` on adapter failure |
+| POST | `/api/notebooks/connections` | `{label?,storageState}`; validates live login before returning 201 `{connection}` |
+| DELETE | `C` | Disconnect, stop local requests, delete stored session; `{ok:true}` |
+| GET | `C/notebooks` | `{notebooks:[{id,title,sources}]}` |
+| GET | `N/docs` | `{summary,sources,reports,notes,infographics}`; lists contain `{id,title,ready}` |
+| POST | `N/ingest` | `{docs,includeSummary?,priority?}` → `{sources}` using the workflow source schema |
+| POST | `N/generate` | `{kind,language,prompt?}` → 202 task metadata |
+| GET | `N/tasks/:taskId` | Poll and persist task status |
+| DELETE | `N/tasks/:taskId` | Mark local waiting `cancelled`; remote generation may still finish |
+
+A connection is `{id,label,createdAt,tasks}`. A task is `{taskId,notebookId,kind,state,createdAt}`; state is `running`, `complete`, `failed` or `cancelled`. Pending metadata survives server/browser reloads. Poll to resume monitoring; when complete, refresh `/docs` and select the new report for import.
+
+An ingestion request looks like:
+
+```json
+{
+  "docs": [
+    {"kind": "source", "id": "source-id", "title": "Measured results"},
+    {"kind": "infographic", "id": "artifact-id", "title": "Original chart"}
+  ],
+  "includeSummary": true,
+  "priority": "must"
+}
+```
+
+Document kinds are `source`, `report`, `study_guide`, `note`, `infographic`. Imports retrieve source full text, report Markdown, note content, and original PNG infographics. `includeSummary` defaults to true; `priority` defaults to `reference`. An empty `docs` array reads all ready original sources, rather than selecting nothing. Output receives fresh source IDs; long text is split without omission. Summary and split chunks count toward the 24-source / 120,000-character workflow limits. Imported PNG files are limited to 2 MiB each before encoding; all source images share the 12 MiB encoded budget.
+
+Generation requires `kind: "report"` or `"study_guide"`, `language: "en"` or `"zh"`, and optional `prompt` up to 2,000 characters. A timeout or local cancellation does not retract a task already accepted by Google; inspect the notebook before submitting another generation.
+
+Notebook requests are bounded to eight connections per account directory, five pending generations per connection, the latest 20 task records, two adapter processes across handlers in the same server process, one transaction per connection, 90 seconds per adapter operation, 256 KiB request JSON and 16 MiB adapter output. Busy work returns 429; expired/rejected sessions return 401. Local waiting can be cancelled independently of the remote task. Google service quotas are separate from these limits and from the OpenRouter attempt counter.
+
+Automated checks passed with real local HTTP servers, SQLite, the actual Python bridge using an offline stub client, and browser interaction tests. The installed package's capability probe and method signatures were checked without logging in. Live Google authentication/generation and live OpenRouter generation were not exercised with real credentials; no paid external calls were used for verification.
+
+## Markdown interchange
+
+`fromMarkdown()` accepts slide separators and speaker notes:
 
 ```markdown
 # A clear idea
@@ -43,13 +270,4 @@ Review the evidence.
 Rehearse the story.
 ```
 
-```mermaid
-flowchart LR
-  A[Template / Markdown / PPTX] --> B[Validated deck]
-  B --> C[Editor and version history]
-  C --> D[Rehearsal and speaker notes]
-  D --> E[Audience window]
-  C --> F[PPTX / JSON / print PDF]
-  C --> G[Optional free AI revision]
-  G --> B
-```
+Markdown is a text import format. JSON backups preserve the full designs, icons, source material, workflow, versions and speaker sections.

@@ -1,15 +1,39 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>使用指南 · Slides Helper</title><link rel="stylesheet" href="./styles.css"></head>
-<body><header class="masthead"><a class="brand" href="./"><span class="brand-mark">簡</span>簡報小幫手</a><a class="quiet" href="./">回到簡報 / Open app</a></header>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="素材、大綱、逐頁設計、審查、定稿與演練：簡報小幫手完整使用指南。"><title>使用指南 · Slides Helper</title><link rel="stylesheet" href="./styles.css"></head>
+<body><header class="masthead"><a class="brand" href="./"><span class="brand-mark">簡</span>簡報小幫手</a><a class="quiet" href="./">開啟簡報 / Open app</a></header>
 <main id="main"><section id="library">
-<p class="eyebrow">CREATE · REHEARSE · PRESENT</p><h1>一份簡報，完成製作與上台。<br>One deck, from drafting to presenting.</h1>
-<p>選主題 → 寫內容與講稿 → 儲存版本 → 彩排 → 開啟觀眾視窗。<br>Choose a theme → edit slides and notes → save a version → rehearse → open the audience window.</p>
-<hr><h2>十二種經典風格 / Twelve classic themes</h2>
-<p>編輯刊物、瑞士網格、水墨、包浩斯、Art Deco、植物圖譜、建築、海洋圖誌、陶土、森林、黑白與學術。每個主題都有可編輯範例，共 72 張投影片。六張原創背景不包含烘焙文字。</p>
-<p>Every theme includes an editable example. Six original backgrounds keep your text editable. Open a template in the app to start.</p>
-<hr><h2>製作 / Create</h2><ol><li>從主題建立簡報，或匯入 Markdown、JSON、PPTX。<br>Start with a template or import Markdown, JSON, or PPTX.</li><li>編輯標題、文字、講稿、版型與時間；複製、調整順序或還原版本。<br>Edit titles, body text, notes, layouts, and timing. Duplicate, reorder, and restore versions.</li><li>下載 JSON 備份，或匯出 PPTX。列印功能可產生 PDF。<br>Download a JSON backup, export PPTX, or print to PDF.</li></ol>
-<hr><h2>演練 / Rehearse</h2><p>講稿、每頁計時、畫記錄製與重播都在同一個講者畫面。使用方向鍵換頁。朗讀只選擇裝置的本機語音；沒有安裝語音時，可自行演練。</p><p>Use speaker notes, per-slide timing, recorded drawings, and arrow-key navigation. Narration uses installed local system voices. The audience window displays slides and drawings without speaker notes; keep both windows in the same browser profile.</p>
-<hr><h2>免費 AI / Optional free AI</h2><p>本機版可使用自己的 OpenRouter key 建立草稿或修改目前簡報。送出後，提示與簡報文字會傳給 OpenRouter；金鑰只留在頁面記憶體。模型固定為免費路由、價格上限為零，沒有付費備援。可取消操作，錯誤不會覆蓋原稿。介面會顯示滾動 24 小時、最多 20 次的使用額度。</p><p>The local server supports free-only drafting and revision with explicit sending, cancellation, and quota display. Provider capacity can vary. No key is required for manual editing, presentation, or exports.</p>
-<hr><h2>本機執行 / Run locally</h2><p>安裝 Node.js 24，在專案目錄執行 <code>npm ci</code>，再執行 <code>npm start</code>。<br>Install Node.js 24, run <code>npm ci</code> and then <code>npm start</code>.</p><p>開啟 <a href="http://127.0.0.1:4173">http://127.0.0.1:4173</a>。PPTX 原版面匯入另外需要免費的 LibreOffice 與 Poppler；沒有安裝時，介面會解釋文字匯入的差異。</p><p>The static demo stores drafts in your browser. SQLite, PowerPoint conversion, and optional AI require the local server. Visual imports preserve the original slide as an image with editable notes; convert to editable layout to change extracted text. Animations and embedded media are not imported.</p>
-<hr><h2>已驗證的流程 / Verified workflows</h2><p>28 項單元／API 測試、13 項瀏覽器測試通過；390、768、1440 px 版面無水平溢位。涵蓋版本衝突、多分頁保存、圖片容量拒絕與重新載入、畫記、觀眾視窗及免費 AI 模擬服務。</p><p>28 unit/API tests and 13 browser tests passed. Validation covers version conflicts, cross-tab persistence, oversized image edits followed by reload, drawing replay, audience privacy, and a local mock AI provider.</p><p><a href="https://github.com/teddashh/slides-helper/blob/main/docs/VERIFICATION.md">完整驗證與效能數據 / Verification and measurements</a> · <a href="https://github.com/teddashh/slides-helper">程式碼與安裝說明 / Source and setup</a></p>
+<p class="eyebrow">MATERIAL · OUTLINE · DESIGN · REVIEW · PRESENT</p>
+<h1>從素材到設計，<br>從定稿到上台。</h1>
+<p lang="en">One deck, from source material through design and review to presentation.</p>
+<p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、配音及選用雲端連接器由本機伺服器執行。</p>
+<p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
+<figure style="margin:2rem 0"><img src="./design-gallery.png" width="1440" alt="十二種主題的可編輯內容頁：比較、時間軸、指標、圖解與圖示 / Editable content slides across twelve themes" style="display:block;width:100%;height:auto;border-radius:12px"><figcaption>12 種風格 · 72 張範例 · 14 種構圖 · 6,870 個通用圖示<br><span lang="en">Actual editable slides, rendered by the app.</span></figcaption></figure>
+<hr><h2>完整流程 / The full workflow</h2>
+<ol>
+<li><strong>素材與目標 / Material and brief</strong><p>加入必用資料與參考資料，設定聽眾、語言、用途、頁數及封面。支援貼上文字、文件與圖片；NotebookLM 匯出內容也能直接加入。</p><p lang="en">Add required sources and references; set audience, language, purpose, page count, and cover details. Paste text or add documents and images, including exported NotebookLM material.</p></li>
+<li><strong>大綱與提案 / Outline and proposals</strong><p>比較敘事方案，修改每頁的重點、圖片方案及圖解方案。查看候選構圖、選擇自動配置或鎖定版型，確認後才進入設計。</p><p lang="en">Compare narratives, edit page content and image/diagram plans, inspect layout candidates, and pin a composition or leave it automatic before approval.</p></li>
+<li><strong>逐頁設計 / Slide design</strong><p>調整文字、圖示、圖片與圖解。可替換單一元件，也能指定整頁重設；參考圖可明確選擇取用或保留的內容、圖像、版面、概念與風格。</p><p lang="en">Edit text, icons, images, and diagrams. Replace a component or redesign a page. Reference controls specify which content, imagery, layout, concept, and style to take or preserve.</p></li>
+<li><strong>審查與修訂 / Review and revision</strong><p>檢查必用來源、文字容量、頁面範圍及實際渲染。每頁保留版本，可還原、重試與續做。阻擋性問題未解決時不能定稿；選用免費模型可查看真實頁面截圖進行審查。</p><p lang="en">Check required sources, content capacity, bounds, and rendered fit. Save and restore page versions, retry, and resume. Blocking findings prevent finalization. Optional model review receives actual rendered screenshots.</p></li>
+<li><strong>定稿與演練 / Finalize and rehearse</strong><p>產生英文／繁中版本、匯出整份或單頁、設定講解／示範段落與各自講稿、計時及語音。講者筆記不會出現在觀眾視窗，畫記可錄製與重播。</p><p lang="en">Prepare English/Traditional Chinese editions, export a deck or page, and rehearse separate talk/demo sections with scripts, timers, and voice. Speaker notes stay out of the audience view; drawings can be recorded and replayed.</p></li>
+</ol>
+<hr><h2>圖示與版型 / Icons and layouts</h2>
+<p>中英文搜尋 6,870 個 Tabler／Phosphor 通用圖示，插入、複製貼上，調整位置、尺寸、顏色與旋轉。圖示內建於專案，免 CDN；PPTX 保留可編輯向量。14 種構圖涵蓋比較、流程、時間軸、表格、指標、長條圖、循環及關係圖。</p>
+<p lang="en">Search 6,870 bundled Tabler/Phosphor icons in English or Chinese. Insert, copy/paste, position, resize, recolor, and rotate them. Icons export as editable vectors. Fourteen compositions cover comparisons, processes, timelines, tables, metrics, bar charts, cycles, and hubs.</p>
+<hr><h2>免費 AI 與 NotebookLM / Optional connected tools</h2>
+<p>各階段由你明確送出。OpenRouter 固定免費路由、價格上限為零，沒有付費備援；金鑰只留在頁面記憶體。大綱包含兩份獨立提案、兩次交叉修訂與一次整合，後續可逐頁設計、重設、翻譯及審查。支援 SSE 進度與取消，每個資料庫限制滾動 24 小時 20 次流程。</p>
+<p lang="en">Explicitly send each stage through the free-only OpenRouter route. The key stays in page memory. Outline generation uses two proposals, two cross-critiques, and one synthesis. Later stages design, redesign, translate, and review, with SSE progress, cancellation, and 20 attempts per rolling 24 hours.</p>
+<p>NotebookLM 本機連接器提供帳號管理、筆記本與來源選取、報告／筆記／資訊圖匯入，以及報告或學習指南的產生、查詢和恢復。登入檔只存本機帳號目錄，不進入簡報或備份。取消本機等待無法撤回 Google 已接受的工作。</p>
+<p lang="en">The optional local NotebookLM connector manages connections, browses notebooks, imports sources/reports/notes/infographics, and generates or resumes reports and study guides. Login files remain in the local account directory, outside decks and backups. Cancelling local polling cannot recall a job Google already accepted.</p>
+<hr><h2>本機執行與備份 / Run locally and back up</h2>
+<p>安裝 Node.js 24，執行 <code>npm ci</code>、<code>npm start</code>，開啟 <a href="http://127.0.0.1:4173">http://127.0.0.1:4173</a>。選用 LibreOffice／Poppler 保留 PPTX 原版面及擷取 PDF；eSpeak NG 可下載 WAV；NotebookLM 使用選用 Python 連接器。</p>
+<p lang="en">Install Node.js 24, run <code>npm ci</code> and <code>npm start</code>. Optional LibreOffice/Poppler preserve imported PPTX visuals and extract PDF text; eSpeak NG produces WAV; NotebookLM uses an optional Python connector.</p>
+<p>JSON 備份保留完整設計流程、來源與版本。文字 PPTX 匯入會重新排版；原版面匯入保留影像與講稿。動畫與嵌入影音不會轉入。瀏覽器清除網站資料會刪除草稿；SQLite 保留最近 50 個伺服器版本。設計流程最多 30 頁，一般簡報最多 200 頁。</p>
+<p lang="en">JSON preserves workflow artifacts, sources, and versions. Text PPTX import reflows content; visual import retains images and notes. Animations and embedded media are not imported. Clearing browser site data removes drafts; SQLite keeps 50 server revisions. Workflows support 30 slides; legacy decks support 200.</p>
+<p>演練以方向鍵換頁；講者與觀眾視窗須在相同瀏覽器及來源。裝置朗讀只選本機語音。<br><span lang="en">Use arrow keys during rehearsal. Presenter and audience windows share the same browser and origin. Device narration uses local voices only.</span></p>
+<hr><h2>已驗證 / Verified</h2>
+<p>93 項單元／API、35 項瀏覽器測試通過；涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
+<p lang="en">93 unit/API and 35 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>相同輸出微基準：96 次圖示搜尋中位數 1,593.25 → 292.66 ms；60 份簡報清單查詢 32.56 → 10.02 ms。共用主機、暖機後交錯取樣；不代表整體操作速度。雲端服務使用本機模擬，未消耗付費額度，未使用真實 Google 登入。</p>
+<p lang="en">Identical-output microbenchmarks: 96 icon searches, median 1,593.25 → 292.66 ms; a 60-deck list query, 32.56 → 10.02 ms. Warmed, alternating samples on a shared host; these are not whole-app latency claims. Cloud tests use local simulations without paid calls or live Google sign-in.</p>
+<p><a href="https://github.com/teddashh/slides-helper/blob/main/docs/VERIFICATION.md">驗證與測量方法 / Verification</a> · <a href="https://github.com/teddashh/slides-helper/blob/main/docs/API.md#notebooklm-setup">NotebookLM 安裝 / Setup</a> · <a href="https://github.com/teddashh/slides-helper">程式碼與安裝 / Source</a> · <a href="./">開始設計 / Start designing</a></p>
 </section></main></body></html>

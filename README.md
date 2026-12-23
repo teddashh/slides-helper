@@ -1,10 +1,10 @@
 # 簡報小幫手
 
-把製作、講稿、演練與播放放在同一份簡報。免 GPU；核心功能不需要 API 金鑰。
+從素材、大綱、逐頁設計與品質審查，到演練和上台，使用同一份簡報。核心流程免 GPU、免 API 金鑰。
 
-[線上體驗](https://teddashh.github.io/slides-helper/) · [English](README.en.md) · [上游紀錄](UPSTREAMS.md)
+[線上體驗](https://teddashh.github.io/slides-helper/) · [English](README.en.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html) · [上游紀錄](UPSTREAMS.md)
 
-![Template gallery](docs/gallery.png)
+![十二種風格的可編輯內容頁](public/design-gallery.png)
 
 ## 開始使用
 
@@ -17,49 +17,63 @@ npm ci
 npm start
 ```
 
-開啟 <http://127.0.0.1:4173>。資料庫位於 `data/slides.sqlite`。預設只接受本機連線。
+開啟 <http://127.0.0.1:4173>。預設只接受本機連線，SQLite 儲存在 `data/slides.sqlite`。
 
-要保留匯入 PPTX 的圖片、圖表與原版面，另外安裝免費的 LibreOffice 與 Poppler。Ubuntu / Debian：
+選用 CPU 工具：LibreOffice／Poppler 保留匯入 PPTX 的原版面；Poppler 擷取 PDF 素材文字；eSpeak NG 產生 WAV。Ubuntu／Debian：
 
 ```sh
-sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk
+sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 ```
 
-沒有這兩個工具時，介面會先說明文字匯入的差異，由你選擇是否繼續。文字匯入保留標題、文字與講稿，並重新排版。原版面模式保留頁面影像與可編輯講稿；按「轉為可編輯排版」後，可編輯抽出的文字。PowerPoint 動畫與嵌入影音不會轉入。
+## 完整設計流程
 
-## 製作與上台
+1. **素材與目標**：設定主題、聽眾、用途、語言、頁數與封面資訊。加入文字、PDF、PPTX、PNG／JPEG，區分必用與參考資料；支援自動頁數、單頁資訊圖及雙頁提案。
+2. **大綱與提案**：比較敘事方案，修改每頁重點、圖片方案與圖解方案；查看候選版型，使用自動配置或鎖定版型，再確認進入設計。
+3. **逐頁設計**：編輯文字、標籤、表格和明確提供的數值。可只替換圖示、圖片或圖解元件，也能整頁重設；參考圖片可指定取用與保留的內容、版面、圖像、概念及風格。
+4. **審查與版本**：檢查必用來源、文字容量、版面範圍及實際渲染，選用免費模型審查真實投影片截圖。阻擋性問題未解決時不能定稿。每頁可儲存、還原版本，定稿後可重新開啟。
+5. **交付與演練**：英文／繁中版本共用設計與圖像；匯出整份或單頁 PPTX、JSON，或列印 PDF。每頁可分講解／示範段落，各自設定講稿、計時、CPU 配音；觀眾視窗同步顯示投影片與畫記。
 
-1. 選一套主題與範例，或匯入 Markdown、JSON、PPTX。
-2. 編輯標題、內容、講稿、版型、順序與每頁時間。可複製、復原、儲存版本與還原。
-3. 下載 JSON 備份，或存入本機 SQLite。伺服器保留最近 50 個版本，過期版本寫入會回報衝突。
-4. 開始簡報，開啟觀眾視窗。觀眾看不到講者筆記；兩個視窗須使用相同瀏覽器與來源。
-5. 使用方向鍵換頁、計時、裝置本機語音、畫記錄製與重播。匯出 PPTX 或透過瀏覽器列印 PDF。
+既有精緻版型會保留設計、圖示和頁面 ID，再接入流程。增刪、重排與修改會同步大綱、版本和審查狀態，清除過期的翻譯。
 
-十二套經典主題包含編輯刊物、瑞士網格、水墨、包浩斯、Art Deco、植物圖譜、建築、海洋圖誌、陶土、森林、黑白與學術風格。提供 12 份原創範例、共 72 張投影片，六張 ImageGen 原創背景；文字沒有烘焙進背景。[背景提示詞](templates/PROMPTS.md)。
+## 版型與圖示
 
-## 免費 AI 草稿與修改
+- **12 種經典風格、72 張可編輯範例**：編輯刊物、瑞士網格、水墨、包浩斯、Art Deco、植物圖譜、建築、海洋圖誌、陶土、森林、黑白與學術。六張 ImageGen 背景保留獨立文字。[背景提示詞](templates/PROMPTS.md)。
+- **14 種構圖**：封面、編輯式內容、比較、流程、時間軸、指標、長條圖、表格、圖片、引言、章節、圖示網格、循環及關係圖。
+- **6,870 個 MIT 授權通用圖示**：中英文搜尋、分類、插入、複製貼上、位置、尺寸、顏色及旋轉；首次使用才載入向量資料，不依賴 CDN。[來源與授權](core/assets/README.md)。
 
-在本機版選擇 AI 製作或修改，輸入自己的 OpenRouter API key。金鑰只留在當次頁面記憶體，不寫入資料庫或備份。送出前，介面會說明提示詞及目前簡報文字將傳給 OpenRouter。
+瀏覽器與 PPTX 共用構圖資料；文字、圖解及圖示輸出為可編輯物件。原版面匯入保留頁面影像與講稿；文字匯入會重新排版。要完整保留流程、來源及版本，請使用 JSON 備份。PowerPoint 動畫與嵌入影音不會轉入。
 
-模型固定為 `openrouter/free`，價格上限為零，不會切換付費模型。供應商可用量與免費政策會變動；額度用完會顯示錯誤，原簡報仍保留。可以取消生成，並在同一份簡報上繼續修改。驗證使用本機模擬供應商，沒有消耗真實 API 額度。[官方免費路由](https://openrouter.ai/openrouter/free)。
+## 選用免費 AI
+
+各階段明確送出後才使用你的 OpenRouter key。模型固定 `openrouter/free`、價格上限為零，沒有付費備援；金鑰只留在頁面記憶體。
+
+大綱包含兩份獨立提案、兩次交叉修訂與一次整合；後續可修改大綱、逐頁設計、指定頁重設、翻譯及視覺審查。支援 SSE 進度、取消、重試和保存進度，每個資料庫限制滾動 24 小時內 20 次流程。素材、設計文字，以及選取的參考圖／審查截圖會依階段送出，不會傳送 NotebookLM 登入檔。
+
+供應商可能限流，錯誤會保留原稿。沒有金鑰仍可使用本機規則大綱、手動設計與審查。本輪使用本機模擬供應商驗證，沒有消耗真實 API 額度。[官方免費路由](https://openrouter.ai/openrouter/free)。
+
+## NotebookLM
+
+可直接貼上匯出的筆記／來源文字，或上傳下載的文件。選用本機連接器後，可連接帳號、瀏覽筆記本，選取來源／報告／筆記／資訊圖，以及產生、查詢和恢復報告或學習指南工作。
+
+[安裝與登入步驟](docs/API.md#notebooklm-setup)。登入檔只存於本機帳號目錄，POSIX 目錄／檔案權限為 `0700`／`0600`，不進入簡報、瀏覽器儲存或備份。移除連線會刪除登入檔；取消等待不能撤回 Google 已接受的工作。實際 Python 介面及本機模擬流程已驗證，真實 Google 登入需要你的帳號，未在本輪實測。
 
 ## 瀏覽器版與本機版
 
 | 功能 | GitHub Pages | 本機 Node.js |
 | --- | --- | --- |
-| 主題、編輯、Markdown / JSON、演練與觀眾視窗 | 支援 | 支援 |
-| 瀏覽器草稿與版本、列印 PDF、本機語音 | 支援 | 支援 |
-| SQLite、伺服器版本、PPTX 匯入匯出、選用免費 AI | 不提供伺服器功能 | 支援 |
-| PPTX 原版面匯入 | 不提供 | 另需 LibreOffice / Poppler |
+| 素材文字、規則大綱、設計／審查、圖示、雙語手動編輯 | 支援 | 支援 |
+| Markdown／JSON、瀏覽器版本、演練、畫記、觀眾視窗、列印 PDF | 支援 | 支援 |
+| SQLite、PPTX 匯入匯出、PDF 文字擷取、選用免費 AI | 需本機伺服器 | 支援 |
+| 原版面 PPTX 匯入、WAV 配音、NotebookLM 連接器 | 需本機伺服器 | 安裝對應 CPU 工具後支援 |
 
-瀏覽器草稿存在 IndexedDB；清除網站資料會刪除草稿，請下載 JSON 備份。本機朗讀依賴作業系統已安裝的語音，不會自動使用遠端語音。這不是多人協作或遠端投影服務。
+草稿存在 IndexedDB；清除網站資料會刪除草稿，請下載 JSON 備份。SQLite 保留最近 50 個版本，過期寫入回報衝突。講者與觀眾視窗使用相同瀏覽器及來源；裝置朗讀只選本機語音。
 
 ## 設定與驗證
 
-- `PORT`：預設 `4173`。
-- `SLIDES_DATABASE`：覆寫 SQLite 路徑。
-- `SLIDES_LIBREOFFICE`、`SLIDES_PDFTOPPM`：覆寫 CPU 轉換工具路徑。
-- 簡報上限 200 頁，JSON 與 PPTX 請求上限 20 MiB。原版面圖像另有容量與時間上限；大檔請拆分。
+- `PORT`：預設 `4173`；`SLIDES_DATABASE`：SQLite 路徑。
+- `SLIDES_LIBREOFFICE`、`SLIDES_PDFTOPPM`、`SLIDES_PDFTOTEXT`、`SLIDES_ESPEAK`：CPU 工具路徑。
+- `SLIDES_NOTEBOOKLM_PYTHON`：安裝選用連接器的 Python 路徑。
+- 設計流程最多 30 頁；既有一般簡報最多 200 頁。素材最多 24 份／120,000 字元；文件請求上限 20 MiB，圖像另有容量限制。
 
 ```sh
 npm ci
@@ -67,18 +81,22 @@ npx playwright install chromium
 npm run verify
 npm audit
 node scripts/benchmark.mjs
+node scripts/benchmark-icons.mjs
+node --expose-gc scripts/benchmark-history.mjs
 ```
 
-`verify` 執行 ESLint、全執行期 JavaScript 的 TypeScript checkJS、單元與真實 HTTP / SQLite 測試、靜態建置、連結檢查與 Chromium 端到端測試。CPU 視覺測試需安裝上述轉換工具。
+`verify` 執行 ESLint、TypeScript checkJS、單元／HTTP／SQLite／Python 介面測試、靜態建置與連結檢查、Chromium 端到端測試。CPU 測試需安裝上述工具。
 
-## 展示頁
+本輪 93 項單元／API 測試、35 項瀏覽器測試全數通過。相同輸出的交錯微基準測試中，圖示搜尋中位數由 1,593.25 降至 292.66 ms；簡報清單查詢由 32.56 降至 10.02 ms。這是共用主機上的指定負載，不代表整體介面加速倍數。大型版本清單另以摘要索引消除整批快照載入；12 個約 4 MiB 版本的清單讀取中位數由 638.69 降至 0.14 ms。[完整驗證與測量方法](docs/VERIFICATION.md)。
 
-沿用原生 HTML / CSS / JavaScript，沒有額外前端框架。`npm run build` 產生 `dist/`，包含可操作的離線草稿展示，體積上限 20 MiB。GitHub Actions 的 **Publish demo** 以手動觸發方式部署 Pages：
+## 展示頁與授權
+
+沿用原生 HTML／CSS／JavaScript。`npm run build` 產生 `dist/`，包含完整瀏覽器操作展示，體積上限 20 MiB。**Publish demo** 手動部署 Pages：
 
 ```sh
 gh workflow run pages.yml --ref main
 ```
 
-[API 與資料格式](docs/API.md) · [驗證與效能數據](docs/VERIFICATION.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html)
+[API 與資料格式](docs/API.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html)
 
-MIT 授權。外部參考專案與 runtime 依賴的授權各自保留，詳見 [UPSTREAMS.md](UPSTREAMS.md)。
+MIT 授權。圖示保留 Tabler／Phosphor 授權聲明；依賴及選用連接器各自保留授權，詳見 [UPSTREAMS.md](UPSTREAMS.md)。

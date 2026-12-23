@@ -1,6 +1,6 @@
 # Upstream review
 
-Verified 2026-12-22 using GitHub repository metadata and remote default-branch SHA. These repositories were reference material; they are not Git submodules or vendored runtime dependencies. No third-party code or assets were copied during this review.
+Verified 2026-12-22 using GitHub repository metadata and remote default-branch SHA. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
 
 | Reference | Previous reference SHA | Current SHA | License | Status |
 |---|---|---|---|---|
@@ -14,14 +14,14 @@ Verified 2026-12-22 using GitHub repository metadata and remote default-branch S
 ## Changes relevant to this project
 
 - PPTAgent now documents DeepPresenter v1.1.39 and provides a skill for coding agents. Its agent/model runtime is not required for local slide editing or presentation.
-- ppt-master 8.0.2 adds vertical text alignment, explicit text box height, typography consistency, CJK readability checks, and SVG fallback guidance. Use native editable text boxes, verify overflow, and use local raster fallbacks only where needed.
+- ppt-master 8.0.2 documents vertical alignment, explicit text box height, typography consistency, CJK readability checks, and SVG fallbacks. The shared browser/PPTX scene uses editable objects and bounds checks. Its icon bank supplies 6,870 generic Tabler outline/filled and Phosphor duotone icons, with brand-logo entries excluded. The generated SVG allowlist rejects active content and external references. [Provenance and retained MIT notices](core/assets/README.md).
 - huashu-design updates typography/font fallback disclosure and delivery checks. System font families avoid additional font downloads.
-- notebooklm-py 0.8.7 updates source-upload finalization, account opt-in, and session handling. It uses authenticated third-party sessions; it is not a default dependency and no account cookies are bundled.
+- notebooklm-py 0.8.7 is supported by the optional CPU Python adapter: account connections, notebook/source/report/note/infographic selection, report/study-guide generation, polling, cancellation, and resumption all have UI entry points. The installed API and CLI were checked and the adapter exercised against an offline fake package. Real Google sessions are not bundled or used in release tests. [Setup and boundaries](docs/API.md#notebooklm-setup).
 - ai-ppt-generator and AiPPT default branches have not moved since the previously checked snapshots. AiPPT is GPL-3.0; its source and templates are not copied into the independently implemented public app.
 
 ## Integration boundary
 
-The application implements its own unified deck model, local persistence, template selection, speaker notes, drawing replay, and presentation controls. Updating a reference does not mean importing every upstream application or model runtime. The local application requires no GPU, external model service, or account credential.
+The application implements its own additive deck/workflow model, staged design and review, shared renderer, local persistence, version reconciliation, bilingual editions, rehearsal sections, and presentation controls. GPU rendering is replaced by browser/CPU geometry and local conversion. Optional free AI preserves separate outline, design, review, and revision stages. Updating a reference does not mean importing every upstream application or model runtime. The local application requires no GPU, external model service, or account credential.
 
 ## Runtime updates
 
