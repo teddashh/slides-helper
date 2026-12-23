@@ -664,6 +664,19 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    finally{check.disabled=false;finalize.disabled=blocked;}
   }
   if(!w)return;
+  const bundle=button(tr('下載 AI 接手專案','Download agent project'),async()=>{
+   bundle.disabled=true;const stop=new AbortController();
+   const cancel=button(tr('取消打包','Cancel export'),()=>stop.abort());bundle.after(cancel);
+   try{
+    const response=await fetch('./api/export/pptx?mode=handoff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),signal:AbortSignal.any([stop.signal,AbortSignal.timeout(125000)])});
+    if(!response.ok)throw new Error((await response.json()).error);
+    const blob=await response.blob();
+    if(!bundle.isConnected||getDeck().id!==d.id)return;
+    const a=make('a');a.href=URL.createObjectURL(blob);a.download='slides-project.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   }finally{bundle.disabled=false;cancel.remove();}
+  });
+  bundle.id='agent-project';bundle.disabled=!available();
+  panel.append(bundle,make('p',tr('本機版需 LibreOffice 與 Poppler。壓縮檔含原始素材、講稿、版本、指示、PPTX、逐頁預覽與離線編輯工具。分享前請檢查內容，改稿後可匯入 JSON。','Local app with LibreOffice and Poppler. Review before sharing. Includes sources, notes, history, instructions, PowerPoint, previews and an offline editor. Import the revised JSON to continue.'),'small'));
   for(const source of w.sourceCoverage||[]){
    const name=w.input.sources.find(s=>s.id===source.sourceId)?.title||source.sourceId;
    panel.append(make('p',`${source.covered?'✓':'!'} ${name}${source.missing?.length?' · '+source.missing.join(', '):''}`));
