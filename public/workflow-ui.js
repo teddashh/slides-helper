@@ -523,6 +523,17 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
    const eyebrow=field(tr('眉題','Eyebrow'),patch.design.eyebrow||'');eyebrow.input.oninput=()=>{patch.design.eyebrow=eyebrow.input.value;};
    const summary=field(tr('設計摘要','Design summary'),patch.design.summary||'','textarea');summary.input.oninput=()=>{patch.design.summary=summary.input.value;};body.append(eyebrow.wrap,summary.wrap);
    if(patch.design.composition==='image'){
+    const placement=field(tr('圖文配置','Photo arrangement'),'','select');
+    placement.input.id='picture-layout';
+    for(const [id,zh,en] of [['left','左圖右文','Image left'],['right','左文右圖','Image right'],['portrait','直幅圖片','Portrait'],['panorama','橫幅圖片','Panorama']]){
+     const option=make('option',tr(zh,en));option.value=id;placement.input.append(option);
+    }
+    placement.input.value=patch.design.pictureLayout||'left';
+    placement.input.oninput=()=>{patch.design.pictureLayout=placement.input.value;};
+    const caption=field(tr('圖片說明','Picture caption'),patch.design.caption||'');
+    caption.input.id='picture-caption';caption.input.maxLength=1000;
+    caption.input.oninput=()=>{patch.design.caption=caption.input.value;};
+    body.append(placement.wrap,caption.wrap);
     const image=make('input');image.id='component-image';image.type='file';image.accept='image/png,image/jpeg';image.ariaLabel=tr('替換圖片元件','Replace image component');
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
    }else if((patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){

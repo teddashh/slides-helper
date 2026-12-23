@@ -72,3 +72,17 @@ test('rich template AI revision enters the design workflow and AI translation pr
  const original=richDeck();await page.locator('#file-input').setInputFiles({name:'translation-source.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))});await page.locator('#ai-revise').click();await page.getByRole('button',{name:'Review and prepare delivery',exact:true}).click();await page.locator('.language-variants select').selectOption('zh');
  expect((await runStage(page,'translate')).stage).toBe('translate');await page.locator('.language-variants select').selectOption('zh');await page.getByRole('button',{name:'Open language edition',exact:true}).click();expectTranslated(await exportDeck(page),original,'ZH · ');
 });
+
+test('editable photo arrangement and caption survive reopening, preserving source pixels and neighbors',async({page})=>{
+ const original=richDeck();await importDeck(page,original);await page.locator('#ai-revise').click();
+ await page.locator('[data-design-slide="2"]').click();
+ await page.locator('#picture-layout').selectOption('right',{timeout:3000});
+ await page.locator('#picture-caption').fill('From our field notes');
+ await expect(page.locator('#workflow-preview image:not([data-icon])')).toHaveAttribute('x','426');
+ await leaveWorkflow(page);
+ const deck=await exportDeck(page);
+ expect(deck.slides[2].design).toEqual({...original.slides[2].design,caption:'From our field notes',pictureLayout:'right'});
+ expect(deck.slides.slice(0,2)).toEqual(original.slides.slice(0,2));
+ await page.locator('#workflow-resume').click();await page.locator('[data-design-slide="2"]').click();
+ await expect(page.locator('#picture-layout')).toHaveValue('right');
+});
