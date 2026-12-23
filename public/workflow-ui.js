@@ -1,10 +1,10 @@
-import {planReferences,studyPages} from './core/direction.js';
+import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
-import {captureSlide} from './studio-tools.js';
+import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
@@ -183,6 +183,12 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   if(stage==='proof'||stage==='redesign'||stage==='design'){
    box.append(make('p',tr('PPTX 審查會傳送選取頁面的成品圖。每頁最多修正兩輪，每輪都會重新輸出及複審。需支援看圖的免費模型，可能有多次請求。','PowerPoint checks send the rendered pages in scope. Up to two repairs per page, each followed by another export and review. Requires a free vision model and may make multiple requests.'),'small'));
   }
+  const board=make('input');board.type='checkbox';board.id='storyboard-'+stage;
+  if(['design','redesign'].includes(stage)){
+   board.checked=true;
+   const row=make('label','','inline-label');
+   row.append(board,make('span',stage==='design'?tr('附上最多六頁預覽供 AI 統整視覺節奏','Include up to six page previews for visual pacing'):tr('附上封面和相鄰頁縮圖供 AI 延續風格','Include cover and neighboring thumbnails for visual continuity')));box.append(row);
+  }
   const tools=make('input');tools.type='checkbox';
   if(['redesign','design'].includes(stage)){
    const row=make('label','','inline-label');row.append(tools,make('span',tr('讓 AI 呼叫圖示搜尋工具並挑選向量圖（需支援工具的模型）。未勾選時仍可用關鍵字自動配圖。','Let a tool-capable model search and select vectors. Keyword matching also works without tools.')));box.append(row);
@@ -197,6 +203,11 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
    const timeout=setTimeout(()=>controller.abort(),stage==='proof'||verify.checked?905000:180000);let completed=false;
    try{
     const data=await payload();
+    if(board.checked){
+     const deck=stage==='design'?approveOutline(data.deck):data.deck;
+     const pages=storyboardPages(deck.slides.length,data.slideIndex);
+     if(pages.length)data.options={...data.options,storyboard:await captureStoryboard(deck,getTheme(),pages,controller.signal)};
+    }
     if(stage==='proof'&&scope.value!=='all')data.slideIndex=Number(scope.value);
     if(verify.checked)data.options={...data.options,verifyOutput:true};
     if(tools.checked)data.options={...data.options,iconTools:true};

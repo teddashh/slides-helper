@@ -114,3 +114,11 @@ test('proof scopes do not send or preflight unrelated private speaker notes',asy
  await service.begin({...base,stage:'proof',deck,slideIndex:0}).run();
  assert.doesNotMatch(sent,/Private appendix/);
 });
+test('a labeled storyboard gives visual continuity without becoming a borrowed image',async t=>{
+ const pixel='data:image/jpeg;base64,YWJj';
+ const {service,requests}=fixture(t,()=>({slides:[approved.slides[1]]}));
+ const deck=await service.begin({...base,stage:'redesign',deck:approved,slideIndex:1,options:{currentImage:pixel,storyboard:pixel}}).run();
+ const parts=requests[0].messages[1].content,ctx=JSON.parse(parts[0].text);
+ assert.deepEqual(ctx.images,['current','storyboard']);assert.deepEqual(ctx.storyboardPages,[1,3]);
+ assert.equal(parts[2].image_url.url,pixel);assert.ok(!JSON.stringify(deck).includes(pixel));
+});

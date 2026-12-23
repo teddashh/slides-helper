@@ -32,3 +32,21 @@ export function setupSlideExport({getDeck,getSelected,available,notify,getLangua
   }catch(error){notify(error.message);}finally{button.disabled=false;}
  });return {render:()=>{button.textContent=getLanguage()==='zh'?'匯出此頁 PPTX':'Export this slide';button.disabled=!available();}};
 }
+
+export async function captureStoryboard(deck,theme,pages,signal){
+ const canvas=document.createElement('canvas');
+ const columns=Math.min(pages.length,3);
+ canvas.width=448*columns;canvas.height=Math.ceil(pages.length/columns)*280;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#252629';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#ffffff';ctx.font='16px sans-serif';
+ for(const [cell,index] of pages.entries()){
+  signal.throwIfAborted();
+  const image=new Image();
+  image.src=await captureSlide(deck.slides[index],theme,index,deck.slides.length,deck.title);
+  await image.decode();signal.throwIfAborted();
+  const x=cell%columns*448+8,y=Math.floor(cell/columns)*280+8;
+  ctx.drawImage(image,x,y,432,243);ctx.fillText(String(index+1),x,y+263);
+ }
+ return canvas.toDataURL('image/jpeg',0.85);
+}

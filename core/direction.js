@@ -87,3 +87,8 @@ export function studyPages(workflow,theme,examples){
   return {...ref,samples};
  });
 }
+
+export function storyboardPages(count,index=undefined){
+ if(index!==undefined)return [...new Set([0,index-1,index+1])].filter(i=>i>=0&&i<count&&i!==index);
+ return Array.from({length:Math.min(count,6)},(_,i)=>count<=6?i:Math.round(i*(count-1)/5));
+}

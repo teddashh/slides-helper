@@ -54,7 +54,7 @@ test('compare six real examples and carry the chosen slide into an illustrated r
  const pending=page.waitForRequest(r=>r.url().endsWith('/api/generate'));
  await box.locator('button.primary').click();
  const {options}= (await pending).postDataJSON();
- expect(options.currentImage).toMatch(/^data:image/);expect(options.referenceImage).toMatch(/^data:image/);
+ expect(options.storyboard).toMatch(/^data:image\/jpeg/);expect(options.currentImage).toMatch(/^data:image/);expect(options.referenceImage).toMatch(/^data:image/);
  expect(options.takeFrom).toEqual(['layout']);expect(options.referenceImage).not.toEqual(options.currentImage);
  await expect(page.locator('.workflow-log')).toContainText('instruction');
  await page.locator('#forget-reference').click();await expect(page.locator('#forget-reference')).toHaveCount(0);
