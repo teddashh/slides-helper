@@ -114,3 +114,10 @@ test('short comparison and illustrated lists promote the opening item exactly on
   }
  }
 });
+test('mixed-language wrapping preserves Latin words, CJK text and unbroken long tokens',async()=>{
+ const {wrapText}=await import('../core/design.js');
+ const lines=wrapText('Organize clear book categories.',538,42);
+ assert.deepEqual(lines.map(line=>line.trim()),['Organize clear book','categories.']);
+ const long='章節中文 ' + 'A'.repeat(80);
+ assert.equal(wrapText(long,110,28).join(''),long);
+});

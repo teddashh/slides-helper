@@ -98,10 +98,22 @@ export function updateSlideBody(slide,body){
 }
 export function wrapText(text,width,size){
  const lines=[];
+ const advance=ch=>size*(/[\u2e80-\uffff]/.test(ch)?1:/\s/.test(ch)?.3:/[MW@]/.test(ch)?.96:/[A-Z]/.test(ch)?.75:.60);
  for(const paragraph of String(text).split('\n')){
   if(!paragraph){lines.push('');continue;}
   let line='',used=0;
-  for(const ch of paragraph){const advance=size*(/[\u2e80-\uffff]/.test(ch)?1:/\s/.test(ch)?.3:/[MW@]/.test(ch)?.85:.54);if(used+advance>width&&line){lines.push(line);line='';used=0;}line+=ch;used+=advance;}
+  // Reserve room for bold Latin fallback faces and wrap at word boundaries.
+  // Break a single token only when it cannot fit on an empty line.
+  for(const token of paragraph.match(/[A-Za-z0-9'’-]+[.,!?]?|./gsu)||[]){
+   const span=token.length===1?advance(token):[...token].reduce((sum,ch)=>sum+advance(ch),0);
+   if(used+span>width&&line&&!/^\s$/.test(token)){lines.push(line);line='';used=0;}
+   if(span<=width){line+=token;used+=span;continue;}
+   for(const ch of token){
+    const w=advance(ch);
+    if(line&&used+w>width){lines.push(line);line='';used=0;}
+    line+=ch;used+=w;
+   }
+  }
   lines.push(line);
  }
  return lines;
