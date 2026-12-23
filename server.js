@@ -25,7 +25,7 @@ async function readJson(request){
   try{return JSON.parse((await body(request,20*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
 }
 
-export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={}}={}){
+export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,externalServices=true,storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={}}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
   const notebookDirectory=database===':memory:'?path.join(tmpdir(),'slides-notebooks-'+randomUUID()):path.resolve(database)+'.notebooks';
   const notebooks=createNotebookHandler({directory:notebookDirectory,...notebookOptions});
@@ -70,6 +70,9 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(request.headers.origin&&request.headers.origin!==`${embedded&&request.protocol==='https'?'https':'http'}://${request.headers.host}`)throw new StoreError('Cross-origin requests are not allowed',403);
       if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
       const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
+      if(externalServices!==true && /^\/api\/(?:generate|generation|notebooks)(?:\/|$)/.test(url.pathname)){
+        throw new StoreError('External services are disabled by the administrator.',403);
+      }
       if(await notebooks(request,response,url))return;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
@@ -121,7 +124,11 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(!mime[path.extname(target)])throw new StoreError('File not found',404);
       const info=await stat(target);if(!info.isFile())throw new StoreError('File not found',404);
       let content=await readFile(target);
-      if(storageNamespace&&path.extname(target)==='.html')content=Buffer.from(content.toString('utf8').replace('</head>',`<meta name="storage-namespace" content="${storageNamespace}"></head>`));
+      if(path.extname(target)==='.html'){
+        const namespace=storageNamespace?`<meta name="storage-namespace" content="${storageNamespace}">`:'';
+        const policy=externalServices===true?'':'<meta name="external-services" content="disabled">';
+        content=Buffer.from(content.toString('utf8').replace('</head>',namespace+policy+'</head>'));
+      }
       response.writeHead(200,{'Content-Type':mime[path.extname(target)],'Content-Length':content.length,'Cache-Control':'no-cache'});
       response.end(method==='HEAD'?undefined:content);
     }catch(error){

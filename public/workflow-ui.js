@@ -5,7 +5,7 @@ import {captureSlide} from './studio-tools.js';
 import {renderSlide} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({getDeck,getSelected,getTheme,getLanguage,commit,notify,available,pickIcon}){
+export function setupWorkflow({externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,pickIcon}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let creating=false;
@@ -83,13 +83,14 @@ export function setupWorkflow({getDeck,getSelected,getTheme,getLanguage,commit,n
   const notebook=make('details','','source-input');notebook.id='notebook-import';notebook.append(make('summary',tr('從 NotebookLM 筆記或來源匯入','Import NotebookLM notes or sources')),make('p',tr('在 NotebookLM 開啟筆記或來源，複製文字後貼到下方；下載的 PDF 或文字檔可用上方的上傳功能。此匯入不連接帳號，也不讀取登入憑證。','Open a note or source in NotebookLM and paste its exported text below. Downloaded PDF or text files can use the uploader above. This import does not connect your account or read login credentials.')));
   const notebookName=field(tr('筆記本與來源名稱','Notebook and source name'),'');notebookName.input.id='notebook-name';const notebookText=field(tr('匯出的筆記或來源文字','Exported note or source text'),'','textarea');notebookText.input.id='notebook-text';notebookText.input.maxLength=20000;
   const notebookAdd=button(tr('匯入為必須保留的來源','Import as a required source'),()=>{if(!notebookName.input.value.trim()||!notebookText.input.value.trim())throw new Error(tr('請填入來源名稱與文字。','Enter the source name and text.'));addSources([{id:crypto.randomUUID(),title:'NotebookLM · '+notebookName.input.value.trim(),text:notebookText.input.value,priority:'must'}]);notebookText.input.value='';});notebookAdd.id='notebook-add';notebook.append(notebookName.wrap,notebookText.wrap,notebookAdd);panel.append(notebook);
-  notebookPanel=setupNotebooks({addSources,available,notify,getLanguage});panel.append(notebookPanel);
+  if(externalServices){notebookPanel=setupNotebooks({addSources,available,notify,getLanguage});panel.append(notebookPanel);}
   const gather=()=>({brief:brief.input.value,audience:audience.input.value,purpose:purpose.input.value,targetLength:Number(length.input.value),language:language.input.value,author:author.input.value,reportDate:date.input.value,confidential:confidentiality.checked,footer:footer.input.value||(confidentiality.checked?tr('保密資料','Confidential'):''),sources:clone(sources)});
   const actions=make('div','','workflow-actions');const local=button(tr('建立大綱提案','Create outline proposals'),()=>{const next=startWorkflow(gather(),getTheme().id);view='outline';apply(next);},'primary');local.id='outline-create';
-  actions.append(local,make('span',tr('本機規則整理，無需金鑰。AI 策劃可於下方啟用。','Local organization without a key. Optional AI planning below.'),'small'));panel.append(actions);
+  actions.append(local,make('span',externalServices?tr('本機規則整理，無需金鑰。AI 策劃可於下方啟用。','Local organization without a key. Optional AI planning below.'):tr('管理員已停用外部 AI 與 NotebookLM 連線，仍可手動匯入。','Cloud AI and NotebookLM are disabled by the administrator. Manual imports are available.'),'small'));panel.append(actions);
   aiControls('outline',()=>({input:gather()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));
  }
  function aiControls(stage,payload,label){
+  if(!externalServices)return;
   const box=make('details','','ai-stage');box.append(make('summary',label));
   box.append(make('p',tr('送出後，本階段素材與簡報內容將傳至 OpenRouter 免費模型；視覺審查會傳送目前投影片截圖，參考設計會傳送選取的圖片。金鑰只留在頁面記憶體。','This stage sends source and slide content to OpenRouter free models. Visual review includes the rendered slide screenshot; reference redesign includes your selected image. The key stays in page memory.'),'small'));
   const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{key=credential.input.value;};

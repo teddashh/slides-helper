@@ -110,3 +110,21 @@ test('generation input and output bounds reject before a draft replaces user wor
   const huge=service(t,async()=>new Response('x'.repeat(1024*1024+1)));
   await assert.rejects(huge.begin(input).run(),/exceeded 1 MB/);
 });
+
+test('a restricted host rejects cloud work before reading credentials but keeps local editing',async t=>{
+  let sent=0;
+  const server=createApp({database:':memory:',externalServices:false,generationFetch:async()=>{sent++;return response(answer);}});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const base='http://127.0.0.1:'+server.address().port;
+  const home=await (await fetch(base)).text();
+  assert.match(home,/name="external-services" content="disabled"/);
+  for(const route of ['/api/generate','/api/notebooks/connections','/api/notebooks/connections/a/notebooks/b/tasks']){
+    const result=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+    assert.equal(result.status,403,route);
+  }
+  assert.equal((await fetch(base+'/api/generation/status')).status,403);
+  assert.equal((await fetch(base+'/api/notebooks')).status,403);
+  assert.equal((await fetch(base+'/api/decks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(createDeck('Local'))})).status,201);
+  assert.equal(sent,0);
+});

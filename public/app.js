@@ -657,10 +657,16 @@ async function init() {
   slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,available:()=>serverAvailable,notify:toast,getLanguage:()=>language});
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), onSectionChange: () => { stopPlayback(); resetTimer(); renderLive(); }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
-  workflowUI = setupWorkflow({ getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, pickIcon: callback => iconUI.choose(callback),
+  const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
+  workflowUI = setupWorkflow({ externalServices, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, pickIcon: callback => iconUI.choose(callback),
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
   });
-  setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
+  if (externalServices) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
+  else {
+    const notice = element('p', t('externalDisabled'), 'small');
+    notice.dataset.i18n = 'externalDisabled';
+    document.querySelector('.intro-copy').after(notice);
+  }
   applyLanguage();
   if (STATIC_MODE) {
     for (const id of ['sync-deck', 'export-pptx', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
