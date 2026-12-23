@@ -19,7 +19,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    try{flushEdits();}catch(error){notify(error.message);}
   },350);
  }
- let materialController=null,notebookPanel=null;
+ let exportController=null,materialController=null,notebookPanel=null;
  let sources=[],busy=false,controller=null,view='material',active=false,referenceImage='',key='';
  const field=(label,value='',kind='input')=>{const wrap=make('label'),input=make(kind);wrap.append(make('span',label),input);input.value=value;if(kind==='textarea')input.rows=4;return {wrap,input};};
  const button=(label,fn,className='')=>{const b=make('button',label,className);b.type='button';b.addEventListener('click',()=>{try{const r=fn();if(r?.catch)r.catch(e=>notify(e.message));}catch(e){notify(e.message);}});return b;};
@@ -29,7 +29,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   creating=false;
  }
  function apply(next){accept(next);render();}
- function close(){flushEdits();iconUI.mount();notebookPanel?.dispose();notebookPanel=null;materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
+ function close(){flushEdits();iconUI.mount();notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
  function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=clone((fresh?briefStore.read()?.sources:getDeck()?.workflow?.input.sources)||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
  const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
@@ -663,19 +663,41 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    }catch(error){status.textContent=error.message;}
    finally{check.disabled=false;finalize.disabled=blocked;}
   }
-  if(!w)return;
-  const bundle=button(tr('下載 AI 接手專案','Download agent project'),async()=>{
-   bundle.disabled=true;const stop=new AbortController();
-   const cancel=button(tr('取消打包','Cancel export'),()=>stop.abort());bundle.after(cancel);
-   try{
-    const response=await fetch('./api/export/pptx?mode=handoff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),signal:AbortSignal.any([stop.signal,AbortSignal.timeout(125000)])});
-    if(!response.ok)throw new Error((await response.json()).error);
-    const blob=await response.blob();
-    if(!bundle.isConnected||getDeck().id!==d.id)return;
-    const a=make('a');a.href=URL.createObjectURL(blob);a.download='slides-project.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-   }finally{bundle.disabled=false;cancel.remove();}
-  });
+  const proof=button(tr('檢視 PPTX 成品','Inspect PowerPoint output'),()=>localExport('proof'));
+  proof.id='pptx-proof';proof.disabled=!available();actions.prepend(proof);
+  const proofPages=make('div','','review-grid');proofPages.id='proof-pages';grid.before(proofPages);
+  const bundle=button(tr('下載 AI 接手專案','Download agent project'),()=>localExport('handoff'));
   bundle.id='agent-project';bundle.disabled=!available();
+  async function localExport(mode){
+   if(exportController)return;
+   const stop=new AbortController();exportController=stop;
+   const trigger=mode==='proof'?proof:bundle;
+   const previous=trigger.textContent;
+   trigger.textContent=tr('正在輸出…','Exporting…');
+   proof.disabled=bundle.disabled=true;
+   const cancel=button(tr('取消輸出','Cancel export'),()=>stop.abort());trigger.after(cancel);
+   try{
+    const response=await fetch('./api/export/pptx?mode='+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),signal:AbortSignal.any([stop.signal,AbortSignal.timeout(125000)])});
+    if(!response.ok)throw new Error((await response.json()).error);
+    if(mode==='proof'){
+     const images=await response.json();
+     if(!proof.isConnected||getDeck().id!==d.id||stop.signal.aborted)return;
+     proofPages.replaceChildren(...images.map((url,i)=>{
+      const figure=make('figure','','review-card'),image=make('img');
+      image.alt=d.slides[i].title;image.src=url;
+      figure.append(image,make('figcaption','PPTX · '+(i+1)+' / '+images.length),button(tr('修改此頁','Edit slide'),()=>editPage(i),'quiet'));
+      return figure;
+     }));
+     proofPages.scrollIntoView({block:'nearest'});
+    }else{
+     const blob=await response.blob();
+     if(!bundle.isConnected||getDeck().id!==d.id||stop.signal.aborted)return;
+     const a=make('a');a.href=URL.createObjectURL(blob);a.download='slides-project.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    }
+   }catch(error){if(!stop.signal.aborted)throw error;}
+   finally{proof.disabled=bundle.disabled=false;trigger.textContent=previous;cancel.remove();if(exportController===stop)exportController=null;}
+  }
+  if(!w)return;
   panel.append(bundle,make('p',tr('本機版需 LibreOffice 與 Poppler。壓縮檔含原始素材、講稿、版本、指示、PPTX、逐頁預覽與離線編輯工具。分享前請檢查內容，改稿後可匯入 JSON。','Local app with LibreOffice and Poppler. Review before sharing. Includes sources, notes, history, instructions, PowerPoint, previews and an offline editor. Import the revised JSON to continue.'),'small'));
   for(const source of w.sourceCoverage||[]){
    const name=w.input.sources.find(s=>s.id===source.sourceId)?.title||source.sourceId;
@@ -703,6 +725,6 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   resume.textContent=tr('設計流程','Design workflow');
   if(!active)return;
   if(view!=='design'||getDeck()?.workflow?.stage!=='design')iconUI.mount();
-  clearTimeout(draftTimer);saveDraft=null;notebookPanel?.dispose();notebookPanel=null;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();const log=panel.querySelector('.workflow-log');if(log)panel.append(log);}
+  clearTimeout(draftTimer);saveDraft=null;notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();const log=panel.querySelector('.workflow-log');if(log)panel.append(log);}
  return {open,preview,flushEdits,review:()=>{open(false,true);window.scrollTo(0,0);},render:()=>{flushEdits();render();},close};
 }

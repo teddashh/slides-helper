@@ -46,7 +46,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       };
       const abort=()=>finish(new StoreError('Conversion cancelled',499));
       const cancel=()=>finish(new StoreError('Conversion cancelled during shutdown',503));cancellations.add(cancel);
-      const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),['handoff','visual'].includes(operation)?120000:30000);timer.unref();
+      const timer=setTimeout(()=>finish(new StoreError('Conversion timed out',504)),['proof','handoff','visual'].includes(operation)?120000:30000);timer.unref();
       worker.on('message',message=>{if(message.temporaryDirectory){directories.add(message.temporaryDirectory);return;}if(message.temporaryDirectoryRemoved){directories.delete(message.temporaryDirectoryRemoved);return;}if(message.childStarted){children.add(message.childStarted);if(settled)killChild(message.childStarted);return;}if(message.childEnded){children.delete(message.childEnded);return;}message.error?finish(new StoreError(message.error,message.statusCode)):finish(null,message.result);});
       worker.once('error',()=>finish(new StoreError('Conversion could not complete',422)));
       worker.once('exit',async()=>{
@@ -76,10 +76,10 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(await notebooks(request,response,url))return;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
-      const conversionRoutes={'/api/narration':'narration','/api/material':'material','/api/export/pptx':url.searchParams.get('mode')==='handoff'?'handoff':'export','/api/import/pptx':url.searchParams.get('mode')==='visual'?'visual':'import'};
+      const conversionRoutes={'/api/narration':'narration','/api/material':'material','/api/export/pptx':url.searchParams.get('mode')==='handoff'?'handoff':url.searchParams.get('mode')==='proof'?'proof':'export','/api/import/pptx':url.searchParams.get('mode')==='visual'?'visual':'import'};
       if(method==='POST'&&Object.hasOwn(conversionRoutes,url.pathname)){
         const operation=conversionRoutes[url.pathname];
-        const value=['narration','export','handoff'].includes(operation)?await readJson(request):operation==='material'?{name:url.searchParams.get('name'),bytes:await body(request,20*1024*1024)}:await body(request,20*1024*1024);
+        const value=['narration','export','handoff','proof'].includes(operation)?await readJson(request):operation==='material'?{name:url.searchParams.get('name'),bytes:await body(request,20*1024*1024)}:await body(request,20*1024*1024);
         const controller=new AbortController(),cancel=()=>controller.abort();response.once('close',cancel);if(response.destroyed)controller.abort();
         try{
           const result=await convert(operation,value,controller.signal);

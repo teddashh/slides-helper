@@ -16,3 +16,15 @@ test('compare real cover and body studies, change the sample and commit the dire
  await page.locator('#outline-approve').click();
  await expect(page.locator('#studio-theme')).toContainText(/Bauhaus|包浩斯|包豪斯/i);
 });
+test('proof the PowerPoint output locally and download the same project without AI credentials',async({page})=>{
+ await outline(page);await page.locator('#outline-approve').click();
+ await page.locator('.workflow-steps button').last().click();
+ await page.locator('#pptx-proof').click({timeout:2500});
+ const images=page.locator('#proof-pages img');
+ await expect(images).toHaveCount(4,{timeout:20000});
+ await expect.poll(()=>images.evaluateAll(nodes=>nodes.every(n=>n.naturalWidth===1280))).toBeTruthy();
+ const download=page.waitForEvent('download');
+ await page.locator('#agent-project').click();
+ expect((await download).suggestedFilename()).toBe('slides-project.zip');
+ await expect(page.locator('#workflow-finalize')).toBeVisible();
+});

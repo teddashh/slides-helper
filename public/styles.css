@@ -170,3 +170,6 @@ body:has(.style-gallery[open]){overflow:hidden}
 #art-studies select{max-width:min(100%,22rem)}
 #art-studies .style-options button{white-space:normal;padding:var(--s3)}
 #art-studies .style-options span{color:var(--accent);font-weight:600}
+#proof-pages figure{margin:0;min-width:0}
+#proof-pages img{display:block;width:100%;height:auto}
+#proof-pages:empty{display:none}
