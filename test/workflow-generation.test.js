@@ -64,3 +64,27 @@ test('resumed redesign identifies the actual page, review, style and images on i
  assert.deepEqual(next.slides[0],deck.slides[0]);assert.deepEqual(next.slides[2],deck.slides[2]);
  assert.doesNotMatch(JSON.stringify(next),/YWJj/);
 });
+test('AI can search the real icon library, see ranked results and place an editable vector',async t=>{
+ const db=new DatabaseSync(':memory:');let count=0;
+ const service=new GenerationService({database:db,fetchImpl:async(_,init)=>{
+  const payload=JSON.parse(init.body);count++;
+  if(count===1){
+   assert.equal(payload.tools[0].function.name,'search_icons');
+   return Response.json({choices:[{message:{tool_calls:[{id:'lookup',type:'function',function:{name:'search_icons',arguments:'{"queries":["book","團隊"]}'}}]}}]});
+  }
+  const last=payload.messages.at(-1);assert.equal(last.role,'tool');assert.equal(last.tool_call_id,'lookup');
+  const matches=JSON.parse(last.content);
+  const slide=structuredClone(approved.slides[1]);slide.design.composition='icon-grid';
+  slide.design.items[0].icon=matches[0].icons[0];
+  return Response.json({choices:[{message:{content:JSON.stringify({slides:[slide]})}}]});
+ }});
+ t.after(()=>{service.close();db.close();});
+ const out=await service.begin({...base,stage:'redesign',deck:approved,slideIndex:1,options:{iconTools:true,keepContent:true}}).run();
+ assert.match(out.slides[1].design.items[0].icon,/\/book$/);assert.equal(out.slides[1].body,approved.slides[1].body);assert.equal(count,2);assert.equal(service.status().used,1);
+});
+test('JSON-only model can search by phrase without provider tool support',async t=>{
+ const slide=structuredClone(approved.slides[1]);slide.design.composition='icon-grid';slide.design.items[0].iconQuery='calendar';
+ const {service}=fixture(t,()=>({slides:[slide]}));
+ const out=await service.begin({...base,stage:'redesign',deck:approved,slideIndex:1}).run();
+ assert.match(out.slides[1].design.items[0].icon,/\/calendar$/);
+});

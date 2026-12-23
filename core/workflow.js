@@ -322,7 +322,11 @@ export function redesignSlide(value,index,options={}){
  if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(current.design?.image)design.image=current.design.image;
  if(composition==='image'&&!design.image)throw new WorkflowError('Add an image before choosing the image composition');
  if(directives.includes('less-text')&&!keep.has('content')){const points=units(slide.body);slide.notes=[slide.notes,slide.body].filter(Boolean).join('\n\n');slide.body=points.map(point=>point.split(/[，,;；]/)[0]).join('\n');design={...designSlide(slide,composition),...(design.image?{image:design.image}:{})};}
+ const chosenIcons=design.items?.map?.(item=>item?.icon);
  if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(current.design?.[field]!==undefined)design[field]=clone(current.design[field]);}
+ if(keep.has('content')&&chosenIcons)for(const [j,item] of (design.items||[]).entries()){
+  if(chosenIcons[j]&&(!keep.has('style')||!item.icon))item.icon=chosenIcons[j];
+ }
  if(keep.has('style'))design.items=design.items.map((item,i)=>({...item,...(current.design?.items?.[i]?.icon?{icon:current.design.items[i].icon}:{})}));
  setComposition(design,composition);
  stampMetadata(design,deck.workflow.input);
@@ -409,7 +413,11 @@ export function applyAIDesign(value,answer,index,options={}){
  const design=deck.slides[target].design,plan=deck.workflow.outline.find(plan=>plan.id===old.id);
  if(!design)throw new WorkflowError('AI design must include a design composition for this legacy slide');
  if(keep.has('layout')||(plan?.pinned&&!settings.composition&&!settings.directives.some(directive=>['flowchart','icons','image','infographic','change-layout'].includes(directive))))design.composition=old.design?.composition||plan?.layout||'editorial';
+ const chosenIcons=design.items?.map?.(item=>item?.icon);
  if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(old.design?.[field]!==undefined)design[field]=clone(old.design[field]);else delete design[field];}
+ if(keep.has('content')&&chosenIcons)for(const [j,item] of (design.items||[]).entries()){
+  if(chosenIcons[j]&&(!keep.has('style')||!item.icon))item.icon=chosenIcons[j];
+ }
  if(keep.has('style'))design.items=(design.items||[]).map((item,i)=>({...item,...(old.design?.items?.[i]?.icon?{icon:old.design.items[i].icon}:{})}));
  if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(old.design?.image)design.image=old.design.image;else delete design.image;
  stampMetadata(design,deck.workflow.input);

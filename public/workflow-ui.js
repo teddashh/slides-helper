@@ -170,6 +170,10 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   const box=make('details','','ai-stage');box.append(make('summary',label));
   box.append(make('p',tr('送出後，本階段素材與簡報內容將傳至 OpenRouter 免費模型；視覺審查與改稿會傳送目前投影片截圖、相關修改指示及審查意見，參考設計會傳送選取的圖片。金鑰只留在頁面記憶體。','This stage sends source and slide content to OpenRouter free models. Review and redesign include the rendered slide, recent instructions and review notes; reference redesign includes your selected image. The key stays in page memory.'),'small'));
   const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{key=credential.input.value;};
+  const tools=make('input');tools.type='checkbox';
+  if(['redesign','design'].includes(stage)){
+   const row=make('label','','inline-label');row.append(tools,make('span',tr('讓 AI 呼叫圖示搜尋工具並挑選向量圖（需支援工具的模型）。未勾選時仍可用關鍵字自動配圖。','Let a tool-capable model search and select vectors. Keyword matching also works without tools.')));box.append(row);
+  }
   const prompt=field(tr('本階段的修改方向','Instructions for this stage'),'','textarea');
   const status=make('p','','stage-status');status.role='status';status.id=`stage-status-${stage}`;
   const quota=make('p','','small');
@@ -180,6 +184,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    const timeout=setTimeout(()=>controller.abort(),180000);let completed=false;
    try{
     const data=await payload();
+    if(tools.checked)data.options={...data.options,iconTools:true};
     const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:getTheme().id,stage})});
     if(!r.ok){const result=await r.json();throw new Error(result.error||'Generation failed');}
     if(!r.body)throw new Error(tr('伺服器未回傳內容。','Missing response stream.'));
