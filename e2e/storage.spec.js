@@ -47,3 +47,34 @@ test('visual duplication beyond the image budget preserves the last valid deck a
  });
  expect(boundary).toEqual({rejected:true,count:5});
 });
+
+test('an immediate reload recovers the most recent edit while another tab holds the database',async({context,page})=>{
+ await page.goto('/');await page.locator('#templates button').first().click();
+ await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
+ await expect(page.locator('#reopen-design')).toBeVisible();await settled(page);
+ const blocker=await context.newPage();
+ await blocker.goto('/');
+ await blocker.evaluate(async()=>{
+  const {openDocumentStore}=await import('/storage.js');
+  const db=await openDocumentStore('slides-helper');
+  const tx=db.transaction('documents','readwrite'),store=tx.objectStore('documents');
+  window.release=()=>{tx.abort();db.close();};
+  await new Promise(resolve=>{
+   function hold(){store.get('hold').onsuccess=()=>{resolve();hold();};}
+   hold();
+  });
+ });
+ try{
+  await page.locator('#reopen-design').click();
+  await page.locator('#slide-title').fill('A revision made just before reload');
+  await page.reload({waitUntil:'commit'});
+ }finally{
+  await blocker.evaluate(()=>window.release());await blocker.close();
+ }
+ await expect(page.locator('#deck-list button')).toHaveCount(1);
+ await page.locator('#deck-list button').click();
+ await expect(page.locator('#slide-title')).toHaveValue('A revision made just before reload');
+ await expect(page.locator('#present')).toBeHidden();
+ await settled(page);await page.reload();
+ await expect(page.locator('#deck-list button')).toHaveCount(1);
+});

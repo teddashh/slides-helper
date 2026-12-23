@@ -1,7 +1,7 @@
 import {updateSlideBody} from './core/design.js';
 import {isFinalized, reopenWorkflow, replaceWorkflowSlides, updateSpeaker} from './core/workflow.js';
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
-import { openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
+import { checkpointDecks, recoverDecks, openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
 import { setupSlideExport } from './studio-tools.js';
 import { setupRehearsal } from './rehearsal-ui.js';
 import { setupWorkflow } from './workflow-ui.js';
@@ -117,15 +117,18 @@ let workflowUI, iconUI, slideExportUI, rehearsalUI;
 let documents = null;
 let writeQueue = Promise.resolve();
 const pendingDecks = new Set();
-let flushingDecks = false;
+let activeWrite = null;
 async function persistDeckEntry(id) {
+  if (!documents) { $('save-state').textContent = t('storageBlocked'); return; }
+  $('save-state').textContent = t('saving');
+  library[id].writeId = crypto.randomUUID();
   pendingDecks.add(id);
-  if (flushingDecks || !documents) return;
-  flushingDecks = true;
+  if (activeWrite) return;
   try {
     while (pendingDecks.size) {
       const key = pendingDecks.values().next().value; pendingDecks.delete(key);
       if (!library[key]) continue;
+      activeWrite = {id:key, token:library[key].writeId};
       const result = await saveDeckRecord(documents, clone(library[key]), t('conflictSuffix'));
       if (result.conflict) {
         const latest = library[key] || result.entry;
@@ -137,13 +140,16 @@ async function persistDeckEntry(id) {
         toast(t('tabConflict')); renderLibrary();
       } else if (library[key]) library[key].storageRevision = result.entry.storageRevision;
     }
-    $('save-state').textContent = t('saved');
-  } catch { toast(t('saveError')); } finally { flushingDecks = false; }
+    if (!pendingSlideBase) $('save-state').textContent = t('saved');
+  } catch {
+    $('save-state').textContent = t('saveError');
+    toast(t('saveError'));
+  } finally { activeWrite = null; }
 }
 function persistDocument(key, value) {
   if (!documents) { toast(t('storageBlocked')); return; }
   const payload = clone(value);
-  writeQueue = writeQueue.then(() => writeDocument(documents, key, payload)).then(() => { $('save-state').textContent = t('saved'); }).catch(() => toast(t('saveError')));
+  writeQueue = writeQueue.then(() => writeDocument(documents, key, payload)).catch(() => toast(t('saveError')));
 }
 const sessionId = crypto.randomUUID();
 const audienceId = new URLSearchParams(location.search).get('audience');
@@ -194,7 +200,7 @@ function saveLocal() {
   persistDeckEntry(deck.id);
   return true;
 }
-function scheduleSave() { clearTimeout(autosaveTimer); if (pendingSlideBase) autosaveTimer = window.setTimeout(() => saveLocal(), 250); else saveLocal(); }
+function scheduleSave() { $('save-state').textContent = t('saving'); clearTimeout(autosaveTimer); if (pendingSlideBase) autosaveTimer = window.setTimeout(() => saveLocal(), 250); else saveLocal(); }
 function remember() {
   if (!deck) return;
   flushSlideEdit();
@@ -702,7 +708,14 @@ function wire() {
       else if (event.key.toLowerCase() === 'f') $('fullscreen').click();
     } else if (deck && !$('editor').hidden && !document.querySelector('dialog[open]') && !typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(event.shiftKey); }
   });
-  window.addEventListener('pagehide', () => { if (deck) saveLocal(); stopPlayback(); clearInterval(timerInterval); channel?.close(); });
+  window.addEventListener('pagehide', () => {
+    stopPlayback(); clearInterval(timerInterval); channel?.close();
+    if (pendingSlideBase) saveLocal();
+    if (!documents) return;
+    const ids = new Set(pendingDecks);
+    if (activeWrite) ids.add(activeWrite.id);
+    checkpointDecks(documents, [...ids].map(id => library[id]).filter(Boolean), activeWrite);
+  });
   window.addEventListener('offline', () => toast(t('offline')));
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (preparing || presenting) populateVoices(); });
 }
@@ -729,7 +742,9 @@ async function initAudience() {
 async function init() {
   if (audienceId) return initAudience();
   try { documents = await openDocumentStore(NAMESPACE); } catch { toast(t('storageBlocked')); }
+  if (documents) await recoverDecks(documents, t('conflictSuffix'));
   const records = documents ? await readDeckRecords(documents) : [];
+  if (records.length) $('save-state').textContent = t('saved');
   const migrated = documents ? await readDocument(documents, 'format:per-deck-v1') : false;
   const legacy = migrated ? {} : ((documents ? await readDocument(documents, STORAGE) : null) || readStorage(STORAGE, {}));
   const stored = { ...legacy, ...Object.fromEntries(records.map(entry => [entry.deck.id, entry])) };

@@ -42,6 +42,20 @@ export function readDeckRecords(database) {
     request.onerror = () => reject(request.error);
   });
 }
+function nextRecord(candidate, previous, conflictSuffix) {
+  const revision = previous?.storageRevision || 0;
+  const conflict = revision !== (candidate.storageRevision || 0);
+  const record = structuredClone(candidate);
+  if (conflict) {
+    record.deck.id = crypto.randomUUID();
+    record.deck.revision = 0;
+    record.deck.title = (record.deck.title + conflictSuffix).slice(0, LIMITS.title);
+    record.storageRevision = 1;
+  } else record.storageRevision = revision + 1;
+  record.deck = validateDeck(record.deck);
+  return { entry: record, conflict, previous };
+}
+
 /** Compare and write in one transaction; a stale tab creates a recoverable draft. */
 export function saveDeckRecord(database, entry, conflictSuffix) {
   const candidate = { ...entry, deck: validateDeck(entry.deck) };
@@ -51,23 +65,74 @@ export function saveDeckRecord(database, entry, conflictSuffix) {
     const request = store.get(`deck:${entry.deck.id}`);
     let result;
     request.onsuccess = () => {
-      const previous = request.result;
-      const revision = previous?.storageRevision || 0;
-      const conflict = revision !== (entry.storageRevision || 0);
-      const record = structuredClone(candidate);
-      if (conflict) {
-        record.deck.id = crypto.randomUUID(); record.deck.revision = 0;
-        record.deck.title = (record.deck.title + conflictSuffix).slice(0, LIMITS.title);
-        record.storageRevision = 1;
-      } else record.storageRevision = revision + 1;
-      try { record.deck = validateDeck(record.deck); }
+      try { result = nextRecord(candidate, request.result, conflictSuffix); }
       catch (error) { transaction.abort(); reject(error); return; }
-      store.put(record, `deck:${record.deck.id}`);
-      result = { entry: record, conflict, previous };
+      store.put(result.entry, `deck:${result.entry.deck.id}`);
     };
     transaction.oncomplete = () => resolve(result);
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+// Navigation can abort every queued IndexedDB transaction, including an
+// explicit commit waiting on a different tab. Keep the unsaved tail in this
+// tab until the next open. Large image decks may exceed session storage.
+export function checkpointDecks(database, entries, activeWrite) {
+  if (!entries.length) return;
+  const writes = entries.map(entry => ({
+    entry, parent: activeWrite?.id === entry.deck.id ? activeWrite.token : null
+  }));
+  try {
+    sessionStorage.setItem(database.name + '.pending', JSON.stringify(writes));
+  } catch {
+    const tx = database.transaction('documents', 'readwrite');
+    const store = tx.objectStore('documents');
+    for (const write of writes) store.put(write, 'pending:' + crypto.randomUUID());
+    tx.commit();
+  }
+}
+
+// Consume checkpoints exactly once, in the same transaction as the recovered
+// write. Only the interrupted tab's own preceding write may advance its base.
+export function recoverDecks(database, conflictSuffix) {
+  return new Promise((resolve,reject) => {
+    const tx = database.transaction('documents', 'readwrite');
+    const store = tx.objectStore('documents');
+    const key = database.name + '.pending';
+    let staged = null;
+    try {
+      staged = sessionStorage.getItem(key);
+      for (const write of JSON.parse(staged || '[]')) {
+        validateDeck(write.entry.deck);
+        store.put(write, 'pending:' + crypto.randomUUID());
+      }
+    } catch { /* Storage may be restricted or contain an invalid draft. */ }
+    const pending = store.openCursor(IDBKeyRange.bound('pending:', 'pending;'));
+    pending.onsuccess = () => {
+      const cursor = pending.result;
+      if (!cursor) return;
+      const {entry, parent} = cursor.value;
+      const request = store.get('deck:' + entry.deck.id);
+      request.onsuccess = () => {
+        const previous = request.result;
+        if (previous?.writeId !== entry.writeId || !previous) {
+          if (parent && previous?.writeId === parent) entry.storageRevision = previous.storageRevision;
+          const {entry: recovered} = nextRecord(entry, previous, conflictSuffix);
+          store.put(recovered, 'deck:' + recovered.deck.id);
+        }
+        cursor.delete();
+        cursor.continue();
+      };
+    };
+    tx.oncomplete = () => {
+      if (staged) {
+        try { if (sessionStorage.getItem(key) === staged) sessionStorage.removeItem(key); }
+        catch { /* A committed write is recognized by its write ID on retry. */ }
+      }
+      resolve(true);
+    };
+    tx.onabort = () => reject(tx.error);
   });
 }
 /** Do not delete a newer copy another tab saved while the dialog was open. */
