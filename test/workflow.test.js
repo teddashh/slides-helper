@@ -122,3 +122,19 @@ test('translation cannot silently retain untranslated design labels or alter sou
  const numeric=variant.slides.find(slide=>slide.body.includes('45'));numeric.body=numeric.body.replace('45','999');numeric.items=numeric.items.map(item=>({...item,label:item.label.replace('45','999')}));
  assert.throws(()=>setLanguageVariant(deck,variant),/numeric/);
 });
+
+test('batch approval gives each page its own independent initial version at the 30-slide limit',()=>{
+ const draft=startWorkflow({targetLength:30,brief:Array.from({length:60},(_,i)=>'Observation '+i+'.').join(' ')});
+ const result=approveOutline(draft);
+ assert.equal(result.slides.length,30);
+ const ids=new Set();
+ for(const slide of result.slides){
+  const [snapshot]=result.workflow.versions[slide.id];
+  ids.add(snapshot.id);
+  assert.deepEqual(snapshot.slide,slide);
+  slide.title='Edited';
+  assert.notEqual(snapshot.slide.title,slide.title);
+ }
+ assert.equal(ids.size,30);
+ assert.equal(draft.workflow.stage,'outline');
+});

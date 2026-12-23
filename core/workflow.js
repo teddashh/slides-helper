@@ -146,7 +146,9 @@ function stampMetadata(design,input){
  return design;
 }
 function designFromPlan(plan,input){const slide={...createSlide(plan.title,plan.layout==='cover'?'title':plan.layout==='section'?'section':plan.layout==='quote'?'quote':'bullets'),id:plan.id,body:plan.keyPoints.join('\n'),notes:plan.intent,duration:60};slide.design=designSlide(slide,plan.layout);const source=input.sources.find(source=>source.image&&(plan.imageSourceId?source.id===plan.imageSourceId:plan.sourceIds.includes(source.id)));if(plan.visual==='image'&&source){slide.design.image=source.image;slide.design.caption=source.title;slide.design.composition='image';}if(plan.layout==='cover')slide.design.summary=input.audience;stampMetadata(slide.design,input);return slide;}
-export function approveOutline(value){const deck=editable(value,['outline']);if(!deck.workflow.outline.length)throw new WorkflowError('The outline needs at least one slide');if(deck.workflow.outline.length!==deck.workflow.input.targetLength)throw new WorkflowError('Outline slide count must match the chosen length');const missing=outlineCoverage(deck.workflow).filter(result=>!result.covered);if(missing.length)throw new WorkflowError(`Mandatory source content is missing from the outline: ${missing.map(c=>deck.workflow.input.sources.find(s=>s.id===c.sourceId)?.title).join(', ')}`);deck.slides=deck.workflow.outline.map(plan=>designFromPlan(plan,deck.workflow.input));deck.workflow.stage='design';deck.workflow.versions={};log(deck.workflow,'design','Approved outline and composed editable slide designs.');let result=reviewDeck(deck,{repair:true});for(let i=0;i<result.slides.length;i++)result=saveSlideVersion(result,i,'Initial design');return result;}
+export function approveOutline(value){const deck=editable(value,['outline']);if(!deck.workflow.outline.length)throw new WorkflowError('The outline needs at least one slide');if(deck.workflow.outline.length!==deck.workflow.input.targetLength)throw new WorkflowError('Outline slide count must match the chosen length');const missing=outlineCoverage(deck.workflow).filter(result=>!result.covered);if(missing.length)throw new WorkflowError(`Mandatory source content is missing from the outline: ${missing.map(c=>deck.workflow.input.sources.find(s=>s.id===c.sourceId)?.title).join(', ')}`);deck.slides=deck.workflow.outline.map(plan=>designFromPlan(plan,deck.workflow.input));deck.workflow.stage='design';deck.workflow.versions={};log(deck.workflow,'design','Approved outline and composed editable slide designs.');const result=reviewDeck(deck,{repair:true});
+ for(const slide of result.slides)appendVersion(result.workflow,slide,'Initial design');
+ return validateDeck(result);}
 function normalizeIssue(issue){return typeof issue==='string'?{code:'design',severity:'warning',message:issue}:{code:String(issue.code||'design'),severity:issue.severity==='error'?'error':'warning',message:String(issue.message||issue.code||'Review the slide')};}
 export function reviewDeck(value,{repair=false}={}){
  const deck=editable(value,['design','ready']);
@@ -168,7 +170,19 @@ export function reviewDeck(value,{repair=false}={}){
  for(const result of deck.workflow.sourceCoverage.filter(result=>!result.covered)){const report=deck.workflow.reports[0];if(report){report.passed=false;report.issues.push({code:'missing-source',severity:'error',message:`Required source is incomplete: ${deck.workflow.input.sources.find(source=>source.id===result.sourceId)?.title}`});}}
  log(deck.workflow,'review',`Reviewed ${deck.slides.length} slides; ${deck.workflow.reports.filter(report=>!report.passed).length} blocking reports.`);return validateDeck(deck);
 }
-export function saveSlideVersion(value,index,label=''){const deck=editable(value,['design','ready']),slide=deck.slides[index];if(!slide)throw new WorkflowError('Slide not found');const entries=deck.workflow.versions[slide.id]||[];entries.push({id:globalThis.crypto.randomUUID(),label:label||`Version ${entries.length+1}`,savedAt:new Date().toISOString(),slide:clone(slide)});deck.workflow.versions[slide.id]=entries.slice(-10);return validateDeck(deck);}
+// Batch operations own a validated copy. Check the combined size and schema
+// once at the transaction boundary, after recording all page versions.
+function appendVersion(workflow,slide,label){
+ const entries=workflow.versions[slide.id]||[];
+ entries.push({id:globalThis.crypto.randomUUID(),label:label||`Version ${entries.length+1}`,savedAt:new Date().toISOString(),slide:clone(slide)});
+ workflow.versions[slide.id]=entries.slice(-WORKFLOW_LIMITS.versions);
+}
+export function saveSlideVersion(value,index,label=''){
+ const deck=editable(value,['design','ready']),slide=deck.slides[index];
+ if(!slide)throw new WorkflowError('Slide not found');
+ appendVersion(deck.workflow,slide,label);
+ return validateDeck(deck);
+}
 export function restoreSlideVersion(value,index,versionId){const deck=editable(value,['design']),slide=deck.slides[index];if(!slide)throw new WorkflowError('Slide not found');const version=(deck.workflow.versions[slide.id]||[]).find(entry=>entry.id===versionId);if(!version)throw new WorkflowError('Slide version not found');deck.slides[index]=clone(version.slide);log(deck.workflow,'design',`Restored ${version.label} on slide ${index+1}.`);return reviewDeck(deck);}
 /** @param {any} value @param {number} index @param {any} [options] */
 export function redesignSlide(value,index,options={}){
@@ -264,7 +278,7 @@ export function applyAIDesign(value,answer,index,options={}){
  if(!answer||typeof answer!=='object'||Array.isArray(answer))throw new WorkflowError('AI design must be an object');
  let deck=editable(value,['design']);const designs=Array.isArray(answer.slides)?answer.slides:[answer],targets=index===undefined?deck.slides.map((_,i)=>i):[index];if(designs.length!==targets.length)throw new WorkflowError('AI design response has an unexpected slide count');
  const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
- for(let i=0;i<targets.length;i++){const target=targets[i],old=deck.slides[target];if(!old)throw new WorkflowError('Slide not found');deck=saveSlideVersion(deck,target,'Before AI design');const proposal=designs[i];deck.slides[target]={...old,...(!keep.has('content')&&proposal.title!==undefined?{title:proposal.title}:{}),...(!keep.has('content')&&proposal.body!==undefined?{body:proposal.body}:{}),...(!keep.has('content')&&!keep.has('concept')&&proposal.notes!==undefined?{notes:proposal.notes}:{}),design:proposal.design?{...proposal.design,...(old.design?.image?{image:old.design.image}:{})}:clone(old.design)};
+ for(let i=0;i<targets.length;i++){const target=targets[i],old=deck.slides[target];if(!old)throw new WorkflowError('Slide not found');appendVersion(deck.workflow,old,'Before AI design');const proposal=designs[i];deck.slides[target]={...old,...(!keep.has('content')&&proposal.title!==undefined?{title:proposal.title}:{}),...(!keep.has('content')&&proposal.body!==undefined?{body:proposal.body}:{}),...(!keep.has('content')&&!keep.has('concept')&&proposal.notes!==undefined?{notes:proposal.notes}:{}),design:proposal.design?{...proposal.design,...(old.design?.image?{image:old.design.image}:{})}:clone(old.design)};
  const design=deck.slides[target].design,plan=deck.workflow.outline.find(plan=>plan.id===old.id);
  if(!design)throw new WorkflowError('AI design must include a design composition for this legacy slide');
  if(keep.has('layout')||(plan?.pinned&&!settings.composition&&!settings.directives.some(directive=>['flowchart','icons','image','infographic','change-layout'].includes(directive))))design.composition=old.design?.composition||plan?.layout||'editorial';
@@ -275,5 +289,5 @@ export function applyAIDesign(value,answer,index,options={}){
  const knownNumbers=new Set((old.body+' '+old.notes+' '+deck.workflow.input.sources.map(source=>source.text).join(' ')).match(/-?\d+(?:\.\d+)?/g)||[]);
  for(const item of deck.slides[target].design?.items||[])if(item.value!==undefined&&!knownNumbers.has(String(item.value)))throw new WorkflowError('AI design introduced a numeric value absent from the supplied material');
  }
- deck.workflow.engine='free-ai';deck=reviewDeck(deck,{repair:true});if(deck.workflow.sourceCoverage.some(result=>!result.covered))throw new WorkflowError('AI design omitted mandatory source material; the previous design is retained');for(const target of targets)deck=saveSlideVersion(deck,target,'AI design');return validateDeck(deck);
+ deck.workflow.engine='free-ai';deck=reviewDeck(deck,{repair:true});if(deck.workflow.sourceCoverage.some(result=>!result.covered))throw new WorkflowError('AI design omitted mandatory source material; the previous design is retained');for(const target of targets)appendVersion(deck.workflow,deck.slides[target],'AI design');return validateDeck(deck);
 }
