@@ -54,3 +54,36 @@ export function planReferences(plans,direction='story'){
   return ref;
  });
 }
+
+// Keep the model's references free of example prose and presenter notes.
+export function studyPages(workflow,theme,examples){
+ const pages=planReferences(workflow.outline,workflow.direction);
+ const library=examples.flatMap(example=>example.slides.map(slide=>({
+  id:slide.id,theme:example.theme,layout:slide.design?.composition,count:slide.design?.items.length||0
+ })).filter(item=>item.layout));
+ return pages.map((ref,i)=>{
+  const plan=workflow.outline[i],count=plan.keyPoints.length;
+  const scored=[];
+  for(const sample of library){
+   const fixed=sample.id===plan.referenceId;
+   if(!fixed&&(ref.layout==='cover')!==(sample.layout==='cover'))continue;
+   if(!fixed&&sample.layout==='table'&&!plan.keyPoints.some(point=>point.includes('|')))continue;
+   const rank=ref.candidates.indexOf(sample.layout);
+   const score=(fixed?1000:0)+(rank<0?0:32-rank*5)+(sample.theme===theme?12:0)-Math.abs(count-sample.count);
+   scored.push({sample,score});
+  }
+  const ranked=scored.sort((a,b)=>b.score-a.score);
+  const samples=[],layouts=new Set();
+  // Offer distinct compositions before alternate themes of the same geometry.
+  for(const {sample} of ranked){
+   if(layouts.has(sample.layout))continue;
+   samples.push(sample);layouts.add(sample.layout);
+   if(samples.length===6)break;
+  }
+  for(const {sample} of ranked){
+   if(samples.length===6)break;
+   if(!samples.includes(sample))samples.push(sample);
+  }
+  return {...ref,samples};
+ });
+}

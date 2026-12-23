@@ -40,3 +40,21 @@ test('offline agent changes reach the visible components and the next outline, a
  const ctx=JSON.parse(prepareWorkflowRequest({stage:'redesign',deck:changed,slideIndex:1,prompt:'Continue'}).content);
  assert.match(ctx.history.at(-1).message,/illustration/);
 });
+import examples from '../templates/examples.json' with {type:'json'};
+import {studyPages} from '../core/direction.js';
+test('page references come from actual examples and serialize without importing example copy or notes',()=>{
+ const deck=approveOutline(chooseDirection(draft,'diagram','bauhaus'));
+ const studies=studyPages(deck.workflow,deck.theme,examples);
+ const library=new Map(examples.flatMap(example=>example.slides.map(s=>[s.id,s])));
+ const page=studies[1];
+ assert.equal(page.samples.length,6);
+ assert.equal(new Set(page.samples.map(r=>r.id)).size,6);
+ for(const sample of page.samples){
+  assert.equal(library.get(sample.id).design.composition,sample.layout);
+  assert.ok(!('title' in sample||'notes' in sample));
+ }
+ deck.workflow.outline[1].referenceId=page.samples[3].id;
+ const context=JSON.parse(prepareWorkflowRequest({stage:'redesign',deck,slideIndex:1,prompt:'Continue'}).content);
+ assert.equal(context.references[1].samples[0].id,page.samples[3].id);
+ assert.ok(context.references.every(r=>r.samples.length<=6));
+});
