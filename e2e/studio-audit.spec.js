@@ -271,3 +271,20 @@ test('one tab can finish its outline without erasing another tab’s material or
  await expect(page.locator('#brief-text')).toHaveValue('Original guide updated');
  await other.close();
 });
+
+test('long imported page keeps its final lines through outline autosave and reload',async({page})=>{
+ await page.goto('/');
+ await page.click('#new-deck');
+ await page.fill('#slide-title','Field notes');
+ const body=Array.from({length:91},(_,i)=>'Item '+(i+1)).join('\n');
+ await page.fill('#slide-body',body);
+ await page.click('#workflow-resume');
+ await page.locator('.workflow-steps button').nth(1).click();
+ const points=page.locator('.outline-card:visible > label textarea').first();
+ await expect(points).toHaveValue(body);
+ const revised=body.replace('Item 1','Updated');
+ await points.fill(revised);
+ await page.reload();
+ await page.locator('#deck-list button').first().click();
+ await expect(page.locator('#slide-body')).toHaveValue(revised);
+});

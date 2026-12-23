@@ -94,13 +94,37 @@ export function syncItemText(slide,before){
  }).join('\n');
  if(body.length<=8000)slide.body=body;
 }
+// Keep the 40-point wire format. Adjacent lines in a long body share a
+// point, with the original line break retained for editing and export.
+export function packOutlinePoints(lines){
+ if(lines.length<=40)return lines;
+ const packed=lines.slice(0,31);
+ for(const line of lines.slice(31)){
+  const last=packed.length-1;
+  if(last>=31&&packed[last].length+1+line.length<=2000)packed[last]+='\n'+line;
+  else packed.push(line);
+ }
+ return packed;
+}
+
+// Older adopted outlines stored only the first 40 source units. Restore
+// the omitted suffix only for an exact match, never for a custom outline.
+export function completeOutlinePoints(slide,previous,points){
+ if(!slide||previous?.keyPoints.length!==40)return points;
+ const body=units(slide.body);
+ if(body.length<=40||!previous.keyPoints.every((line,i)=>line===body[i]))return points;
+ const tail=body.slice(40);
+ if(points.join('\n').endsWith('\n'+tail.join('\n')))return points;
+ return packOutlinePoints([...points,...tail]);
+}
+
 function outlineFromSlide(slide){
  const legacyLayouts={title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'};
  const layout=slide.design?.composition||legacyLayouts[slide.layout],hasImage=Boolean(slide.image||slide.design?.image);
  const design=slide.design;
  const table=design?.composition==='table'&&design.columns?.length?[design.columns,...(design.rows||[])].map(row=>row.join(' | ')):[];
  const content=table.length?table.join('\n'):slide.body||design?.items.map(itemText).join('\n')||design?.summary||'';
- return {id:slide.id,title:slide.title,intent:slide.notes.slice(0,1000),keyPoints:units(content).slice(0,40),visual:hasImage?'image':'diagram',imagePlan:hasImage?'Retain the existing supplied image unchanged.':'Keep the existing icon and visual assets.',diagramPlan:`Retain the existing ${layout} composition and editable elements.`,layout,pinned:true,sourceIds:[]};
+ return {id:slide.id,title:slide.title,intent:slide.notes.slice(0,1000),keyPoints:packOutlinePoints(units(content)),visual:hasImage?'image':'diagram',imagePlan:hasImage?'Retain the existing supplied image unchanged.':'Keep the existing icon and visual assets.',diagramPlan:`Retain the existing ${layout} composition and editable elements.`,layout,pinned:true,sourceIds:[]};
 }
 /** Attach review controls to existing slides without recomposing their content or assets. */
 export function adoptWorkflow(value){
@@ -202,6 +226,9 @@ export function updateOutline(value,patch){
    if(proposal)proposal.slides=clone(w.outline);
   }else{
    const byId=new Map(deck.slides.map(slide=>[slide.id,slide]));
+   if(!patch.completePoints)for(const plan of slides){
+    plan.keyPoints=completeOutlinePoints(byId.get(plan.id),previous.get(plan.id),plan.keyPoints);
+   }
    const revised=slides.map(plan=>revisePlannedSlide(byId.get(plan.id),previous.get(plan.id),plan,w.input));
    const changed=replaceWorkflowSlides(deck,revised);
    changed.workflow.outline=slides;

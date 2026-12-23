@@ -1,5 +1,5 @@
 import {generationEvents} from './generation.js';
-import {syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
+import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
@@ -220,14 +220,15 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    panel.append(proposals);
   }
   const title=field(tr('簡報名稱','Presentation title'),d.title);title.input.id='outline-title';
-  const save=()=>updateOutline(getDeck(),{title:title.input.value,slides:draft});
+  const submit=slides=>updateOutline(getDeck(),{title:title.input.value,slides,completePoints:true});
+  const save=()=>submit(draft);
   const images=w.input.sources.filter(source=>source.image);
   const workbench=make('div','','outline-workbench'),rail=make('aside','','outline-rail'),list=make('div','','outline-list');
   rail.ariaLabel=tr('選取大綱頁面','Choose an outline page');
   const add=button(tr('＋ 新增頁面','＋ Add page'),()=>{
    const page={id:crypto.randomUUID(),title:tr('新增投影片','New slide'),intent:'',keyPoints:[],visual:'diagram',layout:'editorial',pinned:false,sourceIds:[],imagePlan:'',diagramPlan:''};
    const slides=draft.slice();slides.splice(selected+1,0,page);
-   const next=updateOutline(getDeck(),{title:title.input.value,slides});
+   const next=submit(slides);
    planId=page.id;apply(next);
    panel.querySelector('.outline-card:not([hidden]) .plan-title').select();
   });
@@ -270,7 +271,8 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    const reorder=make('div','','compact-actions');for(const [delta,label] of [[-1,'↑'],[1,'↓']]){const b=button(String(label),()=>{const target=index+Number(delta);[draft[index],draft[target]]=[draft[target],draft[index]];apply(save());});b.dataset.move=String(delta);b.ariaLabel=delta===-1?tr('上移一頁','Move up'):tr('下移一頁','Move down');b.disabled=index+Number(delta)<0||index+Number(delta)>=draft.length;reorder.append(b);}heading.append(reorder);card.append(heading);
    const subject=field(tr('標題','Title'),row.title);subject.input.className='plan-title';subject.input.maxLength=300;subject.input.oninput=()=>{row.title=subject.input.value;caption.textContent=row.title;heading.querySelector('h3').textContent=String(index+1).padStart(2,'0')+' · '+row.title;};
    const intent=field(tr('本頁要傳達什麼？','What should this page communicate?'),row.intent);intent.input.maxLength=1000;intent.input.oninput=()=>{row.intent=intent.input.value;};
-   const points=field(tr('關鍵內容 · 一行一點','Key points · one per line'),row.keyPoints.join('\n'),'textarea');points.input.oninput=()=>{row.keyPoints=points.input.value.split('\n').filter(Boolean);};
+   if(revising)row.keyPoints=completeOutlinePoints(d.slides.find(slide=>slide.id===row.id),w.outline[index],row.keyPoints);
+   const points=field(tr('關鍵內容 · 一行一點','Key points · one per line'),row.keyPoints.join('\n'),'textarea');points.input.oninput=()=>{row.keyPoints=packOutlinePoints(points.input.value.split('\n').filter(Boolean));};
    const pair=make('div','','outline-fields');pair.append(subject.wrap,intent.wrap);card.append(pair,points.wrap);
    const plans=make('div','','plan-pair');
    for(const [kind,name,keyName] of [['image',tr('圖片方案','Image plan'),'imagePlan'],['diagram',tr('圖解方案','Diagram plan'),'diagramPlan']]){
@@ -321,7 +323,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
      delete row.imageSourceId;row.visual='diagram';row.pinned=false;row.layout=availableLayouts(row)[0].id;apply(save());
     }
    };const label=make('label','','inline-label');label.append(checkbox,make('span',source.title));refs.append(label);}if(w.input.sources.length)card.append(refs);
-   const remove=button(tr('移除此頁','Remove page'),()=>{const slides=draft.filter(page=>page.id!==row.id);const next=updateOutline(getDeck(),{title:title.input.value,slides});planId=slides[Math.min(index,slides.length-1)].id;apply(next);},'quiet danger');remove.disabled=draft.length<=1;reorder.append(remove);list.append(card);
+   const remove=button(tr('移除此頁','Remove page'),()=>{const slides=draft.filter(page=>page.id!==row.id);const next=submit(slides);planId=slides[Math.min(index,slides.length-1)].id;apply(next);},'quiet danger');remove.disabled=draft.length<=1;reorder.append(remove);list.append(card);
   });
   selectPage(selected);
   const actions=make('div','','workflow-actions');const approve=button(revising?tr('返回逐頁設計','Return to slide design'):tr('確認大綱，進入設計','Approve outline and design'),()=>{const next=revising?save():approveOutline(save());designIndex=selected;view='design';apply(next);window.scrollTo(0,0);},'primary');approve.id='outline-approve';

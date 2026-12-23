@@ -213,3 +213,28 @@ test('local plans use the source language and keep a standalone cover separate f
  const quantitative=startWorkflow({targetLength:2,brief:'回訪率 42%。社區服務擴大。'});
  assert.ok(quantitative.workflow.outline[1].keyPoints.includes('回訪率 42%。'));
 });
+
+test('outline edits on a long adopted page retain the full body, including earlier truncated plans',()=>{
+ const original=createDeck('Observation log','editorial');
+ const lines=Array.from({length:91},(_,index)=>'Item '+(index+1));
+ original.slides[0].body=lines.join('\n');
+ const adopted=adoptWorkflow(original);
+ for(const older of [false,true]){
+  const source=structuredClone(adopted);
+  if(older)source.workflow.outline[0].keyPoints=lines.slice(0,40);
+  const slides=structuredClone(source.workflow.outline);
+  slides[0].keyPoints[0]='New first item';
+  const revised=updateOutline(source,{slides});
+  const expected=['New first item',...lines.slice(1)].join('\n');
+  assert.equal(revised.slides[0].body,expected);
+  assert.equal(revised.workflow.outline[0].keyPoints.join('\n'),expected);
+  assert.ok(revised.workflow.outline[0].keyPoints.length<=40);
+  const edited=structuredClone(revised.workflow.outline);
+  const last=edited[0].keyPoints.length-1;
+  edited[0].keyPoints[last]=edited[0].keyPoints[last].replace('Item 91','Last edit');
+  assert.equal(updateOutline(source,{slides:edited,completePoints:true}).slides[0].body,expected.replace('Item 91','Last edit'));
+  const next=structuredClone(revised.workflow.outline);
+  next[0].keyPoints[1]='New second item';
+  assert.equal(updateOutline(revised,{slides:next}).slides[0].body.split('\n').at(-1),'Item 91');
+ }
+});
