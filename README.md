@@ -43,6 +43,10 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 
 瀏覽器與 PPTX 共用構圖資料；文字、圖解及圖示輸出為可編輯物件。原版面匯入保留頁面影像與講稿；文字匯入會重新排版。要完整保留流程、來源及版本，請使用 JSON 備份。PowerPoint 動畫與嵌入影音不會轉入。
 
+## 受管理環境
+
+嵌入既有服務時，可用 `createApp({ embedded: true, externalServices: false })` 關閉外部 AI 和 NotebookLM。伺服器會在讀取憑證或送出素材前拒絕請求，介面只顯示可用的本機流程。貼上文字、上傳文件、編輯、審查、匯出與演練照常可用。嵌入服務須驗證登入及隔離帳號，詳見 [API](docs/API.md)。
+
 ## 選用免費 AI
 
 各階段明確送出後才使用你的 OpenRouter key。模型固定 `openrouter/free`、價格上限為零，沒有付費備援；金鑰只留在頁面記憶體。
@@ -87,7 +91,7 @@ node --expose-gc scripts/benchmark-history.mjs
 
 `verify` 執行 ESLint、TypeScript checkJS、單元／HTTP／SQLite／Python 介面測試、靜態建置與連結檢查、Chromium 端到端測試。CPU 測試需安裝上述工具。
 
-本輪 93 項單元／API 測試、35 項瀏覽器測試全數通過。相同輸出的交錯微基準測試中，圖示搜尋中位數由 1,593.25 降至 292.66 ms；簡報清單查詢由 32.56 降至 10.02 ms。這是共用主機上的指定負載，不代表整體介面加速倍數。大型版本清單另以摘要索引消除整批快照載入；12 個約 4 MiB 版本的清單讀取中位數由 638.69 降至 0.14 ms。[完整驗證與測量方法](docs/VERIFICATION.md)。
+本輪 94 項單元／API 測試、35 項瀏覽器測試全數通過。相同輸出的交錯微基準測試中，圖示搜尋中位數由 1,593.25 降至 292.66 ms；簡報清單查詢由 32.56 降至 10.02 ms。這是共用主機上的指定負載，不代表整體介面加速倍數。大型版本清單另以摘要索引消除整批快照載入；12 個約 4 MiB 版本的清單讀取中位數由 638.69 降至 0.14 ms。[完整驗證與測量方法](docs/VERIFICATION.md)。
 
 ## 展示頁與授權
 

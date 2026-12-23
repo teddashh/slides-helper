@@ -6,6 +6,10 @@ The standalone server listens on `127.0.0.1:4173` and accepts loopback hosts and
 
 JSON writes require `Content-Type: application/json`. Most routes accept bodies up to 20 MiB; NotebookLM requests have a separate 256 KiB limit. Errors return `{error}` with an HTTP status, except failures after an AI stream starts, which arrive as SSE events.
 
+## External service policy
+
+Set `externalServices: false` in `createApp` to block generation, quota and NotebookLM routes with HTTP 403 before credential handling or network access. The browser removes provider controls and retains local design and manual imports. This is a server option, never a request parameter. Standalone use defaults to enabled with separate user-provided credentials. Setting the option does not migrate or erase previously saved connections.
+
 ## Deck and slide schema
 
 Existing `schemaVersion: 1` decks remain supported. Optional fields add design, icons, speaker sections and workflow state without changing the original required fields.

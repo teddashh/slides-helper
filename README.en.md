@@ -43,6 +43,10 @@ Existing rich templates retain their design, icons, and slide IDs when entering 
 
 Browser previews and PPTX share layout geometry. Text, diagrams, and icons export as editable objects. Visual PPTX import keeps slide images and notes; text import reflows extracted content. JSON retains workflow artifacts, sources, and versions. PowerPoint animations and embedded media are not imported.
 
+## Managed deployments
+
+Hosts can set `createApp({ embedded: true, externalServices: false })` to disable cloud AI and NotebookLM before reading credentials or sending material. The interface keeps local planning, manual imports, editing, review, export and rehearsal available. The host must authenticate requests and isolate each account. See the [API reference](docs/API.md).
+
 ## Optional free AI
 
 Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The key stays in page memory.
@@ -91,7 +95,7 @@ node --expose-gc scripts/benchmark-history.mjs
 
 Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface tests, static build/link checks, and Chromium end-to-end tests. Install the CPU tools above for conversion and narration tests.
 
-All 93 unit/API tests and 35 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
+All 94 unit/API tests and 35 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
 
 ## Demo and license
 
