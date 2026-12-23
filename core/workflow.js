@@ -335,6 +335,7 @@ export function redesignSlide(value,index,options={}){
  const composition=keep.has('layout')?current.design?.composition:(settings.composition||(directives.includes('flowchart')?'process':directives.includes('icons')?'icon-grid':directives.includes('image')?'image':directives.includes('change-layout')?availableLayouts({title:current.title,keyPoints:units(current.body),visual:'diagram'}).find(choice=>choice.id!==current.design?.composition)?.id:undefined)||'editorial');
  if(!compositionIds().includes(composition))throw new WorkflowError('Unknown design composition');
  deck=saveSlideVersion(deck,index,'Before redesign');const slide=deck.slides[index];let design=designSlide(slide,composition);
+ if(current.design?.pictureLayout)design.pictureLayout=current.design.pictureLayout;
  if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(current.design?.image)design.image=current.design.image;
  if(composition==='image'&&!design.image)throw new WorkflowError('Add an image before choosing the image composition');
  if(directives.includes('less-text')&&!keep.has('content')){const points=units(slide.body);slide.notes=[slide.notes,slide.body].filter(Boolean).join('\n\n');slide.body=points.map(point=>point.split(/[，,;；]/)[0]).join('\n');design={...designSlide(slide,composition),...(design.image?{image:design.image}:{})};}
@@ -429,6 +430,7 @@ export function applyAIDesign(value,answer,index,options={}){
  if(!design)throw new WorkflowError('AI design must include a design composition for this legacy slide');
  if(keep.has('layout')||(plan?.pinned&&!settings.composition&&!settings.directives.some(directive=>['flowchart','icons','image','infographic','change-layout'].includes(directive))))design.composition=old.design?.composition||plan?.layout||'editorial';
  preserveDesign(design,old.design,keep);
+ if(old.design?.pictureLayout&&(keep.has('layout')||!design.pictureLayout))design.pictureLayout=old.design.pictureLayout;
  if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(old.design?.image)design.image=old.design.image;else delete design.image;
  stampMetadata(design,deck.workflow.input);
  const knownNumbers=new Set((old.body+' '+old.notes+' '+deck.workflow.input.sources.map(source=>source.text).join(' ')).match(/-?\d+(?:\.\d+)?/g)||[]);

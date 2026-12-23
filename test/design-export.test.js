@@ -41,3 +41,23 @@ test('legacy long paragraphs and many lines remain renderable without discarding
   assert.equal(recovered,body);assert.doesNotThrow(()=>composeSlide(slide));
  }
 });
+test('image treatments protect the source and place editable text outside the PowerPoint picture',async()=>{
+ const deck=createDeck('Reading space');const slide=deck.slides[0];
+ slide.body='A quiet place';slide.design=designSlide(slide,'image');
+ slide.design.image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+ const locations=new Set();
+ for(const pictureLayout of ['left','right','portrait','panorama']){
+  slide.design.pictureLayout=pictureLayout;
+  const {nodes}=composeSlide(slide),image=nodes.find(n=>n.type==='image');
+  locations.add([image.x,image.y,image.w,image.h].join(','));
+  assert.equal(image.fit,'contain');
+  for(const text of nodes.filter(n=>n.type==='text')){
+   assert.ok(text.x+text.w<=image.x||image.x+image.w<=text.x||text.y+text.h<=image.y||image.y+image.h<=text.y);
+  }
+  const zip=await JSZip.loadAsync(await exportPptx(deck));
+  const xml=await zip.file('ppt/slides/slide1.xml').async('string');
+  assert.match(xml,/<p:pic>/);assert.match(xml,/A quiet place/);
+ }
+ assert.equal(locations.size,4);
+ slide.design.pictureLayout='unknown';assert.throws(()=>composeSlide(slide),/picture layout/i);
+});

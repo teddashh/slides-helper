@@ -8,6 +8,12 @@ const iconNames=new Set(ICONS.map(icon=>icon.id));
 const imagePattern=/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 function textValue(value,name,max=12000){if(typeof value!=='string'||value.length>max||[...value].some(char=>char.charCodeAt(0)<32&&![9,10,13].includes(char.charCodeAt(0))))throw new Error(`Invalid ${name}`);return value;}
 /** @returns {any} */
+const pictureLayouts={
+ left:{x:64,y:231,w:790,h:395,copyX:895,copyY:243,copyW:321,copyH:310},
+ right:{x:426,y:231,w:790,h:395,copyX:64,copyY:243,copyW:321,copyH:310},
+ portrait:{x:64,y:231,w:340,h:395,copyX:464,copyY:243,copyW:752,copyH:310},
+ panorama:{x:64,y:222,w:1152,h:260,copyX:64,copyY:500,copyW:1152,copyH:75}
+};
 export function validateDesign(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||!COMPOSITIONS.includes(value.composition))throw new Error('Unsupported design composition');
  const result=/** @type {any} */({composition:value.composition,eyebrow:textValue(value.eyebrow??'','design eyebrow',300),summary:textValue(value.summary??'','design summary',8000),items:[]});
@@ -23,6 +29,10 @@ export function validateDesign(value){
  if(value.columns!==undefined){if(!Array.isArray(value.columns)||value.columns.length>8)throw new Error('A table supports up to 8 columns');result.columns=value.columns.map(s=>textValue(s,'column',300));}
  if(value.rows!==undefined){if(!Array.isArray(value.rows)||value.rows.length>20)throw new Error('A table supports up to 20 rows');result.rows=value.rows.map(row=>{if(!Array.isArray(row)||row.length>8)throw new Error('Invalid table row');return row.map(cell=>textValue(cell,'table cell',1500));});}
  if(value.image!==undefined){if(typeof value.image!=='string'||value.image.length>3*1024*1024||!imagePattern.test(value.image))throw new Error('Design image must be a PNG or JPEG data URL under 3 MB');result.image=value.image;}
+ if(value.pictureLayout!==undefined){
+  if(typeof value.pictureLayout!=='string'||!Object.hasOwn(pictureLayouts,value.pictureLayout))throw new Error('Unknown picture layout');
+  result.pictureLayout=value.pictureLayout;
+ }
  if(value.caption!==undefined)result.caption=textValue(value.caption,'caption',1000);
  if(value.footer!==undefined)result.footer=textValue(value.footer,'footer',300);
  return result;
@@ -217,8 +227,11 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
    const columns=design.columns?.length?design.columns:['項目 / Item','說明 / Detail'],rows=design.rows?.length?design.rows:items.map(item=>[item.label,item.detail]),cw=1152/columns.length,rh=Math.min(62,380/(rows.length+1));
    rect(64,238,1152,rh,fg);columns.forEach((label,i)=>text(label,78+i*cw,246,cw-28,rh-12,23,{color:bg,bold:true,min:15}));rows.forEach((row,r)=>{const y=238+(r+1)*rh;if(r%2===0)rect(64,y,1152,rh,panel);line(64,y+rh,1152);row.forEach((cell,c)=>text(cell,78+c*cw,y+8,cw-28,rh-12,21,{min:14}));});
   }else if(composition==='image'){
-   if(design.image)add({type:'image',image:design.image,x:64,y:231,w:790,h:395,fit:'contain'});else {rect(64,231,790,395,panel);text('加入你的圖片／Add your image',98,385,720,60,27,{color:muted,align:'center'});}
-   text(design.summary||items.map(item=>[item.label,item.detail].filter(Boolean).join('：')).join('\n\n'),895,243,321,310,25,{min:17});text(design.caption||'',895,571,321,64,17,{color:muted,min:14});
+   const {x,y,w,h,copyX,copyY,copyW,copyH}=pictureLayouts[design.pictureLayout||'left'];
+   if(design.image)add({type:'image',image:design.image,x,y,w,h,fit:'contain'});
+   else {rect(x,y,w,h,panel);text('加入你的圖片／Add your image',x+16,y+h/2-24,w-32,64,22,{color:muted,align:'center'});}
+   text(design.summary||items.map(item=>[item.label,item.detail].filter(Boolean).join('：')).join('\n\n'),copyX,copyY,copyW,copyH,25,{min:17});
+   text(design.caption||'',copyX,copyY+copyH+12,copyW,58,17,{color:muted,min:14});
   }else if(composition==='cycle'||composition==='hub'){
    const cx=325,cy=439,r=143,n=items.length,points=items.map((item,i)=>({item,x:cx+Math.cos(-Math.PI/2+i*Math.PI*2/n)*r,y:cy+Math.sin(-Math.PI/2+i*Math.PI*2/n)*r}));
    if(composition==='hub'){points.forEach(p=>add({type:'line',x:Math.min(cx,p.x),y:Math.min(cy,p.y),w:Math.abs(p.x-cx),h:Math.abs(p.y-cy),color:lineColor,width:2,flip:(p.x<cx)!==(p.y<cy)}));add({type:'ellipse',x:265,y:379,w:120,h:120,fill:accent,stroke:''});text('主題',275,418,100,42,23,{color:bg,align:'center',min:18});}
