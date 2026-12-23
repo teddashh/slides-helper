@@ -29,7 +29,11 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   creating=false;
  }
  function apply(next){accept(next);render();}
- function close(){flushEdits();iconUI.mount();notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
+ function close(){
+  flushEdits();
+  key='';referenceImage='';
+  for(const input of panel.querySelectorAll('input[type=password]'))input.value='';
+  iconUI.mount();notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
  function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=clone((fresh?briefStore.read()?.sources:getDeck()?.workflow?.input.sources)||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
  const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
@@ -169,7 +173,10 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   if(!externalServices)return;
   const box=make('details','','ai-stage');box.append(make('summary',label));
   box.append(make('p',tr('送出後，本階段素材與簡報內容將傳至 OpenRouter 免費模型；視覺審查與改稿會傳送目前投影片截圖、相關修改指示及審查意見，參考設計會傳送選取的圖片。金鑰只留在頁面記憶體。','This stage sends source and slide content to OpenRouter free models. Review and redesign include the rendered slide, recent instructions and review notes; reference redesign includes your selected image. The key stays in page memory.'),'small'));
-  const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{key=credential.input.value;};
+  const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{
+   key=credential.input.value;
+   for(const input of panel.querySelectorAll('.ai-stage input[type=password]'))if(input!==credential.input)input.value=key;
+  };
   const verify=make('input');verify.type='checkbox';verify.id='verify-'+stage;
   const scope=make('select');
   if(stage==='proof'){

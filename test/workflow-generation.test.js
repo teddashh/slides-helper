@@ -122,3 +122,24 @@ test('a labeled storyboard gives visual continuity without becoming a borrowed i
  assert.deepEqual(ctx.images,['current','storyboard']);assert.deepEqual(ctx.storyboardPages,[1,3]);
  assert.equal(parts[2].image_url.url,pixel);assert.ok(!JSON.stringify(deck).includes(pixel));
 });
+test('an untrusted provider cannot loop through unlimited searches or execute other tools',async t=>{
+ const db=new DatabaseSync(':memory:');let count=0,name='search_icons';
+ const service=new GenerationService({database:db,fetchImpl:async()=>{
+  count++;
+  return Response.json({choices:[{message:{tool_calls:[{id:'lookup',type:'function',function:{name,arguments:'{"queries":["book"]}'}}]}}]});
+ }});
+ t.after(()=>{service.close();db.close();});
+ const task={...base,stage:'redesign',deck:approved,slideIndex:1,options:{iconTools:true}};
+ await assert.rejects(service.begin(task).run(),/excessive/);assert.equal(count,3);
+ name='open_url';
+ await assert.rejects(service.begin(task).run(),/Invalid icon tool/);assert.equal(count,4);
+ assert.equal(service.status().active,false);
+});
+test('cancelling during conversion reclaims the proof task and never sends the captured pages',async t=>{
+ const db=new DatabaseSync(':memory:');let sent=false;
+ const service=new GenerationService({database:db,render:(_,signal)=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true})),fetchImpl:async()=>{sent=true;throw new Error('Unexpected');}});
+ t.after(()=>{service.close();db.close();});
+ const task=service.begin({...base,stage:'proof',deck:approved});
+ const operation=task.run();task.cancel();
+ await assert.rejects(operation,/cancelled/);assert.equal(sent,false);assert.equal(service.status().active,false);
+});

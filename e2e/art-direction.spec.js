@@ -70,3 +70,12 @@ test('visual comparisons use the desktop space and fit a phone without horizonta
   await page.keyboard.press('Escape');
  }
 });
+test('closing the studio clears the AI key from the closed panel and the next deck',async({page})=>{
+ await outline(page);await page.locator('#outline-approve').click();
+ const box=page.locator('.ai-stage').first();
+ await box.locator('summary').click();await box.locator('input[type=password]').fill('local-fixture-only');
+ await page.locator('.workflow-heading button').click();
+ expect(await page.locator('.ai-stage input[type=password]').evaluateAll(fields=>fields.every(field=>!field.value))).toBe(true);
+ await page.locator('#workflow-resume').click();
+ await expect(box.locator('input[type=password]')).toHaveValue('');
+});
