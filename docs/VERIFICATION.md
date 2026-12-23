@@ -2,16 +2,33 @@
 
 Verified 2026-12-23 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
 
-- **97 unit/API tests and 42 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
+- **112 unit/API tests and 60 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
 - All twelve static templates completed review, approval and private practice at 390, 768 and 1440 px. A two-tab test blocks an IndexedDB write during an immediate reload and verifies the recovered draft. Tests also cover silent draft preview, direct page correction, approval after reload, private practice isolation and the omission of scripts from audience messages.
 - Acceptance covers material → competing outlines → editable plans → design → review → versions → bilingual editions → finalization → presentation. Additional paths cover existing rich-deck adoption, structural edit reconciliation, required sources, component replacement, icon copy/paste, all AI stages, single-slide export, talk/demo scripts, and WAV playback/download.
 - CPU tests exercise actual LibreOffice/Poppler conversions, disconnect cancellation and child reaping, malformed archives, input/output limits, and three consecutive cancelled PDF subprocesses. SQLite tests cover conflicts, revision history, and isolation. Browser tests cover cross-tab drafts, oversized edits followed by reload, audience privacy, and drawing replay.
 - NotebookLM tests cover owner-scoped credentials, imports, task generation/polling/resumption/cancellation, global process admission and transient retry. The installed `notebooklm-py` 0.8.7 API and CLI were inspected; a real Python adapter ran against an offline fake package. No real Google session was used.
 - All 6,870 catalog icons passed native-vector conversion validation. All 72 example slides passed layout-bounds checks. A real LibreOffice-rendered PPTX, twelve-theme content contact sheet, icon picker, workflow editor, and mobile NotebookLM panel were inspected.
 - Browser/server rendering shares scene geometry. A screenshot regression verifies that local theme artwork survives the actual PNG capture used by visual review.
-- The final static artifact is 18,772,371 bytes, below the 20 MiB limit, with 39 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
+- The final static artifact is 19,708,187 bytes, below the 20 MiB limit, with 42 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
 - CodeGraph was refreshed after functional changes and checked for circular imports and affected callers. One independent adversarial review found a HIGH history-list memory issue: full snapshots were loaded merely to return titles. A covering summary index and projection fix it without changing stored decks or API responses. A red-to-green allocation test also verifies pre-upgrade databases, history order, restore, and delete.
 - Public tracked text and reachable commit history are scanned for known private identifiers and credential patterns. This release check does not establish coverage of every possible secret format.
+
+## Studio and recovery checks
+
+The browser suite now also covers revisiting an outline after slide design, restoring unfinished material without a provider key, editing a component through autosave and JSON export, selecting source images, cancelling theme changes and dragging an icon across the edge of a slide. The oversized recovery case interrupts the main database writer and reloads twice. It checks the latest edit and the number of saved decks. A 91-line editing case checks that the 40-point outline representation retains the last line. Two tabs edit shared material, complete an independent outline and reopen both diverging drafts. Another two-tab check exercises Undo and Redo after a conflict without reverting the original deck. The local history case selects two decks in rapid succession, restores the selected snapshot and checks that adding a version preserves the previous one.
+
+The icon picker checks one extra result for pagination and clears old buttons when the query changes. Exact names and localized keywords rank before broad tags. The original catalog order remains available through the default search API. Across 56 keyword and library combinations, paging through ranked and default results returned the same IDs without duplicates.
+
+These isolated measurements on a shared host used two warm-up pairs and eleven timed pairs, alternating execution order. Each row compares a change with its immediate baseline. Overlapping measurements must not be added together.
+
+| Operation | Before, median | After, median | Output check |
+| --- | ---: | ---: | --- |
+| Create designs from a 30-page outline with 87 observations | 90.74 ms | 11.91 ms | Equal deck after normalizing generated version IDs and timestamps |
+| Read 64 deck records alongside 64 unrelated 200,000-character histories | 47.4 ms | 3.2 ms | Identical ordered deck records |
+| Switch between pages 6 and 22 in a 30-page outline, including layout | 18.2 ms | 6.5 ms | Same visible page, content, preview count and dimensions |
+| Load the local library of 64 decks with ten saved revisions each | 123.8 ms | 6.8 ms | Same 64 cards and ten snapshots available on opening the selected deck |
+
+The last row starts at the IndexedDB deck query and ends when template fetching begins on a migrated library. It excludes network transfer, first-time migration and rendering. The history fixtures had 20,000-character notes per snapshot. Switching pages left unsent model instructions intact. Model and NotebookLM checks used local substitutes.
 
 ## Reproduce
 
@@ -33,7 +50,7 @@ All three scripts warm each path three times, alternate nine samples per path, a
 
 | Workload | Previous median | Improved median | Output check |
 | --- | ---: | ---: | --- |
-| 96 icon searches across 12 English/Chinese queries, 6,870 icons | 1,593.25 ms | 292.66 ms | 1,950 deep-equal query/limit/offset/library combinations |
+| 96 icon searches across 12 English/Chinese queries, 6,870 icons | 145.58 ms | 26.23 ms | 1,950 deep-equal query/limit/offset/library combinations |
 | List 60 decks containing 1,800 slides and substantial notes | 32.56 ms | 10.02 ms | All 60 summaries deep-equal |
 | List 12 revisions of a 4,195,106-byte deck | 638.69 ms | 0.14 ms | Identical 912-byte history result |
 

@@ -117,6 +117,17 @@ The optional `deck.workflow` contains:
 | `variants` | English/Traditional Chinese editions, at most one per language |
 | `log`, `failure?` | Last 50 stage messages and optional `{stage,message,at}` failure record |
 
+During either outline planning or slide design, pass the complete ordered page list to `updateOutline(deck,{title,slides})`. Retain each existing page ID when editing or reordering. New pages need a unique ID. The editor keeps unchanged designs and speaker material, drops obsolete review reports and clears stale translations. For example, to move the second content page before the first in a deck with at least three pages, use
+
+```js
+const [cover, first, second, ...rest] = deck.workflow.outline
+const revised = updateOutline(deck, { slides: [cover, second, first, ...rest] })
+```
+
+Long adopted slides keep adjacent lines together within the 40-point limit. Use `completePoints: true` in the outline patch only when all lines are visible and editable. By default the editor recovers a matching tail omitted by earlier 40-point projections.
+
+The browser stores unfinished material separately from the deck library. The draft excludes model credentials. Saving replaces only the material revision opened in this tab. Concurrent edits create separately resumable drafts. A compact title list keeps images out of the draft picker. Successful creation clears the pending material. Large pending deck edits can use a separate IndexedDB recovery store. On startup the app checks revisions before retrying writes. Once migration completes, selecting a deck loads its local history on demand.
+
 Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableLayouts(plan)` to edit the outline and ranked layout choices. `approveOutline()` checks mandatory source coverage before creating designs. `reviewDeck(deck,{repair:true})` performs bounded local layout repair and checks source text against rendered content; text hidden only in notes does not count as visible evidence. The browser also measures actual rendered text overflow.
 
 `redesignSlide(deck,index,options)`, `saveSlideVersion(deck,index,label)`, and `restoreSlideVersion(deck,index,versionId)` support targeted edits and restoration. `finalizeWorkflow()` requires passing reports; `reopenWorkflow()` returns a finalized deck to design. `recordWorkflowFailure(deck,stage,message)` and `resumeWorkflow(deck)` preserve accepted artifacts after a failed stage.
@@ -186,6 +197,8 @@ data: {"stage":"designing","message":"Designing each approved slide"}
 event: complete
 data: {"deck":{...},"quota":{...}}
 ```
+
+The browser reads both generation entry points with `generationEvents(response.body)`. It reassembles split UTF-8 and CRLF data, caps the stream at 24 MiB and stops at the first terminal event. A missing completion preserves the accepted content. A stalled connection gets up to 250 ms to close after its terminal event.
 
 Errors after streaming begins use `event: error` with `{error,status,quota}`. This is stage/progress streaming, not token streaming. Use a POST `fetch()` and read its response stream. Abort the fetch or close the response to cancel. A completed deck is returned to the caller and is not automatically written to `/api/decks`.
 

@@ -1,6 +1,6 @@
 # Upstream review
 
-Verified 2026-12-22 using GitHub repository metadata and remote default-branch SHA. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
+Verified 2026-12-23 using GitHub repository metadata and remote default-branch SHA. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
 
 | Reference | Previous reference SHA | Current SHA | License | Status |
 |---|---|---|---|---|
@@ -18,6 +18,8 @@ Verified 2026-12-22 using GitHub repository metadata and remote default-branch S
 - huashu-design updates typography/font fallback disclosure and delivery checks. System font families avoid additional font downloads.
 - notebooklm-py 0.8.7 is supported by the optional CPU Python adapter: account connections, notebook/source/report/note/infographic selection, report/study-guide generation, polling, cancellation, and resumption all have UI entry points. The installed API and CLI were checked and the adapter exercised against an offline fake package. Real Google sessions are not bundled or used in release tests. [Setup and boundaries](docs/API.md#notebooklm-setup).
 - ai-ppt-generator and AiPPT default branches have not moved since the previously checked snapshots. AiPPT is GPL-3.0; its source and templates are not copied into the independently implemented public app.
+
+The studio and canvas use the same bundled icon catalog, selection controls and clipboard. Six illustrated covers use the complete local artwork. No new upstream files or licenses were required for these changes.
 
 ## Integration boundary
 

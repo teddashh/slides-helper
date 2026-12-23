@@ -27,9 +27,11 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 
 ## The design workflow
 
-1. **Material and brief:** set audience, purpose, language, page count, and cover details. Add text, PDF, PPTX, PNG/JPEG; distinguish required sources from references. Choose automatic page count, one-page infographic, or two-page proposal.
-2. **Outline and proposals:** compare narratives, edit page content and separate image/diagram plans, inspect ranked layout candidates, and select automatic or pinned compositions before approval.
-3. **Slide design:** edit text, labels, tables, and explicitly supplied values. Replace an icon, image, or diagram component, or redesign the whole slide. Reference choices specify what content, layout, imagery, concept, and style to take or preserve.
+![Design studio with the botanical cover, page thumbnails and icon picker](public/design-studio.png)
+
+1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Design a presentation** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
+2. **Plan the outline.** Compare the three local proposals. Select a page in the sidebar to insert, reorder or remove slides. Link an original image, edit the image and diagram plans and compare layouts with your own content. Pin a composition and choose **Approve outline and design**.
+3. **Design each slide.** Open the [theme picker](docs/theme-picker.png) to compare twelve styles on your cover and a content page. Apply a theme to the whole deck when ready. Edit text, labels, tables and values, replace a component or specify which parts of a reference image to adopt. Going back to reorder the outline retains designs, scripts and versions on unaffected slides.
 4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional free-model screenshot reviews.
 5. **Review & finalize.** Check the order and content in the thumbnail grid. Select a thumbnail to enlarge it. Fix missing titles, missing required material and text overflow before selecting **Finalize deck**. Blank decks, templates and imports can use the same review directly from the canvas.
 6. **Choose how to present.** Select **Present** to go live. For a private run, select **Prepare rehearsal** to edit scripts, timings, demo sections and CPU narration. **Start practice** keeps the session on the speaker’s screen. Press Esc to return to rehearsal, then **Back to final deck**.
@@ -44,7 +46,7 @@ Existing rich templates retain their design, icons, and slide IDs when entering 
 
 - **12 classic themes, 72 editable examples:** editorial, Swiss grid, ink, Bauhaus, Art Deco, botanical, architecture, ocean, terracotta, forest, monochrome, and academic. Six ImageGen backgrounds keep text separate. [Artwork prompts](templates/PROMPTS.md).
 - **14 compositions:** cover, editorial, comparison, process, timeline, metrics, bar chart, table, image, quote, section, icon grid, cycle, and hub.
-- **6,870 MIT-licensed generic icons:** Chinese/English search, categories, insertion, copy/paste, position, size, color, and rotation. Vector data loads on first use without a CDN. [Provenance and notices](core/assets/README.md).
+- **6,870 bundled icons.** Search in English or Chinese or browse by category in the studio or canvas. The [icon picker](docs/icon-library.png) ranks matching names and translations ahead of related tags. Insert an icon and drag it on the slide, or set its coordinates, size, color and rotation. Copy and paste across slides to make independent layers. Vector data loads on first use. [Provenance and notices](core/assets/README.md)
 
 Browser previews and PPTX share layout geometry. Text, diagrams, and icons export as editable objects. Visual PPTX import keeps slide images and notes; text import reflows extracted content. JSON retains workflow artifacts, sources, and versions. PowerPoint animations and embedded media are not imported.
 
@@ -75,7 +77,7 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 | SQLite, PPTX import/export, PDF text extraction, optional free AI | Requires local server | Yes |
 | Visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
-Browser drafts use IndexedDB. On reload, the tab stages pending edits for recovery and checks their revisions on startup. Image-heavy decks may exceed session storage. Wait for **Saved in browser** before leaving. Clearing site data deletes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration selects local voices only.
+The browser keeps drafts in IndexedDB and loads local history when you open a deck. On reload it checks pending edits against saved revisions. Image-heavy edits that exceed session storage use a separate IndexedDB recovery store. Wait for **Saved in browser** before leaving. Clearing site data removes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration uses local voices.
 
 ## Configuration and verification
 
@@ -100,7 +102,7 @@ node --expose-gc scripts/benchmark-history.mjs
 
 Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface tests, static build/link checks, and Chromium end-to-end tests. Install the CPU tools above for conversion and narration tests.
 
-All 97 unit/API tests and 42 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
+All 112 unit/API tests and 60 browser tests passed. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 
