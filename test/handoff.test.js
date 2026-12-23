@@ -1,3 +1,5 @@
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
@@ -31,6 +33,14 @@ test('portable agent project includes the actual export, images, decisions and s
  assert.equal(updated.slides[1].title,'A better reading routine');
  assert.deepEqual(updated.slides[0],source.slides[0]);assert.deepEqual(updated.slides[2],source.slides[2]);
  assert.throws(()=>run(source.slides[1].id));
+ const render=(port,output)=>promisify(execFile)(process.execPath,['resume.mjs','--render','edited.json',output,String(port)],{cwd:dir});
+ await assert.rejects(render('https://example.invalid','other.zip'),/local port/);
+ await render(app.address().port,'checked.zip');
+ const checked=await JSZip.loadAsync(await readFile(path.join(dir,'checked.zip')));
+ assert.ok(checked.file('references.json'));
+ assert.equal(JSON.parse(await checked.file('project.json').async('string')).slides[1].title,'A better reading routine');
+ assert.notDeepEqual(await checked.file('preview/002.jpg').async('nodebuffer'),await zip.file('preview/002.jpg').async('nodebuffer'));
+ assert.deepEqual(await checked.file('preview/003.jpg').async('nodebuffer'),await zip.file('preview/003.jpg').async('nodebuffer'));
 });
 test('PowerPoint verification sends actual rendered images and rechecks only the repaired slide',async t=>{
  const trace=[];
