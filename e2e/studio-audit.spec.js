@@ -288,3 +288,22 @@ test('long imported page keeps its final lines through outline autosave and relo
  await page.locator('#deck-list button').first().click();
  await expect(page.locator('#slide-body')).toHaveValue(revised);
 });
+
+test('icon search clears stale choices and ranks exact names before matching tags',async({page})=>{
+ await outline(page);
+ await page.click('#outline-approve');
+ await page.click('#icon-open');
+ const first=page.locator('#icon-grid button').first();
+ await expect(first).toBeVisible();
+ for(const [term,name] of [['植物','plant'],['tree','tree'],['book','book']]){
+  const count=await page.locator('#icon-search').evaluate((input,value)=>{
+   input.value=value;
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   return document.querySelectorAll('#icon-grid button').length;
+  },term);
+  expect(count).toBe(0);
+  await expect(first).toHaveAttribute('aria-label',name);
+ }
+ await first.click();
+ await expect(page.locator('#workflow-preview [data-icon]')).toHaveCount(1);
+});

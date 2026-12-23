@@ -90,3 +90,13 @@ test('editing a numeric field keeps the linked detail in sync without changing u
  editMetric(item,'detail','Surveyed users');assert.equal(item.value,undefined);
  editMetric(item,'value','42');assert.equal(item.detail,'Surveyed users');
 });
+
+test('ranked icon pages prioritize the requested symbol without changing catalog order or dropping results',()=>{
+ for(const [query,name] of [['tree','tree'],['植物','plant'],['book','book'],['arrow left','arrow left']]){
+  const all=searchIcons(query,'',500);
+  const ranked=searchIcons(query,'',500,0,true);
+  assert.equal(ranked[0].name,name);
+  assert.deepEqual(ranked.map(i=>i.id).sort(),all.map(i=>i.id).sort());
+  assert.deepEqual(searchIcons(query,'',5,2,true),ranked.slice(2,7));
+ }
+});

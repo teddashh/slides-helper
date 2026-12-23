@@ -44,11 +44,15 @@ export function setupIcons({getSlide:canvasSlide,getLanguage,update:editCanvas,n
  }
  dialog.addEventListener('close',()=>{clearTimeout(timer);generation++;pick=null;});
  function insert(icon){if(pick){const callback=pick;pick=null;callback(icon);dialog.close();return;}const list=getSlide()?.icons||[];const item={id:crypto.randomUUID(),icon,x:75,y:20,w:10,h:10,color:'#242624',rotation:0};selected=item.id;apply([...list,item]);dialog.close();}
- async function results(){const token=++generation;const rows=searchIcons(search.value,library.value,60,offset);grid.replaceChildren();status.textContent=tr('載入圖示…','Loading icons…');previous.disabled=offset===0;next.disabled=searchIcons(search.value,library.value,1,offset+60).length===0;
+ async function results(){const token=++generation;const rows=searchIcons(search.value,library.value,61,offset,true);grid.replaceChildren();status.textContent=tr('載入圖示…','Loading icons…');previous.disabled=offset===0;next.disabled=rows.length<=60;if(!next.disabled)rows.pop();
   try{const nodes=await Promise.all(rows.map(async icon=>{const button=make('button','','icon-choice');button.title=icon.name;button.setAttribute('aria-label',icon.name);button.dataset.icon=icon.id;const image=make('img');image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(await iconSVG(icon.id,'#242624'))}`;image.alt='';button.append(image,make('span',icon.name));button.onclick=()=>{try{insert(icon.id);}catch(e){notify(e.message);}};return button;}));if(token!==generation)return;grid.replaceChildren(...nodes);status.textContent=rows.length?tr(`第 ${offset+1}–${offset+rows.length} 個結果`,`${offset+1}–${offset+rows.length} results`):tr('找不到圖示，試試其他關鍵字。','No icons found. Try another term.');}
   catch(e){if(token===generation)status.textContent=e.message;}
  }
- let timer;search.oninput=()=>{clearTimeout(timer);offset=0;timer=setTimeout(results,120);};library.onchange=()=>{offset=0;void results();};previous.onclick=()=>{offset=Math.max(0,offset-60);void results();};next.onclick=()=>{offset+=60;void results();};
+ let timer;search.oninput=()=>{
+  clearTimeout(timer);generation++;offset=0;grid.replaceChildren();
+  previous.disabled=next.disabled=true;status.textContent=tr('搜尋中…','Searching…');
+  timer=setTimeout(results,120);
+ };library.onchange=()=>{clearTimeout(timer);offset=0;void results();};previous.onclick=()=>{offset=Math.max(0,offset-60);void results();};next.onclick=()=>{offset+=60;void results();};
  function copy(){const item=current();if(!item)return;clipboard=structuredClone(item);void navigator.clipboard?.writeText('slides-helper-icon:'+JSON.stringify(item)).catch(()=>{});notify(tr('圖示已複製，可貼到其他投影片。','Icon copied. Paste it onto another slide.'));render();}
  function paste(value=clipboard){if(!value)return;const icon={...value,id:crypto.randomUUID()};selected=icon.id;apply([...(getSlide()?.icons||[]),icon]);}
  function render(){
