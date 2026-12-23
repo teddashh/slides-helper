@@ -45,10 +45,32 @@ export function startWorkflow(value,theme='editorial'){
  deck.workflow={version:1,stage:'outline',engine:'local',input,proposals,selectedProposal:0,outline:clone(proposals[0].slides),reports:[],sourceCoverage:[],versions:{},variants:[],log:[]};
  log(deck.workflow,'outline','Created three rules-based proposals from the supplied material.');return validateDeck(deck);
 }
+function itemText(item){return item.detail?item.label+': '+item.detail:item.label;}
+// Rebuild only text that was mechanically parsed into editable items. Preserve
+// independent source prose on imported designs and original table structure.
+function syncItemText(slide,before){
+ if(!before?.design||!slide.design||before.body!==slide.body||before.design.composition!==slide.design.composition)return;
+ if(['table','cover','quote','image','section'].includes(slide.design.composition))return;
+ const previous=before.design.items,items=slide.design.items;
+ if(previous.length!==items.length||items.every((item,i)=>itemText(item)===itemText(previous[i])))return;
+ const lines=before.body.split('\n');
+ const parsed=designSlide(before).items;
+ if(lines.length!==items.length||parsed.length!==items.length||!parsed.every((item,i)=>itemText(item)===itemText(previous[i])))return;
+ const body=lines.map((line,i)=>{
+  const item=items[i];
+  if(itemText(item)===itemText(previous[i]))return line;
+  const prefix=line.match(/^\s*(?:[-*•]\s*)?/)?.[0]||'';
+  const separator=line.includes('：')?'：':': ';
+  return prefix+item.label+(item.detail?separator+item.detail:'');
+ }).join('\n');
+ if(body.length<=8000)slide.body=body;
+}
 function outlineFromSlide(slide){
  const legacyLayouts={title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'};
  const layout=slide.design?.composition||legacyLayouts[slide.layout],hasImage=Boolean(slide.image||slide.design?.image);
- const content=[slide.body,slide.design?.summary,...(slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.design?.rows||[]).flat()].filter(Boolean).join('\n');
+ const design=slide.design;
+ const table=design?.composition==='table'&&design.columns?.length?[design.columns,...(design.rows||[])].map(row=>row.join(' | ')):[];
+ const content=table.length?table.join('\n'):slide.body||design?.items.map(itemText).join('\n')||design?.summary||'';
  return {id:slide.id,title:slide.title,intent:slide.notes.slice(0,1000),keyPoints:units(content).slice(0,40),visual:hasImage?'image':'diagram',imagePlan:hasImage?'Retain the existing supplied image unchanged.':'Keep the existing icon and visual assets.',diagramPlan:`Retain the existing ${layout} composition and editable elements.`,layout,pinned:true,sourceIds:[]};
 }
 /** Attach review controls to existing slides without recomposing their content or assets. */
@@ -72,7 +94,10 @@ export function replaceWorkflowSlides(value,slides){
  const previous=new Map(deck.slides.map(slide=>[slide.id,slide])),plans=new Map(workflow.outline.map(plan=>[plan.id,plan]));
  const retained=new Set(result.slides.map(slide=>slide.id)),changed=new Set(result.slides.filter(slide=>JSON.stringify(slide)!==JSON.stringify(previous.get(slide.id))).map(slide=>slide.id));
  workflow.outline=result.slides.map(slide=>{
-  const plan=plans.get(slide.id),before=previous.get(slide.id),derived=outlineFromSlide(slide);
+  const plan=plans.get(slide.id),before=previous.get(slide.id);
+  if(plan&&before&&!changed.has(slide.id))return plan;
+  syncItemText(slide,before);
+  const derived=outlineFromSlide(slide);
   if(!plan||!before)return derived;
   const old=outlineFromSlide(before);
   for(const field of ['title','intent','keyPoints','layout','visual'])if(JSON.stringify(derived[field])!==JSON.stringify(old[field]))plan[field]=derived[field];

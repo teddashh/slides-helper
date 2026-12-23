@@ -176,3 +176,19 @@ test('removing, adding and restoring a designed page never leaves stale outline 
  assert.equal(restored.workflow.outline[1].title,initial.slides[1].title);
  assert.deepEqual(restored.slides[1],initial.slides[1]);
 });
+
+test('returning to the outline uses current editable items once and omits stale source duplicates',()=>{
+ const existing=createDeck('Reading room');
+ existing.slides.push(createSlide());
+ const page=existing.slides[1];
+ page.title='Findings';page.body='Survey: 18 sites\nGrowth: 24%';
+ page.design=designSlide(page,'editorial');
+ const adopted=adoptWorkflow(existing);
+ assert.deepEqual(adopted.workflow.outline[1].keyPoints,['Survey: 18 sites','Growth: 24%']);
+ const slides=structuredClone(adopted.slides);
+ slides[1].design.items[1].detail='32%';
+ const changed=replaceWorkflowSlides(adopted,slides);
+ assert.deepEqual(changed.workflow.outline[1].keyPoints,['Survey: 18 sites','Growth: 32%']);
+ assert.equal(changed.slides[1].body,'Survey: 18 sites\nGrowth: 32%');
+ assert.equal(adopted.slides[1].body,page.body);
+});
