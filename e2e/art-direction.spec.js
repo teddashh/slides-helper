@@ -79,3 +79,25 @@ test('closing the studio clears the AI key from the closed panel and the next de
  await page.locator('#workflow-resume').click();
  await expect(box.locator('input[type=password]')).toHaveValue('');
 });
+test('first redesign after a rejected review sees the problem, the page and neighboring images, then verifies PowerPoint',async({page,request})=>{
+ await outline(page);await page.locator('#outline-approve').click();
+ await page.locator('.workflow-steps button').last().click();
+ await page.locator('#review-slide').selectOption('1');
+ const review=page.locator('.ai-stage').filter({has:page.locator('#stage-status-review')});
+ await review.locator('summary').click();await review.locator('input[type=password]').fill('test-resume-key');
+ await review.locator('textarea').fill('MOCK_VISUAL_FAILURE');
+ await review.locator('button.primary').click();
+ await expect(page.locator('.review-card').nth(1)).toContainText('Move the crowded heading');
+ await expect(page.locator('#workflow-finalize')).toBeDisabled();
+ await page.locator('[data-edit-slide="1"]').click();
+ const change=page.locator('.ai-stage').filter({has:page.locator('#stage-status-redesign')});
+ await change.locator('summary').click();await change.locator('textarea').fill('Apply the previous finding to page two.');
+ await change.locator('#verify-redesign').check();await request.delete('/__fixture__/calls');
+ await change.locator('button.primary').click();
+ await expect(page.locator('.workflow-log')).toContainText('powerpoint',{timeout:18000});
+ await expect(page.locator('#workflow-finalize')).toBeEnabled();
+ const calls=await (await request.get('/__fixture__/calls')).json();
+ expect(calls.map(c=>c.kind)).toEqual(['design','review']);
+ expect(calls[0].priorFinding).toBe(true);expect(calls[0].images).toBe(2);
+ expect(calls[1].jpeg).toBe(true);
+});
