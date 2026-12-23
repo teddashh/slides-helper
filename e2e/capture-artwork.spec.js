@@ -12,7 +12,7 @@ test('rendered AI review includes the actual local cover artwork',async({page})=
    const artwork=await load('/'+theme.cover),actual=await load(captured),expectedCanvas=document.createElement('canvas'),actualCanvas=document.createElement('canvas');
    for(const canvas of [expectedCanvas,actualCanvas]){canvas.width=1280;canvas.height=720;}
    const expected=expectedCanvas.getContext('2d'),observed=actualCanvas.getContext('2d');expected.fillStyle=theme.background;expected.fillRect(0,0,1280,720);
-   const scale=Math.max(608/artwork.width,720/artwork.height),w=artwork.width*scale,h=artwork.height*scale;expected.drawImage(artwork,672+(608-w)/2,(720-h)/2,w,h);observed.drawImage(actual,0,0);
+   const scale=Math.max(1280/artwork.width,720/artwork.height),w=artwork.width*scale,h=artwork.height*scale;expected.drawImage(artwork,(1280-w)/2,(720-h)/2,w,h);observed.drawImage(actual,0,0);
    let darkest={sum:765,x:0,y:0};for(let y=160;y<620;y+=4)for(let x=700;x<1240;x+=4){const pixel=expected.getImageData(x,y,1,1).data,sum=pixel[0]+pixel[1]+pixel[2];if(sum<darkest.sum)darkest={sum,x,y};}
    const reference=[...expected.getImageData(darkest.x,darkest.y,1,1).data],pixel=[...observed.getImageData(darkest.x,darkest.y,1,1).data];return {reference,pixel,difference:reference.slice(0,3).reduce((sum,value,i)=>sum+Math.abs(value-pixel[i]),0),darkness:darkest.sum};
   });

@@ -49,3 +49,24 @@ test('local licensed catalog restores thousands of searchable icons with safe co
  assert.equal(placed[0].x,20);
  assert.throws(()=>validateIcons([{...placed[0],x:99}]));
 });
+
+test('all six illustrated themes render the complete 16:9 artwork and reserve the left text area',()=>{
+ for(const id of ['architecture','deco','ink','atlas','botanical','bauhaus']){
+  const cover='templates/assets/'+id+'.png';
+  const scene=composeSlide({...base,body:'Content',layout:'title'},{id,cover},0,4,base.title);
+  const art=scene.nodes.find(node=>node.type==='image');
+  assert.deepEqual([art?.x,art?.y,art?.w,art?.h,art?.image],[0,0,1280,720,cover]);
+  assert.equal(scene.nodes.filter(node=>node.text===base.title).length,1);
+  assert.ok(scene.nodes.find(node=>node.text===base.title).w<=680);
+ }
+});
+test('an editorial lead repeated as the headline appears once, preserving the editable source',()=>{
+ const slide={...base,body:base.title+'\n訪談：提出具體問題'};
+ const scene=composeSlide(slide,{},1,3,base.title);
+ const text=scene.nodes.map(node=>node.text);
+ assert.equal(text.filter(value=>value===base.title).length,1);
+ assert.ok(text.includes('訪談'));assert.ok(text.includes('提出具體問題'));
+ assert.equal(scene.source.items[0].label,base.title);
+ const short=composeSlide({...base,body:base.title},{},1,2,base.title);
+ assert.equal(short.nodes.filter(node=>node.text===base.title).length,1);
+});
