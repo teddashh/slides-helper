@@ -151,3 +151,34 @@ export function deleteDeckRecord(database, id, expectedRevision) {
     transaction.onabort = () => reject(transaction.error);
   });
 }
+
+// This is the unfinished material form only. It never contains provider settings.
+// While IndexedDB commits, retain a synchronous fallback for an immediate reload.
+export async function openBriefStore(database,namespace,onError){
+ const key='material:unfinished',checkpoint=namespace+'.material.pending';
+ let current=null,revision=0;
+ try{if(database)current=await readDocument(database,key);}catch{onError();}
+ function write(value){
+  current=value;
+  const token=++revision;
+  let checkpointed=false;
+  try{
+   sessionStorage.setItem(checkpoint,JSON.stringify(value));
+   checkpointed=true;
+  }catch{
+   // An older checkpoint must never supersede a larger, successful DB write.
+   try{sessionStorage.removeItem(checkpoint);}catch{/* Session storage unavailable. */}
+  }
+  if(!database){if(!checkpointed)onError();return;}
+  writeDocument(database,key,value).then(()=>{
+   if(revision===token&&checkpointed){
+    try{sessionStorage.removeItem(checkpoint);}catch{onError();}
+   }
+  },onError);
+ }
+ try{
+  const pending=sessionStorage.getItem(checkpoint);
+  if(pending!==null)write(JSON.parse(pending));
+ }catch{if(!database)onError();}
+ return {read:()=>current,write};
+}

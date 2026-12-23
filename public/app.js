@@ -1,7 +1,7 @@
 import {updateSlideBody} from './core/design.js';
 import {isFinalized, reopenWorkflow, replaceWorkflowSlides, updateSpeaker} from './core/workflow.js';
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
-import { checkpointDecks, recoverDecks, openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
+import { openBriefStore, checkpointDecks, recoverDecks, openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
 import { setupSlideExport } from './studio-tools.js';
 import { setupRehearsal } from './rehearsal-ui.js';
 import { setupWorkflow } from './workflow-ui.js';
@@ -769,7 +769,8 @@ async function init() {
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
-  workflowUI = setupWorkflow({ externalServices, getThemes: () => themes, selectSlide: index => {
+  const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
+  workflowUI = setupWorkflow({ briefStore, externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },

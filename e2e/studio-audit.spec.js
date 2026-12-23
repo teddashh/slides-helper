@@ -124,3 +124,23 @@ test('local redesign shortcuts use real icons, honor the layout and keep condens
  expect(deck.slides[1].notes).toContain('擴大服務範圍');expect(deck.slides[1].notes).toContain('負責志工招募');
  expect(deck.slides[1].design.items[0].icon).toBe('tabler-outline/book');
 });
+
+test('recover an unfinished brief and pending sources, never a credential, then clear on creation',async({page})=>{
+ await page.goto('/');await page.click('#workflow-start');
+ await page.fill('#brief-text','閱讀空間調查。社區訪談。改善動線。');await page.fill('#brief-length','3');
+ await page.fill('#source-text','現場已訪談五位讀者。');await page.click('#source-add');
+ await page.fill('#source-name','尚未加入的素材');await page.fill('#source-text','可在重整後補完');
+ const ai=page.locator('.ai-stage').first();await ai.locator('summary').click();await ai.locator('input[type=password]').fill('NEVER-STASH');
+ await page.click('#language');await expect(page.locator('#brief-text')).toHaveValue(/社區訪談/,{timeout:1700});
+ await page.fill('#brief-audience','社區圖書館');await page.reload();
+ await page.click('#workflow-start');
+ await expect(page.locator('#brief-audience')).toHaveValue('社區圖書館');
+ await expect(page.locator('#source-list .source-row')).toHaveCount(1);
+ await expect(page.locator('#source-text')).toHaveValue('可在重整後補完');
+ await expect(page.locator('.ai-stage input[type=password]')).toHaveValue('');
+ await page.click('#source-add');
+ await page.click('#outline-create');await expect(page.locator('#outline-title')).toBeVisible();
+ await page.locator('.workflow-heading button').click();await page.reload();await page.click('#workflow-start');
+ await expect(page.locator('#brief-text')).toHaveValue('');await expect(page.locator('.source-row')).toHaveCount(0);
+ await page.fill('#brief-text','清除測試');await page.click('#brief-discard');await expect(page.locator('#brief-text')).toHaveValue('');
+});

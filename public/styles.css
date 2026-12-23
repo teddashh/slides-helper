@@ -146,3 +146,5 @@ body:has(.style-gallery[open]){overflow:hidden}
 .design-reference{border-top:1px solid var(--line);padding-top:var(--s3)}
 .design-reference summary{margin-bottom:var(--s4)}
 #slide-redesign{width:100%}
+.brief-status{display:flex;gap:var(--s2);justify-content:space-between;align-items:center;margin-bottom:var(--s4)}
+.brief-status button{font-size:13px}
