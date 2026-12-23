@@ -75,7 +75,7 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 | SQLite, PPTX import/export, PDF text extraction, optional free AI | Requires local server | Yes |
 | Visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
-Browser drafts use IndexedDB; clearing site data deletes them. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration selects local voices only.
+Browser drafts use IndexedDB. On reload, the tab stages pending edits for recovery and checks their revisions on startup. Image-heavy decks may exceed session storage. Wait for **Saved in browser** before leaving. Clearing site data deletes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration selects local voices only.
 
 ## Configuration and verification
 
@@ -100,7 +100,7 @@ node --expose-gc scripts/benchmark-history.mjs
 
 Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface tests, static build/link checks, and Chromium end-to-end tests. Install the CPU tools above for conversion and narration tests.
 
-All 97 unit/API tests and 41 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
+All 97 unit/API tests and 42 browser tests passed. Alternating microbenchmarks with identical outputs reduced median icon-search workload time from 1,593.25 to 292.66 ms and deck-list query time from 32.56 to 10.02 ms. These are specified workloads on a shared host, not whole-interface speed claims. An indexed history summary also removes bulk snapshot loading: listing twelve approximately 4 MiB revisions dropped from a median 638.69 to 0.14 ms. [Evidence and methods](docs/VERIFICATION.md).
 
 ## Demo and license
 
