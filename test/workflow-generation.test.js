@@ -50,3 +50,17 @@ test('reference redesign options reach the provider and preserve chosen current-
  const result=await service.begin({...base,stage:'redesign',deck:approved,slideIndex:1,options:{referenceImage:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==',takeFrom:['style'],keepFrom:['content','layout']}}).run();
  assert.deepEqual(JSON.parse(requests[0].messages[1].content[0].text).options.keepFrom,['content','layout']);assert.equal(result.slides[1].title,approved.slides[1].title);assert.equal(result.slides[1].body,approved.slides[1].body);assert.deepEqual(result.slides[1].design.items,approved.slides[1].design.items);assert.equal(result.slides[1].design.composition,approved.slides[1].design.composition);
 });
+test('resumed redesign identifies the actual page, review, style and images on its first call',async t=>{
+ const deck=structuredClone(approved),pixel='data:image/png;base64,YWJj';
+ deck.theme='swiss';deck.slides[0].notes='';
+ deck.workflow.reports[1].issues.push({code:'visual-review',severity:'error',message:'Fix overlap'});
+ const {service,requests}=fixture(t,()=>({slides:[deck.slides[1]]}));
+ const next=await service.begin({...base,stage:'redesign',deck,slideIndex:1,options:{currentImage:pixel,referenceImage:pixel,takeFrom:['style']}}).run();
+ const parts=requests[0].messages[1].content,ctx=JSON.parse(parts[0].text);
+ assert.equal(ctx.theme.id,'swiss');assert.equal(ctx.theme.font,'Arial');assert.equal(ctx.title,deck.title);
+ assert.equal(ctx.page,2);assert.equal(ctx.sequence[2].id,deck.slides[2].id);
+ assert.equal(ctx.issues.at(-1).message,'Fix overlap');
+ assert.deepEqual(ctx.images,['current','reference']);assert.equal(parts.length,3);
+ assert.deepEqual(next.slides[0],deck.slides[0]);assert.deepEqual(next.slides[2],deck.slides[2]);
+ assert.doesNotMatch(JSON.stringify(next),/YWJj/);
+});

@@ -279,9 +279,10 @@ export function approveOutline(value){const deck=editable(value,['outline']);if(
  for(const slide of result.slides)appendVersion(result.workflow,slide,'Initial design');
  return validateDeck(result);}
 function normalizeIssue(issue){return typeof issue==='string'?{code:'design',severity:'warning',message:issue}:{code:String(issue.code||'design'),severity:issue.severity==='error'?'error':'warning',message:String(issue.message||issue.code||'Review the slide')};}
-export function reviewDeck(value,{repair=false}={}){
+export function reviewDeck(value,{repair=false,only=undefined}={}){
  const deck=editable(value,['design','ready']);
  for(const slide of deck.slides){
+  if(only!==undefined&&slide.id!==only)continue;
   if(repair&&!slide.notes.trim())slide.notes=slide.body;
   const plan=deck.workflow.outline.find(item=>item.id===slide.id);
   if(repair&&slide.design&&!plan?.pinned){
@@ -422,5 +423,5 @@ export function applyAIDesign(value,answer,index,options={}){
  const knownNumbers=new Set((old.body+' '+old.notes+' '+deck.workflow.input.sources.map(source=>source.text).join(' ')).match(/-?\d+(?:\.\d+)?/g)||[]);
  for(const item of deck.slides[target].design?.items||[])if(item.value!==undefined&&!knownNumbers.has(String(item.value)))throw new WorkflowError('AI design introduced a numeric value absent from the supplied material');
  }
- deck.workflow.engine='free-ai';deck=reviewDeck(deck,{repair:true});if(deck.workflow.sourceCoverage.some(result=>!result.covered))throw new WorkflowError('AI design omitted mandatory source material; the previous design is retained');for(const target of targets)appendVersion(deck.workflow,deck.slides[target],'AI design');return validateDeck(deck);
+ deck.workflow.engine='free-ai';deck=reviewDeck(deck,{repair:true,only:deck.slides[index]?.id});if(deck.workflow.sourceCoverage.some(result=>!result.covered))throw new WorkflowError('AI design omitted mandatory source material; the previous design is retained');for(const target of targets)appendVersion(deck.workflow,deck.slides[target],'AI design');return validateDeck(deck);
 }

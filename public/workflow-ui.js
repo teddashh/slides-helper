@@ -167,7 +167,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
  function aiControls(stage,payload,label){
   if(!externalServices)return;
   const box=make('details','','ai-stage');box.append(make('summary',label));
-  box.append(make('p',tr('送出後，本階段素材與簡報內容將傳至 OpenRouter 免費模型；視覺審查會傳送目前投影片截圖，參考設計會傳送選取的圖片。金鑰只留在頁面記憶體。','This stage sends source and slide content to OpenRouter free models. Visual review includes the rendered slide screenshot; reference redesign includes your selected image. The key stays in page memory.'),'small'));
+  box.append(make('p',tr('送出後，本階段素材與簡報內容將傳至 OpenRouter 免費模型；視覺審查與改稿會傳送目前投影片截圖、相關修改指示及審查意見，參考設計會傳送選取的圖片。金鑰只留在頁面記憶體。','This stage sends source and slide content to OpenRouter free models. Review and redesign include the rendered slide, recent instructions and review notes; reference redesign includes your selected image. The key stays in page memory.'),'small'));
   const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{key=credential.input.value;};
   const prompt=field(tr('本階段的修改方向','Instructions for this stage'),'','textarea');
   const status=make('p','','stage-status');status.role='status';status.id=`stage-status-${stage}`;
@@ -503,7 +503,11 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   const current=rail.children[designIndex];
   rail.scrollTop=Math.max(0,current.offsetTop-rail.clientHeight/2+current.offsetHeight/2);
   rail.scrollLeft=Math.max(0,current.offsetLeft-rail.clientWidth/2+current.offsetWidth/2);
-  aiControls('redesign',()=>({deck:save(),slideIndex:designIndex,options:options()}),tr('讓免費 AI 重新設計此頁','Redesign this page with free AI'));
+  aiControls('redesign',async()=>{
+   const deck=save(),slideIndex=designIndex;
+   const currentImage=await captureSlide(deck.slides[slideIndex],getTheme(),slideIndex,deck.slides.length,deck.title);
+   return {deck,slideIndex,options:{...options(),currentImage}};
+  },tr('讓免費 AI 重新設計此頁','Redesign this page with free AI'));
 
  }
  async function inspectRendered(d,activeView){
