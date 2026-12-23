@@ -215,3 +215,23 @@ test('dragging moves only the picked icon and clamps it to the page in both edit
  const deck=await json(page);expect(deck.slides[0].icons[0]).toMatchObject({x:0,y:0});
  expect(deck.slides[1].icons||[]).toHaveLength(0);
 });
+
+test('outline navigation keeps the unsent instruction, page edits and only the active layout previews',async({page})=>{
+ await outline(page);
+ const stage=page.locator('.ai-stage').first();
+ await stage.locator('summary').click();
+ const prompt=stage.locator('textarea');
+ await prompt.fill('Keep the evidence on page two.');
+ await page.click('[data-outline-page="1"]');
+ const visible=page.locator('.outline-card:visible');
+ await visible.locator('.plan-title').fill('移動書站');
+ await page.click('[data-outline-page="3"]');
+ await expect(prompt).toHaveValue('Keep the evidence on page two.');
+ await expect(prompt).toBeVisible();
+ await expect(page.locator('.outline-card[hidden] [data-layout]')).toHaveCount(0);
+ await page.click('[data-outline-page="1"]');
+ await expect(visible.locator('.plan-title')).toHaveValue('移動書站');
+ await expect(visible.locator('[data-layout]').first()).toContainText('移動書站');
+ await page.click('#outline-approve');
+ await expect(page.locator('#design-title')).toHaveValue('移動書站');
+});
