@@ -100,3 +100,17 @@ test('ranked icon pages prioritize the requested symbol without changing catalog
   assert.deepEqual(searchIcons(query,'',5,2,true),ranked.slice(2,7));
  }
 });
+test('short comparison and illustrated lists promote the opening item exactly once with usable semantic icons',()=>{
+ const slide={...base,title:'借閱不必在櫃台排隊。',body:'借閱不必在櫃台排隊。\n自助借還書。\n預約取書。'};
+ for(const composition of ['comparison','icon-grid']){
+  const design=designSlide(slide,composition);
+  const scene=composeSlide({...slide,design});
+  assert.equal(scene.nodes.filter(n=>n.text===slide.title).length,1);
+  assert.ok(reviewDesign(scene).pass);
+  if(composition==='icon-grid'){
+   const icons=scene.nodes.filter(n=>n.type==='icon');
+   assert.equal(icons.length,3);assert.equal(new Set(icons.map(n=>n.icon)).size,3);
+   assert.ok(icons.every(n=>n.w>=80&&!n.icon.endsWith('circle-dot')));
+  }
+ }
+});

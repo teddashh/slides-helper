@@ -31,6 +31,10 @@ export function validateDesign(value){
 const numericDetail=/^(-?\d+(?:\.\d+)?)(\s*[%％]?)$/;
 /** @type {Array<[RegExp,string]>} */
 const visualCues=[
+ [/預約|預訂|reserv|booking/i,'calendar-check'],[/歸還|還書|return/i,'book-upload'],[/借書|借閱|借出|borrow|loan/i,'book-download'],
+ [/跨館|據點|社區|neighborhood|community/i,'building-community'],[/志工|協作|工作坊|volunteer|collaborat|workshop/i,'users-group'],
+ [/資料庫|database/i,'database'],[/雲端|cloud/i,'cloud'],[/伺服器|server/i,'server'],[/報告|文件|report|document/i,'file-text'],
+ [/公告|傳播|宣傳|announce|campaign/i,'speakerphone'],[/驗證|檢核|檢查|verify|checklist/i,'clipboard-list'],
  [/閱讀|圖書|書站|book|read|librar/i,'book'],[/團隊|夥伴|社群|team|people/i,'users'],
  [/時間|日期|季度|schedule|date|month/i,'calendar'],[/成長|比例|指標|growth|metric|%|％/i,'chart-line'],
  [/目標|策略|goal|target/i,'target'],[/位置|地圖|map|location/i,'map'],
@@ -40,9 +44,10 @@ const visualCues=[
 export function setComposition(design,composition){
  design.composition=composition;
  if(composition==='icon-grid'){
-  for(const item of design.items){
+  for(const [index,item] of design.items.entries()){
    const cue=visualCues.find(([pattern])=>pattern.test(item.label+' '+item.detail));
-   item.icon??='tabler-outline/'+(cue?.[1]||'circle-dot');
+   const number='tabler-outline/number-'+(index+1);
+   item.icon??=cue?'tabler-outline/'+cue[1]:iconNames.has(number)?number:'tabler-outline/circle-dot';
   }
  }
  if(['metrics','bar-chart'].includes(composition)){
@@ -143,12 +148,15 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
  }else{
   // Local outlines often promote the first source sentence to a headline.
   // Render that sentence once. Preserve every item in the editable model.
+  const paired=['icon-grid','comparison'].includes(composition)&&items[0]?.label===title&&!items[0].detail&&items.length<=3;
   const repeat=composition==='editorial'&&items[0]?.label===title&&!items[0].detail;
   const leads=repeat?items.slice(1):items;
   if(repeat&&leads.length===0){
    text(eyebrow,64,64,1100,32,18,{color:accent,bold:true});
    line(64,176,92,0,accent,4);
    text(title,64,238,1090,325,72,{font,bold:true,min:30});
+  }else if(paired){
+   text(eyebrow,64,54,1100,36,22,{color:accent,bold:true});
   }else heading();
   const count=Math.max(1,items.length);
   if(composition==='editorial'){
@@ -163,6 +171,17 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
    rest.forEach((item,i)=>{const y=244+i*rh;line(550,y,666);text(String(i+2).padStart(2,'0'),550,y+15,48,30,18,{color:accent});text(item.label,618,y+14,596,rh*.44,26,{bold:true,min:18});if(item.detail)text(item.detail,618,y+rh*.48,596,rh*.45,21,{color:muted,min:16});});
    }
   }else if(['comparison','icon-grid','metrics'].includes(composition)){
+   if(paired){
+    const column=1152/count;
+    items.forEach((item,i)=>{
+     const x=64+i*column,w=column-38;
+     line(x,156,w,0,i===0?accent:lineColor,3);
+     if(item.icon)icon(item.icon,x,210,100,100);
+     else text(String(i+1).padStart(2,'0'),x,201,w,108,74,{font,color:accent});
+     text(item.label,x,350,w,140,count===1?62:42,{font,bold:true,min:23});
+     text(item.detail,x,506,w,112,24,{color:muted,min:16});
+    });
+   }else{
    const columns=composition==='comparison'?2:Math.min(count,3),rows=Math.ceil(count/columns),cw=1152/columns,rh=385/rows;
    items.forEach((item,i)=>{const x=64+(i%columns)*cw,y=238+Math.floor(i/columns)*rh,w=cw-28;line(x,y,w,0,i%columns===0?accent:lineColor,i%columns===0?3:1);
     if(composition==='metrics'&&item.value!==undefined){
@@ -172,6 +191,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
     }
     else {if(item.icon)icon(item.icon,x,y+22,48,48);const top=item.icon?86:24;const label=text(item.label,x,y+top,w,Math.max(30,rh*.38),31,{font,bold:true,min:18});const detailY=top+Math.min(label.h,wrapText(label.text,w,label.size).length*label.size*1.25)+24;text(item.detail,x,y+detailY,w,Math.max(20,rh-detailY-12),22,{color:muted,min:16});}
    });
+   }
   }else if(composition==='process'){
    const cw=1152/count;items.forEach((item,i)=>{const x=64+i*cw;if(i<count-1)line(x+35,286,cw-15,0,lineColor,2);add({type:'ellipse',x,y:256,w:60,h:60,fill:accent,stroke:''});text(String(i+1),x,269,60,34,24,{color:bg,bold:true,align:'center'});if(item.icon)icon(item.icon,x+4,345,48,48);text(item.label,x,407,cw-28,80,28,{bold:true,min:18});text(item.detail,x,505,cw-28,127,21,{color:muted,min:16});});
   }else if(composition==='timeline'){
