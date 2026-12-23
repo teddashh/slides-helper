@@ -255,10 +255,12 @@ function renderLibrary() {
   if (!entries.length) { $('deck-list').replaceChildren(element('p', t('empty'), 'empty')); return; }
   $('deck-list').replaceChildren(...entries.map(entry => {
     const d = entry.deck, button = element('button', null, 'deck-card');
-    const icon = element('span', String(d.slides.length).padStart(2, '0'), 'deck-icon');
+    const planning = d.workflow?.stage === 'outline';
+    const count = planning ? d.workflow.outline.length : d.slides.length;
+    const icon = element('span', String(count).padStart(2, '0'), 'deck-icon');
     const theme = safeTheme(themes.find(item => item.id === d.theme)); icon.style.backgroundColor = theme.background; icon.style.color = theme.foreground;
-    const text = element('span', null, 'deck-text'); text.append(element('strong', d.title), element('small', `${t(isFinalized(d) ? 'approved' : 'draft')} · ${d.slides.length} ${t('slideCount')} · ${new Date(entry.modifiedAt || Date.now()).toLocaleDateString(language === 'zh' ? 'zh-TW' : 'en-US')}`));
-    button.append(icon, text); button.addEventListener('click', () => openDeck(d)); return button;
+    const text = element('span', null, 'deck-text'); text.append(element('strong', d.title), element('small', `${t(planning ? 'outlineDraft' : isFinalized(d) ? 'approved' : 'draft')} · ${count} ${t('slideCount')} · ${new Date(entry.modifiedAt || Date.now()).toLocaleDateString(language === 'zh' ? 'zh-TW' : 'en-US')}`));
+    button.append(icon, text); button.addEventListener('click', () => { openDeck(d); if (planning) workflowUI.open(); }); return button;
   }));
 }
 function populateThemes() {
@@ -710,6 +712,7 @@ function wire() {
   });
   window.addEventListener('pagehide', () => {
     stopPlayback(); clearInterval(timerInterval); channel?.close();
+    try { workflowUI?.flushEdits(); } catch (error) { toast(error.message); }
     if (pendingSlideBase) saveLocal();
     if (!documents) return;
     const ids = new Set(pendingDecks);

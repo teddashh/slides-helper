@@ -1,0 +1,49 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+async function outline(page){
+ await page.goto('/');
+ await page.locator('#workflow-start').click();
+ await page.fill('#brief-text','城市閱讀地圖。讓圖書館走進社區。週末閱讀活動吸引更多家庭。新增三個流動書站。讀者回訪率提升 24%。下季開放線上預約。');
+ await page.fill('#brief-length','4');
+ await page.click('#outline-create');
+ await expect(page.locator('.outline-card')).toHaveCount(4);
+}
+async function json(page){
+ const file=page.waitForEvent('download');
+ await page.click('#export-json');
+ return JSON.parse(await readFile(await (await file).path(),'utf8'));
+}
+test('outline edits survive immediate reload, proposal switching and a round trip from the design studio',async({page})=>{
+ await outline(page);
+ await page.fill('#outline-title','社區共讀');
+ await page.locator('.outline-card').first().locator('input[type=text],input:not([type])').first().fill('圖書館提案');
+ await page.reload();const card=page.locator('#deck-list button').first();
+ await expect(card).toContainText('社區共讀');
+ await expect(card).toContainText('4 張');
+ await card.click();
+ await expect(page.locator('#outline-title')).toHaveValue('社區共讀');
+ await page.locator('.proposal').nth(1).click();await page.locator('.proposal').first().click();
+ await expect(page.locator('.outline-card').first()).toContainText('圖書館提案');
+ await page.click('#outline-approve');
+ await page.locator('.workflow-steps button').nth(1).click();
+ await expect(page.locator('.proposal')).toHaveCount(0);
+ await page.fill('#outline-title','圖書館第二版');
+ await page.click('#outline-approve');await page.click('#design-open-canvas');
+ const saved=await json(page);
+ expect(saved.title).toBe('圖書館第二版');expect(saved.slides[0].title).toBe('圖書館提案');
+ expect(saved.workflow.versions[saved.slides[0].id]).toHaveLength(1);
+});
+test('studio renders the draft as you type and protects the latest page across navigation and reload',async({page})=>{
+ await outline(page);await page.click('#outline-approve');await page.click('[data-design-slide="1"]');
+ await page.fill('#design-title','現場驗證');
+ await expect(page.locator('#workflow-preview')).toContainText('現場驗證');
+ await page.fill('#design-body','觀察：四個書站\n成效：服務人數增加');
+ await expect(page.locator('#workflow-preview')).toContainText('四個書站');
+ await page.click('[data-design-slide="2"]');
+ await page.fill('#design-title','重整前的最後修改');
+ await page.reload();await page.locator('#deck-list button').first().click();
+ const saved=await json(page);
+ expect(saved.slides[1].title).toBe('現場驗證');expect(saved.slides[1].design.items[0].detail).toBe('四個書站');
+ expect(saved.slides[2].title).toBe('重整前的最後修改');
+});
