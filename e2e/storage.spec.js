@@ -161,3 +161,31 @@ test('library reads only selected history, resolves fast switches and restores t
  await page.click('#restore-version');
  await expect(page.locator('#slide-title')).toHaveValue('Alpha saved');
 });
+
+test('undo and redo on a conflict copy never write to the other author’s deck',async({page,context})=>{
+ await page.goto('/');
+ await page.click('#new-deck');
+ await page.fill('#deck-title','Shared notes');
+ await page.fill('#slide-title','Starting point');
+ await settled(page);
+ const other=await context.newPage();
+ await other.goto('/');
+ await other.click('#deck-list button');
+ await expect(other.locator('#slide-title')).toHaveValue('Starting point');
+ await page.fill('#slide-title','Saved by first author');
+ await settled(page);
+ await other.fill('#slide-title','Saved by second author');
+ await expect(other.locator('#toast')).toContainText('衝突副本');
+ await settled(other);
+ await other.click('#undo');
+ await expect(other.locator('#slide-title')).toHaveValue('Starting point');
+ await settled(other);
+ await other.click('#redo');
+ await expect(other.locator('#slide-title')).toHaveValue('Saved by second author');
+ await settled(other);
+ await page.reload();
+ await expect(page.locator('#deck-list button')).toHaveCount(2);
+ await page.locator('#deck-list button').filter({hasNotText:'衝突副本'}).click();
+ await expect(page.locator('#slide-title')).toHaveValue('Saved by first author');
+ await other.close();
+});

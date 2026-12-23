@@ -224,7 +224,17 @@ function undo(redo = false) {
   flushSlideEdit();
   const source = redo ? redoStack : undoStack, target = redo ? undoStack : redoStack;
   if (!source.length) return;
-  target.push(JSON.stringify(deck)); deck = JSON.parse(source.pop()); selected = Math.min(selected, deck.slides.length - 1);
+  target.push(JSON.stringify(deck));
+  const restored = JSON.parse(source.pop());
+  // Snapshots taken before a cross-tab conflict still refer to the original.
+  // Undo changes the contents of the active copy, never its storage identity.
+  if (restored.id !== deck.id) {
+    restored.id = deck.id;
+    restored.title = deck.title;
+  }
+  restored.revision = deck.revision;
+  deck = restored;
+  selected = Math.min(selected, deck.slides.length - 1);
   saveLocal(); renderEditor(); updateUndo();
 }
 function formatTime(seconds) { const s = Math.max(0, Math.floor(seconds)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
