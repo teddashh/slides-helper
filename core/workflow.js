@@ -165,7 +165,10 @@ export function replaceWorkflowSlides(value,slides){
  });
  workflow.input.targetLength=result.slides.length;
  workflow.versions=Object.fromEntries(Object.entries(workflow.versions).filter(([id])=>retained.has(id)));
- workflow.reports=workflow.reports.filter(report=>retained.has(report.slideId)&&!changed.has(report.slideId));
+ workflow.reports=workflow.reports.filter(report=>retained.has(report.slideId));
+ for(const report of workflow.reports){
+  if(changed.has(report.slideId))report.issues=report.issues.filter(issue=>issue.code==='powerpoint-review');
+ }
  workflow.variants=[];if(workflow.stage==='ready')workflow.stage='design';result.workflow=workflow;
  if(workflow.stage==='outline'){workflow.sourceCoverage=outlineCoverage(workflow);log(workflow,'outline','Reconciled manual slide edits with the outline.');return validateDeck(result);}
  return reviewDeck(result,{repair:false});
@@ -360,7 +363,7 @@ function pageReports(deck){
  const previous=new Map(deck.workflow?.reports.map(report=>[report.slideId,report.issues]));
  return deck.slides.map(slide=>{
   const issues=slide.image?[]:reviewDesign(slide).issues.map(normalizeIssue);
-  issues.push(...(previous.get(slide.id)||[]).filter(issue=>issue.code==='visual-review'));
+  issues.push(...(previous.get(slide.id)||[]).filter(issue=>issue.code==='visual-review'||issue.code==='powerpoint-review'));
   if(!slide.image&&!slide.title.trim())issues.push({code:'missing-title',severity:'error',message:'Add a slide title.'});
   if(slide.body.length>5000)issues.push({code:'dense-content',severity:'warning',message:'Split dense content across additional slides or move detail into speaker notes.'});
   return {slideId:slide.id,passed:!issues.some(issue=>issue.severity==='error'),issues};

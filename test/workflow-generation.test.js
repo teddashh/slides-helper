@@ -162,3 +162,26 @@ test('adopted notes on other pages never reach single-slide review, repair, rech
  assert.ok(sent.every(body=>!body.includes('PRIVATE_SECOND_SPEAKER')));
  assert.match(result.workflow.outline[1].intent,/PRIVATE_SECOND_SPEAKER/);
 });
+test('only a fresh native proof of the failed page clears its PowerPoint blocker',async t=>{
+ const {replaceWorkflowSlides,finalizeWorkflow}=await import('../core/workflow.js');
+ const db=new DatabaseSync(':memory:');let rejectPage=true;
+ const service=new GenerationService({database:db,render:async d=>d.slides.map(()=>'data:image/jpeg;base64,YWJj'),fetchImpl:async(_,init)=>{
+  const review=JSON.parse(init.body).messages[0].content.startsWith('Review the rendered');
+  const answer=review?{pass:!rejectPage,scores:{content:4,style:4,coherence:4},issues:rejectPage?['Native clipping']:[]}:{slides:[approved.slides[1]]};
+  return Response.json({choices:[{message:{content:JSON.stringify(answer)}}]});
+ }});
+ t.after(()=>{service.close();db.close();});
+ const run=(deck,slideIndex,stage='proof')=>service.begin({...base,stage,deck,slideIndex,...(stage==='review'?{options:{referenceImage:'data:image/png;base64,YWJj'}}:{})}).run();
+ let deck=await run(approved,1);
+ assert.throws(()=>finalizeWorkflow(deck),/blocking/);
+ rejectPage=false;
+ deck=await run(deck,1,'review');
+ assert.throws(()=>finalizeWorkflow(deck),/blocking/);
+ const slides=structuredClone(deck.slides);slides[1].notes='Changed notes';
+ deck=replaceWorkflowSlides(deck,slides);
+ assert.throws(()=>finalizeWorkflow(deck),/blocking/);
+ deck=await run(deck,0);
+ assert.throws(()=>finalizeWorkflow(deck),/blocking/);
+ deck=await run(deck,1);
+ assert.equal(finalizeWorkflow(deck).workflow.stage,'ready');
+});

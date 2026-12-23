@@ -741,6 +741,9 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
     const thumbnail=make('div','','review-thumbnail');
     thumbnail.append(frame,zoom);
     row.append(thumbnail,label);
+    if(report.issues.some(issue=>issue.code==='powerpoint-review'&&issue.severity==='error')){
+     row.append(make('p',tr('請使用「讓 AI 逐頁審查並修正 PPTX」重新檢查此頁成品。','Use Review and repair PowerPoint with AI to recheck this exported page.'),'danger'));
+    }
     for(const issue of report.issues)row.append(make('p',issue.code==='missing-title'?tr('需要投影片標題','Add a slide title.'):issue.message,issue.severity==='error'?'danger':'small'));
     grid.append(row);
   }
