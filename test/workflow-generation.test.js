@@ -88,3 +88,29 @@ test('JSON-only model can search by phrase without provider tool support',async 
  const out=await service.begin({...base,stage:'redesign',deck:approved,slideIndex:1}).run();
  assert.match(out.slides[1].design.items[0].icon,/\/calendar$/);
 });
+test('failed proofs stop after two repairs, keep the visual blocker and never release a changed page unchecked',async t=>{
+ const db=new DatabaseSync(':memory:');let renders=0,calls=0;
+ const service=new GenerationService({database:db,render:async deck=>{renders++;return deck.slides.map(()=>'data:image/jpeg;base64,YWJj');},fetchImpl:async(_,init)=>{
+  const request=JSON.parse(init.body);calls++;
+  const review=request.messages[0].content.startsWith('Review the rendered');
+  const answer=review?{pass:false,issues:['Overlap'],scores:{style:1,content:4,coherence:4}}:{slides:[{design:{...approved.slides[1].design,composition:calls===2?'comparison':'quote'}}]};
+  return Response.json({choices:[{message:{content:JSON.stringify(answer)}}]});
+ }});
+ t.after(()=>{service.close();db.close();});
+ const result=await service.begin({...base,stage:'proof',deck:approved,slideIndex:1}).run();
+ assert.equal(renders,3);assert.equal(calls,5);
+ const {finalizeWorkflow}=await import('../core/workflow.js');
+ assert.throws(()=>finalizeWorkflow(result),/blocking/);
+ assert.equal(result.workflow.reports.find(r=>r.slideId===result.slides[1].id).passed,false);
+});
+test('proof scopes do not send or preflight unrelated private speaker notes',async t=>{
+ const deck=approveOutline(startWorkflow({brief:'Read. '.repeat(40),targetLength:15}));
+ for(const slide of deck.slides.slice(1))slide.notes='Private appendix. '.repeat(1000);
+ const db=new DatabaseSync(':memory:');let sent;
+ const service=new GenerationService({database:db,render:async d=>d.slides.map(()=>'data:image/jpeg;base64,YWJj'),fetchImpl:async(_,init)=>{
+  sent=init.body;return Response.json({choices:[{message:{content:JSON.stringify({pass:true,issues:[],scores:{style:5,content:4,coherence:4}})}}]});
+ }});
+ t.after(()=>{service.close();db.close();});
+ await service.begin({...base,stage:'proof',deck,slideIndex:0}).run();
+ assert.doesNotMatch(sent,/Private appendix/);
+});
