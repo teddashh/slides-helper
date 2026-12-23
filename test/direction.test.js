@@ -28,3 +28,15 @@ test('match evidence to geometry and avoid repeated dense layouts without discar
  assert.equal(planReferences([{...plans[0],keyPoints:['A: 12%','B: 54%']}],'evidence')[0].layout,'bar-chart');
  assert.equal(planReferences([{...plans[0],visual:'image',imageSourceId:'photo'}])[0].layout,'image');
 });
+import {applyAIDesign,redesignSlide} from '../core/workflow.js';
+test('offline agent changes reach the visible components and the next outline, and local changes leave neighbors alone',()=>{
+ const original=approveOutline(draft);original.slides[0].notes='';
+ const next=applyAIDesign(original,{title:'A fresh headline',body:'New text'},1);
+ assert.equal(next.workflow.outline[1].title,next.slides[1].title);
+ assert.equal(next.slides[1].design.items[0].label,'New text');
+ assert.deepEqual(next.workflow.outline[1].keyPoints,['New text']);
+ const changed=redesignSlide(original,1,{comment:'Retain the illustration',composition:'comparison'});
+ assert.deepEqual(changed.slides[0],original.slides[0]);
+ const ctx=JSON.parse(prepareWorkflowRequest({stage:'redesign',deck:changed,slideIndex:1,prompt:'Continue'}).content);
+ assert.match(ctx.history.at(-1).message,/illustration/);
+});
