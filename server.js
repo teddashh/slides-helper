@@ -29,7 +29,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
   const notebookDirectory=database===':memory:'?path.join(tmpdir(),'slides-notebooks-'+randomUUID()):path.resolve(database)+'.notebooks';
   const notebooks=createNotebookHandler({directory:notebookDirectory,...notebookOptions});
-  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch});const workers=new Set();const cancellations=new Set();
+  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch,render:(deck,signal)=>convert('proof',deck,signal)});const workers=new Set();const cancellations=new Set();
   async function convert(operation,value,signal=undefined){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{

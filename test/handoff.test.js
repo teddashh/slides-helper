@@ -32,3 +32,28 @@ test('portable agent project includes the actual export, images, decisions and s
  assert.deepEqual(updated.slides[0],source.slides[0]);assert.deepEqual(updated.slides[2],source.slides[2]);
  assert.throws(()=>run(source.slides[1].id));
 });
+test('PowerPoint verification sends actual rendered images and rechecks only the repaired slide',async t=>{
+ const trace=[];
+ const app=createApp({database:':memory:',generationFetch:async(_,init)=>{
+  const [system,user]=JSON.parse(init.body).messages;
+  const ctx=JSON.parse(user.content[0].text),image=user.content[1].image_url.url;
+  const review=system.content.startsWith('Review the rendered');
+  trace.push({page:ctx.page,review,image,issues:ctx.issues});
+  const failed=ctx.page===2&&trace.length===2;
+  const answer=review?{pass:!failed,scores:{content:4,style:failed?1:5,coherence:4},issues:failed?['Change the page to a comparison']:[]}:
+   {slides:[{design:{...ctx.slides[0].design,composition:'comparison'}}]};
+  return Response.json({choices:[{message:{content:JSON.stringify(answer)}}]});
+ }});
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+ t.after(()=>app.close());
+ const res=await fetch('http://127.0.0.1:'+app.address().port+'/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage:'proof',apiKey:'test-credential',prompt:'Validate all pages',deck:source})});
+ const stream=await res.text();assert.equal(res.status,200,stream.slice(-250));
+ const event=stream.split('\n\n').find(block=>block.startsWith('event: complete'));
+ assert.ok(event,stream.slice(-250));
+ const {deck}=JSON.parse(event.split('data: ')[1]);
+ assert.deepEqual(trace.map(t=>t.page),[1,2,3,2,2]);
+ assert.match(trace[0].image,/^data:image\/jpeg/);assert.equal(trace[3].image,trace[1].image);
+ assert.notEqual(trace[4].image,trace[1].image);assert.match(trace[3].issues.at(-1).message,/comparison/);
+ assert.deepEqual(deck.slides[0],source.slides[0]);assert.deepEqual(deck.slides[2],source.slides[2]);
+ assert.ok(deck.workflow.reports.every(r=>r.passed));assert.equal(deck.workflow.stage,'design');
+});

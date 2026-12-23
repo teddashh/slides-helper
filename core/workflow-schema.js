@@ -77,6 +77,6 @@ export function validateWorkflow(value,validateSlide,compositions){
    if(!DIRECTIONS.includes(value.direction))throw new WorkflowError('Unknown visual direction');
    Object.assign(result,{direction:value.direction});
   }
-  if(value.failure!==undefined){object(value.failure,'Failed stage');const stage=value.failure.stage;if(!['outline','revise-outline','design','redesign','translate','review','finalize'].includes(stage))throw new WorkflowError('Unsupported failed stage');return {...result,failure:{stage,message:text(value.failure.message,'Stage failure',1000),at:text(value.failure.at,'Failure date',40)}};}
+  if(value.failure!==undefined){object(value.failure,'Failed stage');const stage=value.failure.stage;if(!['outline','revise-outline','design','redesign','translate','review','proof','finalize'].includes(stage))throw new WorkflowError('Unsupported failed stage');return {...result,failure:{stage,message:text(value.failure.message,'Stage failure',1000),at:text(value.failure.at,'Failure date',40)}};}
   return result;
 }
