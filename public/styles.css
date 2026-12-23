@@ -49,3 +49,15 @@
  .review-bar{align-items:flex-start;gap:var(--s4)}
  #ready-caption{text-align:left;line-height:1.7}
 }
+.review-thumbnail{position:relative}
+.review-thumbnail .preview-link{position:absolute;inset:0;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.preview-link:is(:hover,:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.design-proof{width:min(96vw,calc((100dvh - 92px)*16/9));max-width:none;max-height:100dvh;padding:0;border:0}
+.design-proof::backdrop{background:#161610e8}
+.proof-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--s2);padding:var(--s3)}
+.proof-tools output{font-size:14px;font-variant-numeric:tabular-nums}
+body:has(.design-proof[open]){overflow:hidden}
+@media(max-width:600px){
+ .proof-tools{padding:var(--s2);gap:var(--s1)}
+ .proof-tools button{font-size:13px;padding:10px}
+}

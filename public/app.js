@@ -266,7 +266,7 @@ function createFromTheme(id) {
   openDeck(validateDeck(candidate)); saveLocal();
 }
 function openDeck(candidate) {
-  if (deck) saveLocal(); clearTimeout(inputUndoTimer); inputUndoTimer = 0;
+  if (deck) saveLocal(); $('author-notes').removeAttribute('open'); clearTimeout(inputUndoTimer); inputUndoTimer = 0;
   leavePreparation(); deck = validateDeck(clone(candidate)); selected = 0; undoStack = []; redoStack = [];
   $('library').hidden = true; $('editor').hidden = false; renderEditor(); window.scrollTo(0, 0);
 }
@@ -298,7 +298,7 @@ function stageUI() {
   $('editor').dataset.stage = preparing ? 'rehearsal' : ready ? 'ready' : 'design';
   $('stage-name').textContent = t(preparing ? 'rehearsal' : ready ? 'approved' : 'draft');
   $('deck-title').readOnly = locked;
-  for (const id of ['review-deck','workflow-resume','ai-revise','add-slide','undo','redo','author-fields']) {
+  for (const id of ['preview-deck','review-deck','workflow-resume','ai-revise','add-slide','undo','redo','author-fields']) {
     if ($(id)) $(id).hidden = locked;
   }
   document.querySelectorAll('.inspector,.slide-actions').forEach(node => { if (node instanceof HTMLElement) node.hidden = locked; });
@@ -581,7 +581,13 @@ function addHistoryControls() {
 function wire() {
   $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
   $('new-deck').addEventListener('click', () => { openDeck(createDeck(t('newTitle'), themes[0]?.id || 'editorial')); saveLocal(); });
-  $('back').addEventListener('click', () => { saveLocal(); leavePreparation(); $('editor').hidden = true; $('library').hidden = false; renderLibrary(); });
+  $('back').addEventListener('click', () => {
+    if (!saveLocal()) return;
+    leavePreparation();
+    deck = null; selected = 0; clearTimeout(autosaveTimer);
+    $('editor').hidden = true; $('library').hidden = false;
+    renderLibrary(); window.scrollTo(0,0);
+  });
   $('import-deck').addEventListener('click', () => $('file-input').click());
   $('file-input').addEventListener('change', async () => { await importFile($('file-input').files[0]); $('file-input').value = ''; });
   $('markdown-open').addEventListener('click', () => $('markdown-dialog').showModal());
@@ -636,6 +642,9 @@ function wire() {
   });
   $('undo').addEventListener('click', () => undo()); $('redo').addEventListener('click', () => undo(true));
   $('read-notes').addEventListener('click', readNotes); $('stop-notes').addEventListener('click', stopSpeech);
+  $('preview-deck').addEventListener('click', () => {
+    if (!isFinalized(deck) && saveLocal()) workflowUI.preview(selected);
+  });
   $('review-deck').addEventListener('click', () => {
     if (isFinalized(deck) || !saveLocal()) return;
     if (deck.workflow?.stage === 'outline') workflowUI.open();
@@ -685,7 +694,7 @@ function wire() {
       if (['ArrowRight','ArrowDown','PageDown',' ','j','J'].includes(event.key)) { event.preventDefault(); navigate(1); }
       else if (['ArrowLeft','ArrowUp','PageUp','k','K'].includes(event.key)) { event.preventDefault(); navigate(-1); }
       else if (event.key.toLowerCase() === 'f') $('fullscreen').click();
-    } else if (deck && !$('editor').hidden && !typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(event.shiftKey); }
+    } else if (deck && !$('editor').hidden && !document.querySelector('dialog[open]') && !typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(event.shiftKey); }
   });
   window.addEventListener('pagehide', () => { if (deck) saveLocal(); stopPlayback(); clearInterval(timerInterval); channel?.close(); });
   window.addEventListener('offline', () => toast(t('offline')));
@@ -736,7 +745,10 @@ async function init() {
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
-  workflowUI = setupWorkflow({ externalServices, selectSlide: index => { selected = index; renderEditor(); },
+  workflowUI = setupWorkflow({ externalServices, selectSlide: index => {
+      selected = index; renderEditor();
+      $('preview').scrollIntoView({block:'center'});
+    },
     onFinalized: () => { selected = 0; renderEditor(); window.scrollTo(0,0); $('rehearse').focus({preventScroll:true}); }, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, pickIcon: callback => iconUI.choose(callback),
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
   });

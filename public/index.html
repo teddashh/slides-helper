@@ -6,13 +6,14 @@
 <header class="masthead"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">簡</span><span data-i18n="brand">簡報小幫手</span><small>SLIDES HELPER</small></a><div class="header-actions"><span id="connection" class="connection"></span><button id="language" class="quiet" lang="en">English</button><a class="quiet" href="https://github.com/teddashh/slides-helper" target="_blank" rel="noopener">GitHub ↗</a></div></header>
 <main id="main">
 <section id="library">
-<div class="intro"><div><p class="eyebrow" data-i18n="eyebrow">一份簡報，一段清楚的故事</p><h1 data-i18n="headline">把想法，講得漂亮。</h1><p class="intro-copy" data-i18n="intro">從素材與大綱開始，逐頁設計、挑選圖示、審查修訂，再帶著講稿上台。</p></div><div class="intro-actions"><button id="new-deck" class="quiet" data-i18n="new">建立簡報 ＋</button><button id="import-deck" data-i18n="import">匯入檔案</button><button id="markdown-open" class="quiet" data-i18n="markdown">貼上 Markdown</button></div></div>
+<div class="intro"><div><p class="eyebrow" data-i18n="eyebrow">一份簡報，一段清楚的故事</p><h1 data-i18n="headline">把想法，講得漂亮。</h1><p class="intro-copy" data-i18n="intro">整理素材與大綱，逐頁安排版面、圖表和圖示。預覽整份簡報，確認後再定稿。</p></div><div class="intro-actions"><button id="new-deck" class="quiet" data-i18n="new">建立簡報 ＋</button><button id="import-deck" data-i18n="import">匯入檔案</button><button id="markdown-open" class="quiet" data-i18n="markdown">貼上 Markdown</button></div></div>
 <div class="section-head"><h2 data-i18n="templates">從經典開始</h2><span data-i18n="templatesHint">每個風格，都能繼續編輯。</span></div><div id="templates" class="template-grid" aria-label="Templates"></div>
 <div class="section-head library-head"><h2 data-i18n="work">我的簡報</h2><button id="refresh-server" class="quiet" data-i18n="refresh">讀取伺服器簡報</button></div><div id="deck-list" class="deck-list"></div>
 <footer><a href="./guide.html" target="_blank" rel="noopener">使用指南 / Guide</a> · <span data-i18n="footer">內容留在你的瀏覽器。使用本機伺服器，可儲存至 SQLite 並匯入／匯出 PowerPoint。</span><span>CREATE · REHEARSE · PRESENT</span></footer>
 </section>
 <section id="editor" data-stage="design" hidden>
 <div class="editor-heading"><button id="back" class="quiet" data-i18n="back">← 我的簡報</button><span class="stage-name" id="stage-name"></span><input id="deck-title" aria-label="簡報名稱" maxlength="200"><div class="editor-actions"><span id="save-state" role="status"></span><button id="sync-deck" data-i18n="sync">儲存至伺服器</button><button id="export-json" data-i18n="backup">備份 JSON</button><button id="export-pptx" data-i18n="powerpoint">匯出 PPTX</button></div><div class="stage-actions">
+<button id="preview-deck" data-i18n="proof">預覽</button>
 <button id="review-deck" class="primary" data-i18n="reviewDeck">檢查與定稿 →</button>
 <button id="reopen-design" data-i18n="reopen">返回製作</button>
 <button id="rehearse" data-i18n="rehearse">準備演練</button>

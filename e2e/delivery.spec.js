@@ -2,6 +2,14 @@ import {test,expect} from '@playwright/test';
 
 test('drafts stay quiet, approval persists, private practice cannot publish, and reopening preserves the script',async({page})=>{
  const audio=[];
+ await page.addInitScript(()=>{
+   window.published=[];
+   const send=BroadcastChannel.prototype.postMessage;
+   BroadcastChannel.prototype.postMessage=function(payload){
+     if(payload.type==='slide') window.published.push(payload);
+     send.call(this,payload);
+   };
+ });
  page.on('request',r=>{if(r.url().includes('api/narration'))audio.push(r.url());});
  await page.goto('/');
  await page.locator('#templates button').first().click();
@@ -23,10 +31,15 @@ test('drafts stay quiet, approval persists, private practice cannot publish, and
  await expect(page.locator('#audience')).toBeHidden();
  await page.keyboard.press('Escape');
  await expect(page.locator('#practice')).toBeVisible();
+ expect(await page.evaluate(()=>window.published)).toEqual([]);
  await page.locator('#end-rehearsal').click();
  await page.reload();await page.locator('#deck-list button').first().click();
  await page.locator('#present').click();
  await expect(page.locator('#audience')).toBeVisible();
+ const published=await page.evaluate(()=>window.published);
+ expect(published.length).toBeGreaterThan(0);
+ expect(published[0].slide.notes).toBe('');
+ expect(published[0].slide).not.toHaveProperty('sections');
  await expect(page.locator('#live-notes')).toHaveText('Keep this note private.');
  await page.keyboard.press('Escape');
  await page.locator('#reopen-design').click();
@@ -47,4 +60,38 @@ test('review identifies the exact draft page to repair and never finalizes an em
  await page.locator('#slide-title').fill('A repaired page');
  await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
  await expect(page.locator('#rehearse')).toBeVisible();
+});
+
+test('a silent draft preview supports paging and direct edits without starting a rehearsal',async({page})=>{
+ await page.goto('/');
+ await page.locator('#templates button').first().click();
+ await page.locator('#slide-title').fill('Latest edit');
+ await page.locator('#preview-deck').click();
+ const proof=page.locator('#design-proof');
+ await expect(proof).toContainText('Latest edit');
+ await expect(page.locator('#presenter')).toBeHidden();
+ await page.keyboard.press('ArrowRight');
+ await expect(proof.locator('output')).toHaveText('2 / 6');
+ await proof.locator('[data-edit-slide]').click();
+ await expect(page.locator('#slide-list [aria-current=true]')).toContainText('02');
+ await page.locator('#review-deck').click();
+ await page.locator('[data-preview-slide="3"]').click();
+ await expect(proof.locator('output')).toHaveText('4 / 6');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#workflow-finalize')).toBeVisible();
+ await expect(page.locator('#present')).toBeHidden();
+});
+
+test('starting a new design from the library never opens or changes the last approved deck',async({page})=>{
+ await page.goto('/');
+ await page.locator('#templates button').first().click();
+ await page.locator('#review-deck').click();
+ await page.locator('#workflow-finalize').click();
+ await expect(page.locator('#present')).toBeVisible();
+ await page.locator('#back').click();
+ await page.locator('#workflow-start').click();
+ await page.locator('.workflow-heading button').click();
+ await expect(page.locator('#library')).toBeVisible();
+ await page.locator('#deck-list button').first().click();
+ await expect(page.locator('#present')).toBeVisible();
 });

@@ -20,8 +20,8 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
  function flushDesign(){
   if (!saveDesign) return;
-  const save=saveDesign;saveDesign=null;
-  const next=save();
+  const next=saveDesign();
+  saveDesign=null;
   if(next)commit(next);
  }
  function header(){
@@ -235,6 +235,39 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
    }
   }finally{host.remove();}return issues;
  }
+ function preview(index){
+  const deck=getDeck();
+  const dialog=make('dialog','','design-proof');
+  dialog.id='design-proof';
+  dialog.setAttribute('aria-label',tr('簡報預覽','Slide preview'));
+  const frame=make('div','','slide-frame'),tools=make('div','','proof-tools'),count=make('output');
+  const previous=button('←',()=>show(index-1)),next=button('→',()=>show(index+1));
+  previous.ariaLabel=tr('上一頁','Previous slide');next.ariaLabel=tr('下一頁','Next slide');
+  const edit=button(tr('修改此頁','Edit slide'),()=>{
+    dialog.close();
+    if(active)close();
+    selectSlide(index);
+  });
+  const dismiss=button(tr('關閉預覽','Close preview'),()=>dialog.close(),'quiet');
+  function show(page){
+    if(page<0||page>=deck.slides.length)return;
+    index=page;
+    renderSlide(frame,deck.slides[index],getTheme(),index,deck.slides.length,deck.title);
+    count.value=(index+1)+' / '+deck.slides.length;
+    previous.disabled=index===0;next.disabled=index===deck.slides.length-1;
+    edit.dataset.editSlide=String(index);
+  }
+  dialog.addEventListener('keydown',event=>{
+    if(['ArrowRight','ArrowLeft','PageUp','PageDown'].includes(event.key)){
+      event.preventDefault();
+      show(index+(['ArrowRight','PageDown'].includes(event.key)?1:-1));
+    }
+  });
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  tools.append(previous,count,next,edit,dismiss);
+  dialog.append(frame,tools);document.body.append(dialog);
+  show(index);dialog.showModal();
+ }
  function reviewView(){
   const d=getDeck(),w=d.workflow,results=deliveryReports(d);
   const blockers=results.filter(row=>!row.passed).length;
@@ -258,7 +291,12 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
     edit.setAttribute('aria-label',tr(`修改第 ${index+1} 頁`,`Edit slide ${index+1}`));
     const label=make('div','','review-label');
     label.append(make('strong',String(index+1).padStart(2,'0')+'  '+(slide.title||tr('缺少標題','Missing title'))),edit);
-    row.append(frame,label);
+    const zoom=button('',()=>preview(index),'preview-link');
+    zoom.dataset.previewSlide=String(index);
+    zoom.ariaLabel=tr(`預覽第 ${index+1} 頁`,`Preview slide ${index+1}`);
+    const thumbnail=make('div','','review-thumbnail');
+    thumbnail.append(frame,zoom);
+    row.append(thumbnail,label);
     for(const issue of report.issues)row.append(make('p',issue.code==='missing-title'?tr('需要投影片標題','Add a slide title.'):issue.message,issue.severity==='error'?'danger':'small'));
     grid.append(row);
   }
@@ -301,5 +339,5 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   resume.textContent=tr('設計流程','Design workflow');
   if(!active)return;
   saveDesign=null;notebookPanel?.dispose();notebookPanel=null;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();}
- return {open,review:()=>{open(false,true);window.scrollTo(0,0);},render,close};
+ return {open,preview,review:()=>{open(false,true);window.scrollTo(0,0);},render:()=>{flushDesign();render();},close};
 }
