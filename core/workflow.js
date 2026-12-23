@@ -58,7 +58,7 @@ export function adoptWorkflow(value){
  const outline=deck.slides.map(outlineFromSlide);
  // Keep assets only in the slides; duplicating every imported image into initial
  // versions or sources would reject valid image-heavy decks at the storage limit.
- deck.workflow={version:1,stage:'design',engine:'local',input:validateInput({brief:deck.title,targetLength:deck.slides.length,sources:[]}),proposals:[],selectedProposal:0,outline,versions:{},reports:[],sourceCoverage:[],variants:[],log:[]};
+ deck.workflow={version:1,stage:isFinalized(deck)?'ready':'design',engine:'local',input:validateInput({brief:deck.title,targetLength:deck.slides.length,sources:[]}),proposals:[],selectedProposal:0,outline,versions:{},reports:[],sourceCoverage:[],variants:[],log:[]};
  log(deck.workflow,'design','Adopted existing slides without regeneration. Versions are captured before subsequent redesigns.');
  return reviewDeck(deck,{repair:false});
 }

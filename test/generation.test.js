@@ -128,3 +128,17 @@ test('a restricted host rejects cloud work before reading credentials but keeps 
   assert.equal((await fetch(base+'/api/decks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(createDeck('Local'))})).status,201);
   assert.equal(sent,0);
 });
+
+test('manual approval also blocks direct AI revisions before conversion or quota use',t=>{
+ const api=service(t,async()=>{assert.fail('The provider must not receive an approved deck');});
+ const deck=createDeck('Approved copy');
+ deck.finalized=true;
+ for(const rich of [false,true]){
+   if(rich)deck.slides[0].sections=[{id:'talk',title:'Notes',script:'Text',duration:45,kind:'talk'}];
+   for(const stage of [undefined,'design','redesign']){
+     assert.throws(()=>api.begin({...input,deck,stage,slideIndex:0}),/Reopen/);
+   }
+   assert.equal(adoptWorkflow(deck).workflow.stage,'ready');
+ }
+ assert.equal(api.status().used,0);
+});
