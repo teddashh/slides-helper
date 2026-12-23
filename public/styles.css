@@ -141,3 +141,8 @@ body:has(.style-gallery[open]){overflow:hidden}
  .design-rail{position:relative;top:0;padding-bottom:var(--s1)}
  .design-rail button{flex:0 0 124px}
 }
+.directive-list{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-bottom:var(--s4)}
+.directive-list button{font-size:13px;padding:var(--s1);white-space:normal;min-width:0}
+.design-reference{border-top:1px solid var(--line);padding-top:var(--s3)}
+.design-reference summary{margin-bottom:var(--s4)}
+#slide-redesign{width:100%}

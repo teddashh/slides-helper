@@ -25,8 +25,22 @@ export function validateDesign(value){
 }
 // Only explicit numeric details are chart inputs. Keep their source formatting.
 const numericDetail=/^(-?\d+(?:\.\d+)?)(\s*[%％]?)$/;
+/** @type {Array<[RegExp,string]>} */
+const visualCues=[
+ [/閱讀|圖書|書站|book|read|librar/i,'book'],[/團隊|夥伴|社群|team|people/i,'users'],
+ [/時間|日期|季度|schedule|date|month/i,'calendar'],[/成長|比例|指標|growth|metric|%|％/i,'chart-line'],
+ [/目標|策略|goal|target/i,'target'],[/位置|地圖|map|location/i,'map'],
+ [/植物|永續|環境|plant|green/i,'plant'],[/教育|學習|school|learn/i,'school'],
+ [/創意|靈感|idea/i,'bulb'],[/任務|完成|done|complete/i,'circle-check']
+];
 export function setComposition(design,composition){
  design.composition=composition;
+ if(composition==='icon-grid'){
+  for(const item of design.items){
+   const cue=visualCues.find(([pattern])=>pattern.test(item.label+' '+item.detail));
+   item.icon??='tabler-outline/'+(cue?.[1]||'circle-dot');
+  }
+ }
  if(['metrics','bar-chart'].includes(composition)){
   for(const item of design.items){
    const source=item.detail.match(numericDetail);

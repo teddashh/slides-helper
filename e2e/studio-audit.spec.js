@@ -107,3 +107,20 @@ test('compare twelve real themes, cancel safely, apply to all pages and preview 
  expect(deck.slides[1].title).toBe('試閱的實際標題');expect(deck.workflow.versions[deck.slides[1].id]).toHaveLength(1);
  await page.reload();await page.locator('#deck-list button').first().click();await expect(page.locator('#theme')).toHaveValue('swiss');
 });
+
+test('local redesign shortcuts use real icons, honor the layout and keep condensed source in notes',async({page})=>{
+ await outline(page);await page.click('#outline-approve');await page.click('[data-design-slide="1"]');
+ await page.fill('#design-body','閱讀活動，擴大服務範圍\n社區團隊，負責志工招募');
+ await page.getByText('使用圖示',{exact:true}).click();
+ await page.click('#slide-redesign');
+ await expect(page.locator('#workflow-preview [data-icon]')).toHaveCount(2,{timeout:2000});
+ await expect(page.locator('#redesign-layout')).toHaveValue('icon-grid');
+ await page.getByText('改成流程圖',{exact:true}).click();
+ await page.getByText('精簡視覺密度',{exact:true}).click();
+ await page.click('#slide-redesign');
+ await expect(page.locator('#redesign-layout')).toHaveValue('process');
+ await expect(page.locator('#design-body')).toHaveValue('閱讀活動\n社區團隊');
+ await page.click('#design-open-canvas');const deck=await json(page);
+ expect(deck.slides[1].notes).toContain('擴大服務範圍');expect(deck.slides[1].notes).toContain('負責志工招募');
+ expect(deck.slides[1].design.items[0].icon).toBe('tabler-outline/book');
+});

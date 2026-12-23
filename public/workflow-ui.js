@@ -376,13 +376,36 @@ export function setupWorkflow({getThemes,selectSlide,onFinalized,externalService
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
   const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',layoutLabel(id));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
-  const directives=[];const checks=make('div','','directive-list');for(const [value,zh,en] of [['icons','使用圖示','Use icons'],['flowchart','改成流程圖','Use a flowchart'],['less-text','精簡視覺密度','Reduce density'],['image','使用參考圖片','Use reference image'],['change-layout','改變版面','Change layout']]){const cb=make('input');cb.type='checkbox';cb.onchange=()=>{const at=directives.indexOf(value);if(cb.checked&&at<0)directives.push(value);if(!cb.checked&&at>=0)directives.splice(at,1);};const l=make('label','','inline-label');l.append(cb,make('span',tr(zh,en)));checks.append(l);}
-  const reference=make('input');reference.type='file';reference.accept='image/png,image/jpeg';reference.id='redesign-reference';reference.onchange=async()=>{try{if(reference.files[0]){const loaded=await imageFile(reference.files[0]);if(!active||!reference.isConnected)return;referenceImage=String(loaded);notify(tr('參考圖片已加入，套用重新設計後會儲存。','Reference image is ready. Apply redesign to save it.'));}}catch(e){notify(e.message);}};
+  const checks=make('div','','directive-list'),shorten=make('input'),density=make('label','','inline-label');
+  shorten.type='checkbox';density.append(shorten,make('span',tr('精簡視覺密度','Reduce density')));
+  const preserve=new Map();
+  const uncheck=aspect=>{
+   const input=preserve.get(aspect);
+   if(input.checked){input.checked=false;input.onchange();}
+  };
+  shorten.onchange=()=>{if(shorten.checked)uncheck('content');};
+  composition.input.onchange=()=>uncheck('layout');
+  for(const [id,zh,en] of [['icon-grid','使用圖示','Use icons'],['process','改成流程圖','Use a flowchart'],['image','使用參考圖片','Use reference image'],['','改變版面','Change layout']]){
+   checks.append(button(tr(zh,en),()=>{
+    uncheck('layout');
+    composition.input.value=id||availableLayouts({title:patch.title,keyPoints:patch.body.split('\n'),visual:'diagram'}).find(c=>c.id!==composition.input.value)?.id||'editorial';
+    if(id==='image'){advanced.open=true;if(!referenceImage&&!patch.design?.image)reference.focus();}
+   }));
+  }
+  const advanced=make('details','','design-reference');
+  advanced.append(make('summary',tr('參考圖片與保留項目','Reference and preservation')));
+  advanced.open=Boolean(referenceImage);
+  const reference=make('input');reference.type='file';reference.accept='image/png,image/jpeg';reference.id='redesign-reference';reference.onchange=async()=>{try{if(reference.files[0]){const loaded=await imageFile(reference.files[0]);if(!active||!reference.isConnected)return;referenceImage=String(loaded);if(takeFrom.has('images')&&!keepFrom.has('layout'))composition.input.value='image';notify(tr('參考圖片已加入，套用重新設計後會儲存。','Reference image is ready. Apply redesign to save it.'));}}catch(e){notify(e.message);}};
   const takeFrom=new Set(['images']),keepFrom=new Set(['content','style']);const referenceSettings=make('fieldset');referenceSettings.append(make('legend',tr('參考圖片的取用與保留','Reference borrowing and preservation')));
-  for(const [aspect,zh,en] of [['layout','版面','layout'],['concept','概念','concept'],['content','內容','content'],['images','圖像','images'],['style','風格','style']]){const row=make('div','','reference-aspect');const take=make('input');take.type='checkbox';take.checked=takeFrom.has(aspect);const retain=make('input');retain.type='checkbox';retain.checked=keepFrom.has(aspect);take.onchange=()=>{if(take.checked){takeFrom.add(aspect);keepFrom.delete(aspect);retain.checked=false;}else takeFrom.delete(aspect);};retain.onchange=()=>{if(retain.checked){keepFrom.add(aspect);takeFrom.delete(aspect);take.checked=false;}else keepFrom.delete(aspect);};const a=make('label','','inline-label');a.append(take,make('span',tr('取用'+zh,'Borrow '+en)));const b=make('label','','inline-label');b.append(retain,make('span',tr('保留'+zh,'Keep '+en)));row.append(a,b);referenceSettings.append(row);}
-  const options=()=>({takeFrom:referenceImage?[...takeFrom]:[],keepFrom:[...keepFrom],composition:composition.input.value,comment:comment.input.value,directives:[...directives],keepContent:keepFrom.has('content'),keepLayout:keepFrom.has('layout'),...(referenceImage?{referenceImage}:{} )});
+  for(const [aspect,zh,en] of [['layout','版面','layout'],['concept','概念','concept'],['content','內容','content'],['images','圖像','images'],['style','風格','style']]){const row=make('div','','reference-aspect');const take=make('input');take.type='checkbox';take.checked=takeFrom.has(aspect);const retain=make('input');retain.type='checkbox';retain.checked=keepFrom.has(aspect);preserve.set(aspect,retain);take.onchange=()=>{if(take.checked){takeFrom.add(aspect);keepFrom.delete(aspect);retain.checked=false;}else takeFrom.delete(aspect);};retain.onchange=()=>{if(retain.checked){if(aspect==='content')shorten.checked=false;if(aspect==='layout')composition.input.value=slide.design?.composition||'editorial';keepFrom.add(aspect);takeFrom.delete(aspect);take.checked=false;}else keepFrom.delete(aspect);};const a=make('label','','inline-label');a.append(take,make('span',tr('取用'+zh,'Borrow '+en)));const b=make('label','','inline-label');b.append(retain,make('span',tr('保留'+zh,'Keep '+en)));row.append(a,b);referenceSettings.append(row);}
+  const options=()=>({takeFrom:referenceImage?[...takeFrom]:[],keepFrom:[...keepFrom],composition:composition.input.value,comment:comment.input.value,directives:shorten.checked?['less-text']:[],keepContent:keepFrom.has('content'),keepLayout:keepFrom.has('layout'),...(referenceImage?{referenceImage}:{} )});
   const regenerate=button(tr('重新設計此頁','Redesign this page'),()=>{const next=redesignSlide(save(),designIndex,options());referenceImage='';apply(next);},'primary');regenerate.id='slide-redesign';
-  settings.append(composition.wrap,comment.wrap,checks,make('label',tr('參考圖片 · PNG / JPEG','Reference image · PNG / JPEG')),reference,referenceSettings,regenerate,make('p',tr('只修改目前這頁，其他投影片保留。原始內容仍可於完整內容與版本中取得。','Only this page changes. Source text and saved versions remain available.'),'small'));
+  advanced.append(make('label',tr('參考圖片 · PNG / JPEG','Reference image · PNG / JPEG')),reference,referenceSettings);
+  settings.append(composition.wrap,checks,density,regenerate,make('p',tr('只修改這一頁。精簡時，原文會留在備註與版本紀錄。','Only this slide changes. Condensing keeps the original in notes and version history.'),'small'),advanced);
+  if(externalServices){
+   comment.wrap.querySelector('span').textContent=tr('AI 重新設計指示','AI redesign instructions');
+   comment.input.maxLength=1000;advanced.append(comment.wrap);
+  }
   layout.append(rail,body,settings);panel.append(layout);
   const current=rail.children[designIndex];
   rail.scrollTop=Math.max(0,current.offsetTop-rail.clientHeight/2+current.offsetHeight/2);

@@ -121,6 +121,7 @@ export function revisePlannedSlide(slide,previous,plan,input){
    for(const key of ['rows','columns'])if(generated.design[key]&&!design[key])design[key]=generated.design[key];
    design.items=design.items.map((item,i)=>({...generated.design.items[i],...item}));
   }
+  setComposition(design,design.composition);
   next={...next,layout:generated.layout,design:stampMetadata(design,input)};
  }
  if(pointsChanged)next=updateSlideBody(next,plan.keyPoints.join('\n'));
@@ -246,7 +247,7 @@ export function redesignSlide(value,index,options={}){
  if(settings.referenceImage&&take.has('images'))design.image=settings.referenceImage;else if(current.design?.image)design.image=current.design.image;
  if(composition==='image'&&!design.image)throw new WorkflowError('Add an image before choosing the image composition');
  if(directives.includes('less-text')&&!keep.has('content')){const points=units(slide.body);slide.notes=[slide.notes,slide.body].filter(Boolean).join('\n\n');slide.body=points.map(point=>point.split(/[，,;；]/)[0]).join('\n');design={...designSlide(slide,composition),...(design.image?{image:design.image}:{})};}
- if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(current.design?.[field]!==undefined)design[field]=clone(current.design[field]);else delete design[field];}
+ if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(current.design?.[field]!==undefined)design[field]=clone(current.design[field]);}
  if(keep.has('style'))design.items=design.items.map((item,i)=>({...item,...(current.design?.items?.[i]?.icon?{icon:current.design.items[i].icon}:{})}));
  setComposition(design,composition);
  stampMetadata(design,deck.workflow.input);
