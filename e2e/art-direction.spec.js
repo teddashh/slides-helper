@@ -59,3 +59,14 @@ test('compare six real examples and carry the chosen slide into an illustrated r
  await expect(page.locator('.workflow-log')).toContainText('instruction');
  await page.locator('#forget-reference').click();await expect(page.locator('#forget-reference')).toHaveCount(0);
 });
+test('visual comparisons use the desktop space and fit a phone without horizontal scrolling',async({page})=>{
+ await outline(page);
+ for(const width of [1440,390,768]){
+  await page.setViewportSize({width,height:900});
+  await page.locator('#art-directions').click();
+  const gallery=page.locator('#art-studies');
+  expect(await gallery.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBeTruthy();
+  expect((await gallery.locator('.slide-frame').first().boundingBox()).width).toBeGreaterThan(width===1440?310:230);
+  await page.keyboard.press('Escape');
+ }
+});

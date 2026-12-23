@@ -176,3 +176,8 @@ body:has(.style-gallery[open]){overflow:hidden}
 .study-note{margin:var(--s4) var(--s5) 0}
 #page-studies strong{display:block;margin:var(--s2) 0}
 #page-references{width:100%;white-space:normal;overflow-wrap:anywhere}
+/* Six slides must remain readable in the comparison view. */
+#art-studies,#page-studies{max-width:1220px}
+@media(min-width:701px) and (max-width:990px){
+ #art-studies .style-options,#page-studies .style-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
