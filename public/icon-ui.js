@@ -11,7 +11,7 @@ export function setupIcons({getSlide:canvasSlide,getLanguage,update:editCanvas,n
   render();
  }
  function editable(){
-  if(!box.isConnected||box.closest('[hidden],[inert]')||document.querySelector('dialog[open]'))return false;
+  if(!box.isConnected||box.querySelector('#icon-open:disabled')||box.closest('[hidden],[inert]')||document.querySelector('dialog[open]'))return false;
   return studio?Boolean(box.closest('#workflow')):document.getElementById('editor').dataset.stage==='design';
  }
 
@@ -59,6 +59,45 @@ export function setupIcons({getSlide:canvasSlide,getLanguage,update:editCanvas,n
   if(item){const fields=make('div','','icon-controls');for(const [property,label] of [['x','X'],['y','Y'],['w',tr('寬','Width')],['h',tr('高','Height')],['rotation',tr('旋轉','Rotate')],['color',tr('顏色','Color')]]){const wrap=make('label');wrap.append(make('span',label));const input=make('input');input.id=`icon-${property}`;input.type=property==='color'?'color':'number';input.min='0';input.max=property==='rotation'?'360':'100';input.value=item[property];input.onchange=()=>{try{const next={...item,[property]:property==='color'?input.value:Number(input.value)};apply(icons.map(i=>i.id===item.id?next:i));}catch(e){input.value=item[property];notify(e.message);}};wrap.append(input);fields.append(wrap);}box.append(fields);}
   const actions=make('div','','compact-actions');for(const [id,label,fn] of [['icon-copy',tr('複製','Copy'),copy],['icon-paste',tr('貼上','Paste'),()=>paste()],['icon-delete',tr('移除','Remove'),()=>apply(icons.filter(i=>i.id!==selected))]]){const b=make('button',label);b.id=id;b.disabled=id==='icon-paste'?!clipboard:!item;b.onclick=()=>{try{fn();}catch(e){notify(e.message);}};actions.append(b);}box.append(actions);
  }
+ // Preview the move in SVG. Only the release commits a slide edit.
+ document.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0||!(event.target instanceof SVGImageElement))return;
+  const layer=event.target;
+  if(!layer.dataset.iconLayer||!editable()||!layer.closest(studio?'#workflow-preview':'#preview'))return;
+  const slide=getSlide(),item=slide?.icons?.find(icon=>icon.id===layer.dataset.iconLayer);
+  const rect=layer.ownerSVGElement?.getBoundingClientRect();
+  if(!item||!rect?.width||!rect.height)return;
+  event.preventDefault();
+  const gesture=new AbortController(),options={signal:gesture.signal},initial=layer.getAttribute('transform')||'';
+  const clamp=(n,size)=>Math.max(0,Math.min(100-size,Math.round(n*10)/10));
+  function position(move){
+   return {
+    x:clamp(item.x+100*(move.clientX-event.clientX)/rect.width,item.w),
+    y:clamp(item.y+100*(move.clientY-event.clientY)/rect.height,item.h)
+   };
+  }
+  function reset(){
+   gesture.abort();
+   layer.setAttribute('transform',initial);
+  }
+  layer.setPointerCapture(event.pointerId);
+  layer.addEventListener('pointermove',move=>{
+   if(move.pointerId!==event.pointerId)return;
+   const {x,y}=position(move);
+   layer.setAttribute('transform',`translate(${(x-item.x)*12.8} ${(y-item.y)*7.2}) ${initial}`);
+  },options);
+  layer.addEventListener('pointerup',move=>{
+   if(move.pointerId!==event.pointerId)return;
+   reset();
+   if(!editable()||getSlide()?.id!==slide.id||!layer.isConnected)return;
+   const {x,y}=position(move);
+   selected=item.id;
+   if(x!==item.x||y!==item.y)apply(getSlide().icons.map(icon=>icon.id===item.id?{...icon,x,y}:icon));
+   else render();
+  },options);
+  layer.addEventListener('pointercancel',reset,options);
+  layer.addEventListener('lostpointercapture',reset,options);
+ });
  document.addEventListener('paste',event=>{const target=event.target;if(target instanceof HTMLElement&&(['INPUT','TEXTAREA'].includes(target.tagName)||target.isContentEditable))return;if(!editable())return;const text=event.clipboardData?.getData('text/plain');if(!text?.startsWith('slides-helper-icon:'))return;try{const [item]=validateIcons([JSON.parse(text.slice(19))]);paste(item);event.preventDefault();}catch(e){notify(e.message);}});
  document.addEventListener('keydown',event=>{const target=event.target;if(target instanceof HTMLElement&&(['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable))return;if(!editable()||!(event.ctrlKey||event.metaKey))return;if(event.key.toLowerCase()==='c'&&current()){copy();event.preventDefault();}if(event.key.toLowerCase()==='v'&&clipboard){event.preventDefault();try{paste();}catch(error){notify(error.message);}}});
  render();return {render,choose,mount};

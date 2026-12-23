@@ -194,3 +194,24 @@ test('the studio icon inspector inserts, edits and pastes on the selected slide 
  expect(deck.slides[1].icons[0].icon).toBe(deck.slides[2].icons[0].icon);
  expect(deck.slides[1].icons[0].id).not.toBe(deck.slides[2].icons[0].id);
 });
+
+test('dragging moves only the picked icon and clamps it to the page in both editors',async({page})=>{
+ await outline(page);await page.click('#outline-approve');
+ await page.click('#icon-open');await page.fill('#icon-search','book');
+ await page.locator('#icon-grid button[data-icon*="/book"]').first().click();
+ const drag=async host=>{
+  const frame=page.locator(host);
+  await frame.scrollIntoViewIfNeeded();
+  const icon=frame.locator('[data-icon-layer]');
+  const box=await icon.boundingBox(),bounds=await frame.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+  await page.mouse.move(bounds.x+1,bounds.y+1,{steps:4});await page.mouse.up();
+  await expect(page.locator('#icon-x')).toHaveValue('0',{timeout:2000});
+  await expect(page.locator('#icon-y')).toHaveValue('0');
+ };
+ await drag('#workflow-preview');
+ await page.click('#design-open-canvas');await page.fill('#icon-x','50');await page.locator('#icon-x').blur();
+ await drag('#preview');
+ const deck=await json(page);expect(deck.slides[0].icons[0]).toMatchObject({x:0,y:0});
+ expect(deck.slides[1].icons||[]).toHaveLength(0);
+});
