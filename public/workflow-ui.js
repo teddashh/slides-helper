@@ -1,4 +1,4 @@
-import {planReferences} from './core/direction.js';
+import {planReferences,studyPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
@@ -8,7 +8,7 @@ import {captureSlide} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
+export function setupWorkflow({getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -440,6 +440,36 @@ export function setupWorkflow({canRender,briefStore,getThemes,selectSlide,onFina
   dialog.append(head,grid);document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  }
+ function studyGallery(source,index){
+  const examples=getExamples(),ref=studyPages(source.workflow,source.theme,examples)[index];
+  const dialog=make('dialog','','style-gallery'),head=make('div','','studio-head'),grid=make('div','','style-options');
+  dialog.id='page-studies';dialog.ariaLabel=tr('參考版面','Reference layouts');
+  head.append(make('h2',dialog.ariaLabel+' · '+(index+1)),button(tr('返回設計','Back to design'),()=>dialog.close(),'quiet'));
+  const snapshot=JSON.stringify(getDeck());
+  const plan=source.workflow.outline[index];
+  for(const sample of ref.samples){
+   const example=examples.find(item=>item.theme===sample.theme);
+   const position=example.slides.findIndex(item=>item.id===sample.id);
+   const theme=getThemes().find(item=>item.id===sample.theme)||getTheme();
+   const card=button('',()=>{
+    if(JSON.stringify(getDeck())!==snapshot)throw new Error(tr('內容已變更，請重新比較。','Deck changed. Compare again.'));
+    const keep=plan.pinned||plan.visual==='image';
+    const next=keep?clone(source):redesignSlide(source,index,{composition:sample.layout,keepContent:true,keepFrom:['style']});
+    next.workflow.outline[index].referenceId=sample.id;
+    next.workflow.outline[index].pinned=plan.pinned;
+    dialog.close();apply(next);
+   });
+   card.dataset.study=sample.id;card.setAttribute('aria-pressed',String(plan.referenceId===sample.id));
+   const frame=make('div','','slide-frame');
+   renderSlide(frame,example.slides[position],theme,position,example.slides.length,example.title);
+   card.append(frame,make('strong',themeName(theme,getLanguage())+' · '+compositionLabel(sample.layout,getLanguage())));
+   grid.append(card);
+  }
+  const explanation=plan.pinned||plan.visual==='image'?tr('這頁已鎖定或使用原圖。選取一張供 AI 改稿參考，保留目前版面。','This page is pinned or uses a source image. Select an AI reference while preserving its layout.'):
+   tr('採用這一頁的版面，保留你的文字與全篇風格。下次 AI 改稿會附上所選範例圖。','Apply the layout to this page, keeping your text and deck theme. The next AI revision will include this example image.');
+  dialog.append(head,make('p',explanation,'study-note'),grid);panel.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ }
  function showDraft(){flushEdits();preview(designIndex);}
  function designView(){
   const d=getDeck(),w=d.workflow;designIndex=Math.min(designIndex,d.slides.length-1);const slide=d.slides[designIndex];
@@ -537,6 +567,17 @@ export function setupWorkflow({canRender,briefStore,getThemes,selectSlide,onFina
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
   const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',compositionLabel(id,getLanguage()));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
+  const chosen=w.outline[designIndex]?.referenceId;
+  if(getExamples().length&&w.outline[designIndex]){
+   const compare=button(tr('參考版面','Reference layouts')+(chosen?' · '+chosen:''),()=>{flushEdits();studyGallery(save(),designIndex);});
+   compare.id='page-references';compare.dataset.chosen=chosen||'';settings.append(compare);
+   if(chosen){
+    const clear=button(tr('移除參考連結','Forget reference'),()=>{
+     const next=save();delete next.workflow.outline[designIndex].referenceId;apply(next);
+    },'quiet');
+    clear.id='forget-reference';settings.append(clear);
+   }
+  }
   const checks=make('div','','directive-list'),shorten=make('input'),density=make('label','','inline-label');
   shorten.type='checkbox';density.append(shorten,make('span',tr('精簡視覺密度','Reduce density')));
   const preserve=new Map();
@@ -574,7 +615,15 @@ export function setupWorkflow({canRender,briefStore,getThemes,selectSlide,onFina
   aiControls('redesign',async()=>{
    const deck=save(),slideIndex=designIndex;
    const currentImage=await captureSlide(deck.slides[slideIndex],getTheme(),slideIndex,deck.slides.length,deck.title);
-   return {deck,slideIndex,options:{...options(),currentImage}};
+   const preference=options();
+   const sample=chosen&&!preference.referenceImage&&getExamples().find(item=>item.slides.some(s=>s.id===chosen));
+   if(sample){
+    const index=sample.slides.findIndex(s=>s.id===chosen);
+    const theme=getThemes().find(t=>t.id===sample.theme)||getTheme();
+    preference.referenceImage=await captureSlide(sample.slides[index],theme,index,sample.slides.length,sample.title);
+    preference.takeFrom=preference.keepFrom.includes('layout')?[]:['layout'];
+   }
+   return {deck,slideIndex,options:{...preference,currentImage}};
   },tr('讓免費 AI 重新設計此頁','Redesign this page with free AI'));
 
  }

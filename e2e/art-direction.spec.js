@@ -42,3 +42,20 @@ test('selected page proof returns to review without touching delivery approval',
  const calls=await (await request.get('/__fixture__/calls')).json();
  expect(calls.map(c=>c.kind)).toEqual(['review']);expect(calls[0].multimodal).toBe(true);
 });
+test('compare six real examples and carry the chosen slide into an illustrated revision',async({page})=>{
+ await outline(page);await page.locator('#outline-approve').click();
+ await page.locator('[data-design-slide="1"]').click();
+ await page.locator('#page-references').click({timeout:2500});
+ await expect(page.locator('#page-studies [data-study] svg')).toHaveCount(6);
+ const ref=page.locator('#page-studies [data-study]').first(),id=await ref.getAttribute('data-study');
+ await ref.click();await expect(page.locator('#page-references')).toHaveAttribute('data-chosen',id);
+ const box=page.locator('.ai-stage').filter({has:page.locator('#stage-status-redesign')});
+ await box.locator('summary').click();await box.locator('input[type=password]').fill('test-example-key');
+ const pending=page.waitForRequest(r=>r.url().endsWith('/api/generate'));
+ await box.locator('button.primary').click();
+ const {options}= (await pending).postDataJSON();
+ expect(options.currentImage).toMatch(/^data:image/);expect(options.referenceImage).toMatch(/^data:image/);
+ expect(options.takeFrom).toEqual(['layout']);expect(options.referenceImage).not.toEqual(options.currentImage);
+ await expect(page.locator('.workflow-log')).toContainText('instruction');
+ await page.locator('#forget-reference').click();await expect(page.locator('#forget-reference')).toHaveCount(0);
+});

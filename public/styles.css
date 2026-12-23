@@ -173,3 +173,6 @@ body:has(.style-gallery[open]){overflow:hidden}
 #proof-pages figure{margin:0;min-width:0}
 #proof-pages img{display:block;width:100%;height:auto}
 #proof-pages:empty{display:none}
+.study-note{margin:var(--s4) var(--s5) 0}
+#page-studies strong{display:block;margin:var(--s2) 0}
+#page-references{width:100%;white-space:normal;overflow-wrap:anywhere}
