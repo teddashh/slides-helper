@@ -2,16 +2,23 @@
 
 Verified 2026-12-23 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
 
-- **112 unit/API tests and 60 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
+- **132 unit/API tests and 68 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
 - All twelve static templates completed review, approval and private practice at 390, 768 and 1440 px. A two-tab test blocks an IndexedDB write during an immediate reload and verifies the recovered draft. Tests also cover silent draft preview, direct page correction, approval after reload, private practice isolation and the omission of scripts from audience messages.
 - Acceptance covers material → competing outlines → editable plans → design → review → versions → bilingual editions → finalization → presentation. Additional paths cover existing rich-deck adoption, structural edit reconciliation, required sources, component replacement, icon copy/paste, all AI stages, single-slide export, talk/demo scripts, and WAV playback/download.
 - CPU tests exercise actual LibreOffice/Poppler conversions, disconnect cancellation and child reaping, malformed archives, input/output limits, and three consecutive cancelled PDF subprocesses. SQLite tests cover conflicts, revision history, and isolation. Browser tests cover cross-tab drafts, oversized edits followed by reload, audience privacy, and drawing replay.
 - NotebookLM tests cover owner-scoped credentials, imports, task generation/polling/resumption/cancellation, global process admission and transient retry. The installed `notebooklm-py` 0.8.7 API and CLI were inspected; a real Python adapter ran against an offline fake package. No real Google session was used.
 - All 6,870 catalog icons passed native-vector conversion validation. All 72 example slides passed layout-bounds checks. A real LibreOffice-rendered PPTX, twelve-theme content contact sheet, icon picker, workflow editor, and mobile NotebookLM panel were inspected.
 - Browser/server rendering shares scene geometry. A screenshot regression verifies that local theme artwork survives the actual PNG capture used by visual review.
-- The final static artifact is 19,708,187 bytes, below the 20 MiB limit, with 42 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
+- The final static artifact is 20,107,347 bytes, below the 20 MiB limit, with 50 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
 - CodeGraph was refreshed after functional changes and checked for circular imports and affected callers. One independent adversarial review found a HIGH history-list memory issue: full snapshots were loaded merely to return titles. A covering summary index and projection fix it without changing stored decks or API responses. A red-to-green allocation test also verifies pre-upgrade databases, history order, restore, and delete.
 - Public tracked text and reachable commit history are scanned for known private identifiers and credential patterns. This release check does not establish coverage of every possible secret format.
+
+## Design, handoff and PowerPoint review
+
+- Browser tests compare the same content across three visual proposals, choose a reference from six matches, edit photo captions and check all four photo placements. The static app and bilingual guide load at 390, 768 and 1440 px with decoded images, no horizontal overflow and no HTTP or script errors.
+- A real export passes through LibreOffice and Poppler. The simulated vision service rejects page two, returns a revision and receives the newly rendered page. The check stops on unchanged output or after two repairs. Independent review identified two regressions now covered by tests. Neighboring speaker intents stay out of a single-page request. A browser check or speaker edit cannot clear an outstanding PowerPoint finding.
+- The handoff test extracts an archive, runs the included Node.js editor, changes a slide by ID and renders a new archive through a local server. Page two changes while the untouched third JPEG stays byte-identical.
+- In a separate 30-page test, preparing review context and processing simulated passing replies took **221.48 ms before and 101.92 ms after** at the median. The comparison recomputed reference matches per page or reused them for a pass. Two warm-up pairs preceded seven timed pairs with alternating order. Request texts and reports matched exactly. The measurement excludes Office conversion, network transfers and model inference.
 
 ## Studio and recovery checks
 

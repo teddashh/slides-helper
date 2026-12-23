@@ -18,11 +18,25 @@
 <li><strong>選用演練室 / Optional rehearsal</strong><p>定稿後按「準備演練」，再安排講稿、講解與示範段落、時間和語音。調整講稿或計時會保留定稿。「開始試講」只在講者端播放，按 Esc 回演練室。按「返回定稿」即可選擇正式放映。</p><p lang="en">After approval, choose Prepare rehearsal to set scripts, demo sections, timings and narration. Script and timing changes preserve approval. Start practice is private. Press Esc to return to rehearsal, then Back to final deck to present.</p></li>
 </ol>
 <figure style="margin:2rem 0"><img loading="lazy" src="./design-studio.png" width="1440" height="942" alt="植物圖譜封面與逐頁設計工作室 / Botanical cover in the design studio" style="display:block;width:100%;height:auto"><figcaption>從縮圖選一頁，按預覽下方的「挑選圖示」。<br><span lang="en">Select a thumbnail, then open the icon picker under the preview.</span></figcaption></figure>
+<hr><h2>同一份大綱，三種設計 / Three treatments of one outline</h2>
+<p>用「街角書站」試做一份三頁簡報。第一頁介紹書站，第二頁比較自助借書與還書，第三頁邀請讀者試用。在大綱按「比較三種視覺提案」，選第二頁。看哪一種最能讓讀者分辨兩個動作，再採用方向。已鎖定的頁面會保留。</p>
+<p lang="en">Try a three-slide neighborhood library pitch. Introduce the kiosk, compare borrowing and returning a book, then invite readers to try it. Choose Compare three visual directions in the outline and select page two. Pick the clearest treatment for the two actions. Pinned layouts stay in place.</p>
+<figure style="margin:2rem 0"><img loading="lazy" src="./art-studies.png" width="1220" height="698" alt="同一封面與內頁的留白、比較、圖解提案 / Narrative, evidence and diagram treatments of a library pitch" style="display:block;max-width:100%;height:auto"><figcaption>選封面時一起看內頁。<br><span lang="en">Compare both the cover and an interior slide.</span></figcaption></figure>
+<p>進入逐頁設計，從「參考版面」比較六張範例，借用適合的構圖，保留自己的文字。加入照片後，可選左圖、右圖、直幅或全景，並補上圖說。<a href="./">開啟簡報試做</a></p>
+<p lang="en">Open Reference layouts to compare six examples and reuse a composition with your own text. For a photo, try left, right, portrait or panoramic framing with a caption. <a href="./">Try it in the editor</a></p>
 <hr><h2>圖示與版型 / Icons and layouts</h2>
 <p>圖示名稱和中文關鍵字直接符合的結果排在相關標籤之前。試試在第二頁搜尋「書」，插入後拖到適合的位置，再複製到第三頁。兩頁的圖示能分別調色和縮放。這些操作在逐頁設計與畫布都能完成。</p>
 <p lang="en">Matching names and translated keywords appear before related tags. Search for “book” on slide two. Insert an icon, drag it into position, then copy and paste it onto slide three. Change the size or color on either slide independently in the studio or canvas.</p>
 <p>中英文搜尋 6,870 個 Tabler／Phosphor 通用圖示，插入、複製貼上，調整位置、尺寸、顏色與旋轉。圖示內建於專案，免 CDN；PPTX 保留可編輯向量。14 種構圖涵蓋比較、流程、時間軸、表格、指標、長條圖、循環及關係圖。</p>
 <p lang="en">Search 6,870 bundled Tabler/Phosphor icons in English or Chinese. Insert, copy/paste, position, resize, recolor, and rotate them. Icons export as editable vectors. Fourteen compositions cover comparisons, processes, timelines, tables, metrics, bar charts, cycles, and hubs.</p>
+<hr><h2>檢查成品與交給 AI 接手 / Inspect PowerPoint and hand off a project</h2>
+<p>在本機安裝 LibreOffice 和 Poppler 後，可在審查畫面按「檢視 PPTX 成品」，查看匯出檔的逐頁轉圖。按「下載 AI 接手專案」可取得可編輯 PPTX、逐頁預覽、設計方向、範例索引、專案 JSON 與操作指引。打包不需金鑰。分享前先檢查原始素材、講稿、指示與版本紀錄。</p>
+<p lang="en">On the local server with LibreOffice and Poppler, select Inspect PowerPoint output to see pages rendered from the exported file. Download agent project packages the editable deck, previews, direction, reference index, project JSON and instructions without a key. Check sources, scripts, instructions and revision history before sharing.</p>
+<details><summary>試改第二頁 / Revise the second slide</summary>
+<p>解壓縮自己匯出的專案，讓接手者先讀 <code>SKILL.md</code>，對照第二頁與相鄰頁面。可用 <code>node resume.mjs --icons book</code> 找圖示，再依指引輸出 <code>revised.json</code>。匯入後檢查改動，由你決定是否定稿。</p>
+<p lang="en">Extract your own project. Read <code>SKILL.md</code> and compare slide two with its neighbors. Run <code>node resume.mjs --icons book</code> to find icons. Follow the instructions to write <code>revised.json</code>. Import it, inspect the changes and approve when ready.</p></details>
+<p>啟用免費 AI 後，改稿可沿用歷次指示與審查意見。可以關閉封面和相鄰頁縮圖，或允許模型搜尋本機圖庫。選「讓 AI 逐頁審查並修正 PPTX」會傳送所選頁面的成品圖，可檢查單頁或整份。每頁最多兩次修正，修改後重新匯出。成品問題要由同頁成品複審通過才能解除。</p>
+<p lang="en">Optional AI redesign uses prior instructions and review findings. You can switch off cover and neighboring thumbnails or allow local icon searches. Review and repair PowerPoint with AI sends renders of the chosen slide or deck. It allows two repairs per page and re-exports after changes. A flagged page must pass a new output check.</p>
 <hr><h2>免費 AI 與 NotebookLM / Optional connected tools</h2>
 <p>受管理環境可由管理員停用外部 AI 與 NotebookLM。你仍可用「匯入檔案」載入舊作品的 PPTX，或直接貼上筆記。</p>
 <p lang="en">Administrators can disable external AI and NotebookLM. Use Import file to open an earlier PPTX on the local server, or paste notes directly.</p>
@@ -39,8 +53,10 @@
 <p>素材尚未整理完就離開，可再按「開始設計流程」接續，從清單開啟其他草稿，或按「清除這份素材草稿」。已建立的簡報請從簡報庫開啟。重新整理時，超過分頁暫存容量的圖片編輯會改用獨立的 IndexedDB 暫存。離開前請確認已儲存，重要檔案另存 JSON。</p>
 <p lang="en">Select Design a presentation to resume an unfinished brief, choose another saved brief or discard the draft. Open existing decks from the library. Pending image edits that exceed session storage use a separate IndexedDB recovery store. Wait for the saved indicator and keep a JSON backup.</p>
 <hr><h2>已驗證 / Verified</h2>
-<p>112 項單元／API、60 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
-<p lang="en">112 unit/API and 60 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>132 項單元／API、68 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
+<p lang="en">132 unit/API and 68 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>30 頁成品審查重用版面範例後，資料準備與模擬回覆中位數由 221.48 降至 101.92 毫秒。暖機後交錯量測七組，排除轉檔、網路與推論時間。</p>
+<p lang="en">Reusing examples across 30 page checks reduced median review preparation and simulated replies from 221.48 to 101.92 ms. Seven interleaved pairs after warm-up excluded conversion, network and inference.</p>
 <p>30 頁大綱切頁中位數由 18.2 降至 6.5 毫秒。64 份簡報各有 10 個歷史版本時，本機資料讀取階段由 123.8 降至 6.8 毫秒。測試在暖機後交錯量測 11 組，僅涵蓋指定操作。雲端測試使用本機模擬，未消耗付費額度。</p>
 <p lang="en">Median page switching on a 30-slide outline fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. Eleven interleaved pairs after warm-up measured these operations in isolation. Cloud tests used local simulations without paid requests.</p>
 <p><a href="https://github.com/teddashh/slides-helper/blob/main/docs/VERIFICATION.md">驗證與測量方法 / Verification</a> · <a href="https://github.com/teddashh/slides-helper/blob/main/docs/API.md#notebooklm-setup">NotebookLM 安裝 / Setup</a> · <a href="https://github.com/teddashh/slides-helper">程式碼與安裝 / Source</a> · <a href="./">開始設計 / Start designing</a></p>

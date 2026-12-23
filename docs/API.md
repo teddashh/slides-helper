@@ -48,6 +48,7 @@ Existing `schemaVersion: 1` decks remain supported. Optional fields add design, 
 | `design` | Optional `{composition,eyebrow,summary,items,columns?,rows?,image?,caption?,footer?}` |
 | `design.items` | Up to 24 `{label,detail,value?,icon?}` entries; numeric values must be finite and within ±10¹² |
 | `design.columns`, `rows` | Editable table with at most 8 columns and 20 rows |
+| `design.pictureLayout`, `design.caption` | For image compositions use `left` (default), `right`, `portrait` or `panorama`. Caption text allows up to 1,000 characters. |
 | `image`, `design.image` | PNG/JPEG base64 data URLs; remote URLs and arbitrary SVG/HTML are rejected |
 | `icons` | Up to 80 catalog icons; percentage coordinates `x,y,w,h` in 0–100, `w,h >= 1`, wholly inside the slide; six-digit hex color, rotation 0–360 |
 | `sections` | Up to 50 `{id,title,script,duration,kind}` entries; `kind` is `talk` or `demo`; legacy `notes` and `duration` remain the fallback |
@@ -70,10 +71,16 @@ Use `isFinalized(deck)` for both deck formats. Guided decks use `workflow.stage 
 ```mermaid
 flowchart LR
   A[Brief and required/reference material] --> B[Outline proposals]
-  B --> C[Edit plans and approve]
+  B --> V[Compare cover and inner page in three directions]
+  V --> C[Edit plans and approve]
   C --> D[Editable designs and targeted revision]
   D --> E[Source and visual review]
-  E --> F[Finalize]
+  E --> R[Optional export and inspection]
+  R -->|Revise flagged pages| D
+  R -->|Checked| F[Finalize manually]
+  E --> F
+  D --> Z[Download agent project]
+  Z -->|Import revised JSON| D
   D --> P[Silent draft preview]
   P -->|Edit slide| D
   F --> G[Present to audience]
@@ -149,10 +156,30 @@ Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableL
 | GET | `/api/decks/:id/history` | `{history:[{revision,title,updatedAt}]}`, latest 50 revisions |
 | POST | `/api/decks/:id/restore` | `{revision,targetRevision}` restores into a new current revision |
 | POST | `/api/export/pptx` | Deck JSON → PowerPoint binary, including editable design elements/icons |
+| POST | `/api/export/pptx?mode=proof` | Deck JSON → array of JPEG data URLs in slide order, rendered from an actual export |
+| POST | `/api/export/pptx?mode=handoff` | Designed or ready workflow deck JSON → `slides-project.zip` |
 | POST | `/api/import/pptx?mode=text` | Raw PPTX → editable text deck |
 | POST | `/api/import/pptx?mode=visual` | Raw PPTX → CPU-rendered slide images and notes; requires LibreOffice and Poppler |
 
 Deck CRUD validates schema and revision conflicts. Use the workflow helpers to apply approval/finalization rules; merely storing JSON is not a design review. Single-slide export uses the same export endpoint with a validated one-slide deck. Visual import preserves appearance as images; it does not make image contents editable.
+
+## Agent handoff
+
+Both export modes above run locally with LibreOffice Impress and Poppler. Each conversion has a 120-second deadline. These operations require no model key. Inspect the bundle before sharing. It contains original material, speaker content, instructions and previous versions.
+
+In the review screen, choose **Download agent project**. Extract your own archive and read [SKILL.md](../skills/slides-helper/SKILL.md). Use `design.json` and `references.json` to check the chosen direction, layout matches, issues and coverage. Compare `presentation.pptx` with `preview/001.jpg` and subsequent pages. The complete editable source is `project.json`.
+
+The following commands run inside the extracted directory with Node.js 24 and a deck of at least two slides. Start the trusted standalone server separately with `npm start` in its application directory before rendering.
+
+```sh
+node resume.mjs --icons book
+page=$(node -p "require('./project.json').slides[1].id")
+printf '%s\n' '{"title":"Borrow and return a book"}' > edit.json
+node resume.mjs "$page" edit.json revised.json
+node resume.mjs --render revised.json checked.zip 4173
+```
+
+A patch can contain `title`, `body`, `notes` or a complete `design`. Use a fourth argument after the new JSON filename to select an earlier revision as input. Both commands require fresh output paths. The editor reopens approved projects for review. Rendering sends the deck to the selected loopback port. For an authenticated installation, import the revised JSON using the signed-in app and export a new bundle there. Compare the changed page and neighbors, then approve manually.
 
 ## Optional free AI and SSE
 
@@ -177,12 +204,23 @@ Deck CRUD validates schema and revision conflicts. Use the workflow helpers to a
 | `redesign` | `deck`, `slideIndex`, optional redesign `options`; retains other slides |
 | `translate` | `deck`, `language: "en"` or `"zh"`; stores a separate edition |
 | `review` | `deck`, `slideIndex`, `options.referenceImage` containing the actual rendered PNG/JPEG screenshot |
+| `proof` | A workflow in `design`, optional zero-based `slideIndex` for a single page, no options. Omit the index to inspect all pages. |
+
+For `design` and `redesign`, use these optional fields in `options`.
+
+- `storyboard` provides a PNG/JPEG contact sheet. The studio offers up to six previews for initial design or cover and neighboring thumbnails for a revision. Turn off this option to omit the sheet. A redesign can also supply `currentImage` separately from the inspiration image in `referenceImage`. Each data URL has a 3 MiB limit.
+- `iconTools: true` offers `search_icons` to compatible models for up to two rounds of tool calls. The server resolves catalog IDs locally. The model can also suggest an `iconQuery` for keyword matching.
+- `verifyOutput: true` follows the edit with the exported slide check below. The studio offers this when CPU conversion is available.
+
+For example, send `{stage:'proof',deck,slideIndex:1,prompt:'Check clipping on page two',apiKey}` to the generation route. The server exports the deck, sends the selected page renders and context to the model, and retries changed problem pages after a new export. It stops after two repairs per page or an unchanged proposal. A remaining `powerpoint-review` issue blocks finalization until a fresh output check passes on that page. Updating notes or passing browser review cannot clear it.
+
+Single-page redesign and review include the brief, source text, outline, page sequence and target details. Neighboring outline intents that can contain speaker notes are omitted. Prior findings, up to five relevant instructions or direction choices and the last three version summaries supply revision context. Check source material and slide content before sending.
 
 Redesign options are `composition`, `comment` (1,000 characters maximum), `directives`, `referenceImage`, `takeFrom`, and `keepFrom`. Aspects are `layout`, `concept`, `content`, `images`, `style`; `keepFrom` wins conflicts. Legacy `keepLayout` / `keepContent` flags remain accepted. Directives are `icons`, `less-text`, `flowchart`, `image`, `infographic`, `change-layout` (underscore spellings remain accepted). Borrowing reference aspects requires an image. Local redesign can place supplied images; semantic reference interpretation requires the optional vision-capable provider.
 
-Visual review scores content, style and coherence from 1–5; any score ≤2 or a failed verdict produces a blocking report. The API needs an actual screenshot supplied by its caller; it cannot infer an image from JSON alone. The browser capture includes local template artwork and icons.
+Visual review scores content, style and coherence from 1–5; any score ≤2 or a failed verdict produces a blocking report. The browser review stage needs a screenshot supplied by its caller. The proof stage renders the PPTX on the server. The browser capture includes local template artwork and icons.
 
-Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–256 ASCII letters, digits, `.`, `_` or `-`. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Defaults are 60 seconds for legacy generation and 180 seconds for a staged operation.
+Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–256 ASCII letters, digits, `.`, `_` or `-`. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Default deadlines are 60 seconds for legacy generation, 180 seconds for staged operations and 900 seconds for requests that include PowerPoint review.
 
 The server fixes the endpoint to OpenRouter's `openrouter/free` model, requests zero maximum prompt/completion prices, and rejects custom endpoint/model/provider settings. There is no paid fallback. Free model availability, image support and provider quotas may still limit a request.
 

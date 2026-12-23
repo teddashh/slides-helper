@@ -42,6 +42,18 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 
 Existing rich templates retain their design, icons, and slide IDs when entering the workflow. Insertions, removals, reordering, and edits reconcile outlines and review state and invalidate stale translations.
 
+## Compare three designs with your own content
+
+![Three visual proposals for the same neighborhood library cover and interior page](public/art-studies.png)
+
+In the outline, select **Compare three visual directions** and choose an interior page to preview alongside the cover. Applying a direction preserves pinned layouts. In slide design, open **Reference layouts** to compare six matches from 72 examples and borrow a composition with your own content. Place a photo on the left or right, or use a portrait or panoramic frame. Edit the caption separately.
+
+**Continue with AI.** A redesign can include the current slide, a chosen reference, the visual direction, unresolved issues, instructions and recent version summaries. You can turn off cover and neighboring previews. Enable icon search for a tool-capable model to pick local vectors. Keyword matching is also available.
+
+**Inspect the exported file.** With LibreOffice and Poppler on the local server, choose **Inspect PowerPoint output** to see the slides rendered from the PPTX. **Review and repair PowerPoint with AI** can check one page or the full deck. Each page gets up to two repairs with a fresh export and review after changes. A failed output review requires a passing output review of that page. You decide when to finalize and whether to rehearse.
+
+**Hand off a project.** Choose **Download agent project** for an editable PPTX, slide previews, design decisions, sources, versions and [agent instructions](skills/slides-helper/SKILL.md). Review the archive before sharing it, including speaker notes and earlier instructions. After extraction, run `node resume.mjs --icons book` and use the [single-slide example](docs/API.md#agent-handoff) to write a new revision.
+
 ## Templates and icons
 
 - **12 classic themes, 72 editable examples:** editorial, Swiss grid, ink, Bauhaus, Art Deco, botanical, architecture, ocean, terracotta, forest, monochrome, and academic. Six ImageGen backgrounds keep text separate. [Artwork prompts](templates/PROMPTS.md).
@@ -75,7 +87,7 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 | Source text, rule-based outlines, design/review, icons, manual language editions | Yes | Yes |
 | Markdown/JSON, browser versions, rehearsal, drawings, audience window, print PDF | Yes | Yes |
 | SQLite, PPTX import/export, PDF text extraction, optional free AI | Requires local server | Yes |
-| Visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
+| PowerPoint previews, agent projects, visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
 The browser keeps drafts in IndexedDB and loads local history when you open a deck. On reload it checks pending edits against saved revisions. Image-heavy edits that exceed session storage use a separate IndexedDB recovery store. Wait for **Saved in browser** before leaving. Clearing site data removes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration uses local voices.
 
@@ -102,7 +114,7 @@ node --expose-gc scripts/benchmark-history.mjs
 
 Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface tests, static build/link checks, and Chromium end-to-end tests. Install the CPU tools above for conversion and narration tests.
 
-All 112 unit/API tests and 60 browser tests passed. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+All 132 unit/API tests and 68 browser tests passed. Preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 
