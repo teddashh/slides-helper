@@ -148,3 +148,16 @@ body:has(.style-gallery[open]){overflow:hidden}
 #slide-redesign{width:100%}
 .brief-status{display:flex;gap:var(--s2);justify-content:space-between;align-items:center;margin-bottom:var(--s4)}
 .brief-status button{font-size:13px}
+.design-body .icon-inspector{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;padding:var(--s3) 0;margin:0 0 var(--s4)}
+.design-body .icon-inspector h2{display:none}
+.design-body .icon-inspector>select{width:auto;max-width:40%;margin:0;flex:1}
+.design-body .icon-inspector>select:empty,.design-body .icon-inspector button:disabled{display:none}
+.design-body .icon-controls{order:3;flex:1 0 100%;grid-template-columns:repeat(6,minmax(0,1fr))}
+.design-body .icon-controls label{margin:0}
+.design-body .icon-controls input{padding:var(--s1);width:100%}
+.design-body .icon-controls input[type=color]{height:38px}
+@media(max-width:700px){
+ .design-body .icon-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .design-body .icon-inspector>select{max-width:56%}
+ .design-body .icon-inspector .compact-actions button{min-height:40px}
+}

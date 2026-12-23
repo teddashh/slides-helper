@@ -7,7 +7,7 @@ import {captureSlide} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,pickIcon}){
+export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -28,7 +28,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   creating=false;
  }
  function apply(next){accept(next);render();}
- function close(){flushEdits();notebookPanel?.dispose();notebookPanel=null;materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
+ function close(){flushEdits();iconUI.mount();notebookPanel?.dispose();notebookPanel=null;materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
  function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=clone((fresh?briefStore.read()?.sources:getDeck()?.workflow?.input.sources)||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
  const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
@@ -388,7 +388,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    (patch.design.items||[]).forEach((item,i)=>{const row=make('fieldset');row.append(make('legend',tr(`內容模組 ${i+1}`,`Content module ${i+1}`)));const label=field(tr('標籤','Label'),item.label||'');label.input.oninput=()=>{item.label=label.input.value;};const detail=field(tr('說明','Detail'),item.detail||'','textarea');detail.input.oninput=()=>{item.detail=detail.input.value;};row.append(label.wrap,detail.wrap);
     if(['bar-chart','metrics'].includes(patch.design.composition)){const value=field(tr('原始數據','Source value'),item.value===undefined?'':String(item.value));value.input.type='number';value.input.step='any';value.input.oninput=()=>{editMetric(item,'value',value.input.value);detail.input.value=item.detail;};
      detail.input.oninput=()=>{editMetric(item,'detail',detail.input.value);value.input.value=item.value??'';};row.append(value.wrap);}
-    if(pickIcon)row.append(button(tr('更換元件圖示','Replace component icon'),()=>pickIcon(icon=>{item.icon=icon;apply(save());})));
+    row.append(button(tr('更換元件圖示','Replace component icon'),()=>iconUI.choose(icon=>{item.icon=icon;apply(save());})));
     items.append(row);
    });fields.append(items);
    if(patch.design.composition==='table'){
@@ -406,8 +406,9 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
     return replaceWorkflowSlides(current,slides);
   };
   let frame=0;
-  body.addEventListener('input',event=>{
-   if(!event.target.oninput)return;
+  body.addEventListener('input',event=>{if(event.target.oninput)edited();});
+  iconUI.mount(preview,patch,change=>{Object.assign(patch,change);edited();});
+  function edited(){
    queueEdit(save);
    versionState.textContent=tr('目前修改尚未儲存為版本','Current changes have no saved version');
    cancelAnimationFrame(frame);
@@ -419,7 +420,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
      renderSlide(rail.querySelector('.active .slide-frame'),patch,getTheme(),designIndex,d.slides.length,d.title);
     }catch(error){notify(error.message);}
    });
-  });
+  }
   const actions=make('div','','workflow-actions');actions.append(button(tr('套用修改','Apply changes'),()=>apply(save()),'primary'),button(tr('儲存此頁版本','Save slide version'),()=>apply(saveSlideVersion(save(),designIndex))));
   const canvas=button(tr('開啟畫布與圖示素材庫','Open canvas and icon library'),()=>{apply(save());close();selectSlide(designIndex);});canvas.id='design-open-canvas';toolbar.append(choose,canvas,zoom,review);body.append(actions);
   const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未儲存為版本','Current changes have no saved version'),'small');versionState.id='slide-version-state';body.append(versionState);
@@ -590,6 +591,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   launch.textContent=tr('開始設計流程','Design a presentation');
   resume.textContent=tr('設計流程','Design workflow');
   if(!active)return;
+  if(view!=='design'||getDeck()?.workflow?.stage!=='design')iconUI.mount();
   clearTimeout(draftTimer);saveDraft=null;notebookPanel?.dispose();notebookPanel=null;materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();const log=panel.querySelector('.workflow-log');if(log)panel.append(log);}
  return {open,preview,flushEdits,review:()=>{open(false,true);window.scrollTo(0,0);},render:()=>{flushEdits();render();},close};
 }

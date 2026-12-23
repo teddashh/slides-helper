@@ -353,7 +353,7 @@ function renderEditor() {
   $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
   if ($('convert-slide')) $('convert-slide').hidden = !slide.image;
   stageUI();
-  if (!isFinalized(deck)) iconUI?.render();
+  if (!isFinalized(deck) && $('workflow')?.hidden) iconUI?.render();
   slideExportUI?.render();
 }
 async function api(path, options = {}, timeoutMs = 20000) {
@@ -783,7 +783,7 @@ async function init() {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },
-    onFinalized: () => { selected = 0; renderEditor(); window.scrollTo(0,0); $('rehearse').focus({preventScroll:true}); }, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, pickIcon: callback => iconUI.choose(callback),
+    onFinalized: () => { selected = 0; renderEditor(); window.scrollTo(0,0); $('rehearse').focus({preventScroll:true}); }, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, iconUI,
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
   });
   if (externalServices) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });

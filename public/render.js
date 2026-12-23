@@ -43,6 +43,7 @@ export function renderSlide(container, slide, theme, index = 0, total = 1, title
     else if(node.type==='image')element=create('image',{x:node.x,y:node.y,width:node.w,height:node.h,href:node.image.startsWith('templates/')?'./'+node.image:node.image,preserveAspectRatio:node.fit==='cover'?'xMidYMid slice':'xMidYMid meet'});
     else if(node.type==='icon'){
       element=create('image',{x:node.x,y:node.y,width:node.w,height:node.h,'data-icon':node.icon,preserveAspectRatio:'xMidYMid meet',transform:`rotate(${node.rotation||0} ${node.x+node.w/2} ${node.y+node.h/2})`});
+      if(node.layerId)element.setAttribute('data-icon-layer',node.layerId);
       const target=element;
       tasks.push(iconSVG(node.icon,node.color).then(svg=>target.setAttribute('href','data:image/svg+xml;base64,'+btoa(svg))));
     }

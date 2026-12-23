@@ -173,3 +173,24 @@ test('the first action waits until the library can receive it even when template
  await create.click();await expect(page.locator('#slide-title')).toBeVisible();
  await expect(page.locator('#language')).toBeEnabled();
 });
+
+test('the studio icon inspector inserts, edits and pastes on the selected slide without opening the canvas',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await outline(page);
+ await page.click('#outline-approve');await page.click('[data-design-slide="1"]');
+ const insert=page.locator('#workflow #icon-open');
+ await expect(insert).toBeVisible({timeout:1600});
+ await insert.click();await page.fill('#icon-search','book');
+ await page.locator('#icon-grid button[data-icon*="/book"]').first().click();
+ await expect(page.locator('#workflow-preview [data-icon-layer]')).toHaveCount(1);
+ await page.fill('#icon-x','22');await page.locator('#icon-x').blur();
+ await page.click('#icon-copy');
+ await page.click('[data-design-slide="2"]');await page.click('#icon-paste');
+ await expect(page.locator('#workflow-preview [data-icon-layer]')).toHaveCount(1);
+ await expect(page.locator('#icon-x')).toHaveValue('22');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+ await page.click('#design-open-canvas');await expect(page.locator('#editor #icon-open')).toBeVisible();
+ const deck=await json(page);
+ expect(deck.slides[0].icons||[]).toHaveLength(0);
+ expect(deck.slides[1].icons[0].icon).toBe(deck.slides[2].icons[0].icon);
+ expect(deck.slides[1].icons[0].id).not.toBe(deck.slides[2].icons[0].id);
+});
