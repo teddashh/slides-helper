@@ -96,3 +96,14 @@ test('automatic image-only material allocates a distinct preserved slot to every
  assert.equal(deck.slides.length,3);assert.ok(deck.workflow.sourceCoverage.every(source=>source.covered));
  assert.deepEqual(deck.slides.slice(1).map(slide=>slide.design.image).sort(),[pixel,second].sort());
 });
+
+test('mandatory sourced percentages stay visible after switching from editorial to either quantitative layout',()=>{
+ const initial=workflow.startWorkflow({brief:'',targetLength:1,sources:[{id:'r',priority:'must',title:'Survey',text:'Growth: 24%\nAdoption: 15%'}]});
+ const plan=initial.workflow.outline[0];plan.layout='editorial';plan.title='Results';
+ const draft=workflow.approveOutline(initial);
+ for(const composition of ['bar-chart','metrics']){
+  const applied=workflow.redesignSlide(draft,0,{composition,keepFrom:['content','style']});
+  assert.deepEqual(applied.slides[0].design.items.map(i=>i.value),[24,15]);
+  assert.equal(applied.workflow.sourceCoverage[0].covered,true);
+ }
+});

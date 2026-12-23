@@ -1,6 +1,6 @@
 import {revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
-import {COMPOSITIONS,updateSlideBody} from './core/design.js';
+import {setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
@@ -327,7 +327,7 @@ export function setupWorkflow({getThemes,selectSlide,onFinalized,externalService
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
    }else if((patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
     const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',layoutLabel(id));o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
-    const replace=button(tr('替換圖解，保留內容','Replace diagram, retain content'),()=>{patch.design.composition=diagram.input.value;apply(saveSlideVersion(save(),designIndex,'Diagram component update'));});replace.id='component-replace';body.append(diagram.wrap,replace);
+    const replace=button(tr('替換圖解，保留內容','Replace diagram, retain content'),()=>{setComposition(patch.design,diagram.input.value);apply(saveSlideVersion(save(),designIndex,'Diagram component update'));});replace.id='component-replace';body.append(diagram.wrap,replace);
    }
    const fields=make('div');body.append(fields);
    refreshFields=()=>{
@@ -335,7 +335,8 @@ export function setupWorkflow({getThemes,selectSlide,onFinalized,externalService
    summary.input.value=patch.design.summary;
    const items=make('div','','design-items');
    (patch.design.items||[]).forEach((item,i)=>{const row=make('fieldset');row.append(make('legend',tr(`內容模組 ${i+1}`,`Content module ${i+1}`)));const label=field(tr('標籤','Label'),item.label||'');label.input.oninput=()=>{item.label=label.input.value;};const detail=field(tr('說明','Detail'),item.detail||'','textarea');detail.input.oninput=()=>{item.detail=detail.input.value;};row.append(label.wrap,detail.wrap);
-    if(['bar-chart','metrics'].includes(patch.design.composition)){const value=field(tr('原始數據','Source value'),item.value===undefined?'':String(item.value));value.input.type='number';value.input.step='any';value.input.oninput=()=>{if(value.input.value==='')delete item.value;else item.value=Number(value.input.value);};row.append(value.wrap);}
+    if(['bar-chart','metrics'].includes(patch.design.composition)){const value=field(tr('原始數據','Source value'),item.value===undefined?'':String(item.value));value.input.type='number';value.input.step='any';value.input.oninput=()=>{editMetric(item,'value',value.input.value);detail.input.value=item.detail;};
+     detail.input.oninput=()=>{editMetric(item,'detail',detail.input.value);value.input.value=item.value??'';};row.append(value.wrap);}
     if(pickIcon)row.append(button(tr('更換元件圖示','Replace component icon'),()=>pickIcon(icon=>{item.icon=icon;apply(save());})));
     items.append(row);
    });fields.append(items);

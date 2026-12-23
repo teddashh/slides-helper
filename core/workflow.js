@@ -1,5 +1,5 @@
 import {createDeck,createSlide,validateDeck} from './deck.js';
-import {COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
+import {setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
@@ -248,6 +248,7 @@ export function redesignSlide(value,index,options={}){
  if(directives.includes('less-text')&&!keep.has('content')){const points=units(slide.body);slide.notes=[slide.notes,slide.body].filter(Boolean).join('\n\n');slide.body=points.map(point=>point.split(/[，,;；]/)[0]).join('\n');design={...designSlide(slide,composition),...(design.image?{image:design.image}:{})};}
  if(keep.has('content'))for(const field of ['items','columns','rows','summary','caption','eyebrow']){if(current.design?.[field]!==undefined)design[field]=clone(current.design[field]);else delete design[field];}
  if(keep.has('style'))design.items=design.items.map((item,i)=>({...item,...(current.design?.items?.[i]?.icon?{icon:current.design.items[i].icon}:{})}));
+ setComposition(design,composition);
  stampMetadata(design,deck.workflow.input);
  slide.design=design;const plan=deck.workflow.outline.find(plan=>plan.id===slide.id);if(plan){plan.layout=composition;plan.visual=composition==='image'?'image':'diagram';plan.pinned=keep.has('layout')?plan.pinned:Boolean(settings.composition);}
  log(deck.workflow,'design',`Recomposed slide ${index+1} as ${composition}.${settings.comment?' Instruction retained for AI refinement: '+settings.comment:''}`);

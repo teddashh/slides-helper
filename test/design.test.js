@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {COMPOSITIONS,composeSlide,designSlide,validateDesign,reviewDesign,updateSlideBody} from '../core/design.js';
+import {editMetric,COMPOSITIONS,composeSlide,designSlide,validateDesign,reviewDesign,updateSlideBody} from '../core/design.js';
 import {ICONS,iconSVG,validateIcons,searchIcons} from '../core/icons.js';
 
 const base={id:'slide',title:'從研究走向實踐',body:'觀察：記錄使用者的實際操作\n整理：找出反覆出現的需求\n驗證：用原型確認改善方向',notes:'講稿',layout:'bullets',duration:60,drawings:[]};
@@ -69,4 +69,24 @@ test('an editorial lead repeated as the headline appears once, preserving the ed
  assert.equal(scene.source.items[0].label,base.title);
  const short=composeSlide({...base,body:base.title},{},1,2,base.title);
  assert.equal(short.nodes.filter(node=>node.text===base.title).length,1);
+});
+
+test('numeric scenes retain printed units, trailing zeros and negatives with no duplicate or stale metrics',()=>{
+ const slide={...base,body:'回訪：24.00%\n成長：-3.5％\n減少：0'};
+ for(const composition of ['bar-chart','metrics']){
+  const design=designSlide(slide,composition);
+  const content=()=>composeSlide({...slide,design}).nodes.filter(n=>n.type==='text').map(n=>n.text);
+  assert.deepEqual(design.items.map(i=>i.value),[24,-3.5,0]);
+  for(const expected of ['24.00%','-3.5％','0'])assert.equal(content().filter(t=>t===expected).length,1);
+  assert.ok(!content().includes('24'));
+  design.items[0].value=18;
+  assert.ok(!content().includes('24.00%'));assert.ok(content().includes('18%'));
+ }
+});
+test('editing a numeric field keeps the linked detail in sync without changing unrelated prose',()=>{
+ const item={label:'Trial',detail:'24.50％',value:24.5};
+ editMetric(item,'value','-15');assert.equal(item.detail,'-15％');
+ editMetric(item,'detail','27.2%');assert.equal(item.value,27.2);
+ editMetric(item,'detail','Surveyed users');assert.equal(item.value,undefined);
+ editMetric(item,'value','42');assert.equal(item.detail,'Surveyed users');
 });

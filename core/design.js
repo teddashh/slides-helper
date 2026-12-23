@@ -23,6 +23,33 @@ export function validateDesign(value){
  if(value.footer!==undefined)result.footer=textValue(value.footer,'footer',300);
  return result;
 }
+// Only explicit numeric details are chart inputs. Keep their source formatting.
+const numericDetail=/^(-?\d+(?:\.\d+)?)(\s*[%％]?)$/;
+export function setComposition(design,composition){
+ design.composition=composition;
+ if(['metrics','bar-chart'].includes(composition)){
+  for(const item of design.items){
+   const source=item.detail.match(numericDetail);
+   if(source&&item.value===undefined)item.value=Number(source[1]);
+  }
+ }
+}
+function printedMetric(item){
+ const source=item.detail.match(numericDetail);
+ if(!source)return String(item.value);
+ return Number(source[1])===item.value?item.detail:String(item.value)+source[2];
+}
+export function editMetric(item,field,text){
+ const source=item.detail.match(numericDetail);
+ if(field==='value'){
+  if(text===''){delete item.value;if(source)item.detail='';}
+  else{item.value=Number(text);if(source)item.detail=printedMetric(item);}
+ }else{
+  item.detail=text;
+  const next=text.match(numericDetail);
+  if(next)item.value=Number(next[1]);else if(source)delete item.value;
+ }
+}
 export function designSlide(slide,composition='editorial'){
  const body=String(slide.body||'');
  let lines=body.split('\n').map(s=>s.replace(/^[-*•]\s*/, '').trim()).filter(Boolean);
@@ -33,8 +60,7 @@ export function designSlide(slide,composition='editorial'){
   const rows=lines.map(line=>line.split('|').map(c=>c.trim()).filter(Boolean));
   if(rows.length>1&&rows[0].length>1){result.columns=rows[0].slice(0,8);result.rows=rows.slice(1,21).map(row=>row.slice(0,8));}
  }
- // Only explicitly written numeric source values become chart data.
- if(['metrics','bar-chart'].includes(composition))result.items=items.map(item=>{const n=item.detail.match(/^(-?\d+(?:\.\d+)?)\s*(?:%|％)?$/);return n?{...item,value:Number(n[1])}:item;});
+ setComposition(result,composition);
  if(slide.design?.image)result.image=slide.design.image;
  return validateDesign(result);
 }
@@ -121,7 +147,11 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   }else if(['comparison','icon-grid','metrics'].includes(composition)){
    const columns=composition==='comparison'?2:Math.min(count,3),rows=Math.ceil(count/columns),cw=1152/columns,rh=385/rows;
    items.forEach((item,i)=>{const x=64+(i%columns)*cw,y=238+Math.floor(i/columns)*rh,w=cw-28;line(x,y,w,0,i%columns===0?accent:lineColor,i%columns===0?3:1);
-    if(composition==='metrics'&&item.value!==undefined){text(String(item.value),x,y+22,w,rh*.4,68,{font,bold:true,color:accent,min:28});text(item.label,x,y+rh*.48,w,rh*.22,25,{bold:true,min:18});text(item.detail,x,y+rh*.73,w,rh*.2,19,{color:muted,min:16});}
+    if(composition==='metrics'&&item.value!==undefined){
+     text(item.label,x,y+rh*.48,w,rh*.22,25,{bold:true,min:18});
+     text(printedMetric(item),x,y+22,w,rh*.4,68,{font,bold:true,color:accent,min:28});
+     if(!numericDetail.test(item.detail))text(item.detail,x,y+rh*.73,w,rh*.2,19,{color:muted,min:16});
+    }
     else {if(item.icon)icon(item.icon,x,y+22,48,48);const top=item.icon?86:24;const label=text(item.label,x,y+top,w,Math.max(30,rh*.38),31,{font,bold:true,min:18});const detailY=top+Math.min(label.h,wrapText(label.text,w,label.size).length*label.size*1.25)+24;text(item.detail,x,y+detailY,w,Math.max(20,rh-detailY-12),22,{color:muted,min:16});}
    });
   }else if(composition==='process'){
@@ -131,7 +161,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   }else if(composition==='bar-chart'){
    const valid=items.filter(item=>typeof item.value==='number');
    if(valid.length){const min=Math.min(0,...valid.map(item=>item.value)),max=Math.max(0,...valid.map(item=>item.value)),range=max-min||1,zero=344+760*(-min)/range,rh=358/valid.length;line(zero,245,0,358,lineColor,1);
-    valid.forEach((item,i)=>{const y=246+i*rh,end=344+760*(item.value-min)/range;text(item.label,64,y,250,rh-4,22,{min:16});rect(Math.min(zero,end),y+7,Math.abs(end-zero),Math.min(36,rh-12),accent);text(String(item.value),1120,y,96,rh-4,22,{bold:true,align:'right',min:16});});
+    valid.forEach((item,i)=>{const y=246+i*rh,end=344+760*(item.value-min)/range;text(item.label,64,y,250,rh-4,22,{min:16});rect(Math.min(zero,end),y+7,Math.abs(end-zero),Math.min(36,rh-12),accent);text(printedMetric(item),1120,y,96,rh-4,22,{bold:true,align:'right',min:16});});
    }else text('請輸入有來源的數值／Add source values',64,280,1100,100,28,{color:muted});
   }else if(composition==='table'){
    const columns=design.columns?.length?design.columns:['項目 / Item','說明 / Detail'],rows=design.rows?.length?design.rows:items.map(item=>[item.label,item.detail]),cw=1152/columns.length,rh=Math.min(62,380/(rows.length+1));
