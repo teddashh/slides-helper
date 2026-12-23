@@ -144,3 +144,17 @@ test('recover an unfinished brief and pending sources, never a credential, then 
  await expect(page.locator('#brief-text')).toHaveValue('');await expect(page.locator('.source-row')).toHaveCount(0);
  await page.fill('#brief-text','清除測試');await page.click('#brief-discard');await expect(page.locator('#brief-text')).toHaveValue('');
 });
+
+test('module editing updates complete text and survives another autosave before a canvas handoff',async({page})=>{
+ await outline(page);await page.click('#outline-approve');await page.click('[data-design-slide="1"]');
+ await page.fill('#design-body','讀者：18 人\n回訪：24%');
+ const detail=page.locator('.design-items textarea').first();
+ await detail.fill('');
+ await detail.pressSequentially('32 人');
+ await expect(page.locator('#design-body')).toHaveValue('讀者：32 人\n回訪：24%',{timeout:2500});
+ await page.fill('#design-title','現場回饋');
+ await page.click('#design-open-canvas');
+ const deck=await json(page);
+ expect(deck.slides[1].body).toBe('讀者：32 人\n回訪：24%');
+ expect(deck.workflow.outline[1].keyPoints).toEqual(['讀者：32 人','回訪：24%']);
+});

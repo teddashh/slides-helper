@@ -48,7 +48,7 @@ export function startWorkflow(value,theme='editorial'){
 function itemText(item){return item.detail?item.label+': '+item.detail:item.label;}
 // Rebuild only text that was mechanically parsed into editable items. Preserve
 // independent source prose on imported designs and original table structure.
-function syncItemText(slide,before){
+export function syncItemText(slide,before){
  if(!before?.design||!slide.design||before.body!==slide.body||before.design.composition!==slide.design.composition)return;
  if(['table','cover','quote','image','section'].includes(slide.design.composition))return;
  const previous=before.design.items,items=slide.design.items;
