@@ -163,3 +163,6 @@ body:has(.style-gallery[open]){overflow:hidden}
 }
 #workflow-preview [data-icon-layer],#editor[data-stage=design] #preview [data-icon-layer]{cursor:grab;touch-action:none;pointer-events:all}
 #workflow-preview [data-icon-layer]:active,#editor[data-stage=design] #preview [data-icon-layer]:active{cursor:grabbing}
+
+.brief-status{flex-wrap:wrap}
+.brief-status select{width:auto;max-width:min(100%,22rem)}

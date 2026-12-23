@@ -175,33 +175,89 @@ export function deleteDeckRecord(database, id, expectedRevision) {
   });
 }
 
-// This is the unfinished material form only. It never contains provider settings.
-// While IndexedDB commits, retain a synchronous fallback for an immediate reload.
+// Every material save replaces only the revision this tab read. Editors that
+// diverge from the same revision automatically produce two resumable drafts.
 export async function openBriefStore(database,namespace,onError){
- const key='material:unfinished',checkpoint=namespace+'.material.pending';
- let current=null,revision=0;
- try{if(database)current=await readDocument(database,key);}catch{onError();}
- function write(value){
-  current=value;
-  const token=++revision;
-  let checkpointed=false;
+ const checkpoint=namespace+'.material.pending',pointer=namespace+'.material.active';
+ const key=id=>'material:'+id,summary=id=>'material-summary:'+id;
+ let id=null,current=null;
+ function select(next,value){
+  id=next;current=value;
   try{
-   sessionStorage.setItem(checkpoint,JSON.stringify(value));
-   checkpointed=true;
-  }catch{
-   // An older checkpoint must never supersede a larger, successful DB write.
-   try{sessionStorage.removeItem(checkpoint);}catch{/* Session storage unavailable. */}
-  }
-  if(!database){if(!checkpointed)onError();return;}
-  writeDocument(database,key,value).then(()=>{
-   if(revision===token&&checkpointed){
-    try{sessionStorage.removeItem(checkpoint);}catch{onError();}
-   }
-  },onError);
+   if(id)sessionStorage.setItem(pointer,id);
+   else sessionStorage.removeItem(pointer);
+  }catch{/* Drafts remain available through the browser's material list. */}
  }
+ function write(value,next=value?crypto.randomUUID():null){
+  const previous=id;
+  let staged=false;
+  try{
+   sessionStorage.setItem(checkpoint,JSON.stringify({previous,next,value}));
+   staged=true;
+  }catch{
+   try{sessionStorage.removeItem(checkpoint);}catch{/* No tab storage. */}
+  }
+  select(next,value);
+  if(!database){if(!staged)onError();return;}
+  try{
+   const tx=database.transaction('documents','readwrite'),store=tx.objectStore('documents');
+   if(previous){
+    store.delete(key(previous));
+    store.delete(summary(previous));
+   }
+   if(next){
+    store.put(value,key(next));
+    const title=(value.brief||value.sourceName||value.sources?.[0]?.title||value.sourceText||value.audience||'').trim().slice(0,80);
+    store.put({id:next,title,at:Date.now()},summary(next));
+   }
+   tx.oncomplete=()=>{
+    if(id===next&&staged){
+     try{sessionStorage.removeItem(checkpoint);}catch{onError();}
+    }
+   };
+   tx.onabort=onError;
+   tx.commit();
+  }catch{onError();}
+ }
+ let pending,active;
  try{
-  const pending=sessionStorage.getItem(checkpoint);
-  if(pending!==null)write(JSON.parse(pending));
+  active=sessionStorage.getItem(pointer);
+  const raw=sessionStorage.getItem(checkpoint);
+  if(raw!==null)pending=JSON.parse(raw);
  }catch{if(!database)onError();}
- return {read:()=>current,write};
+ try{
+  if(pending!==undefined){
+   if(pending&&Object.hasOwn(pending,'next')){
+    id=pending.previous;
+    write(pending.value,pending.next);
+   }else{
+    id='unfinished';
+    write(pending);
+   }
+  }else if(database){
+   const saved=await readDocument(database,key(active||'unfinished'));
+   if(saved){
+    if(active)select(active,saved);
+    else{id='unfinished';write(saved);}
+   }
+  }
+ }catch{onError();}
+ async function alternatives(){
+  if(!database)return [];
+  const rows=await new Promise((resolve,reject)=>{
+   const store=database.transaction('documents').objectStore('documents');
+   const request=store.getAll(IDBKeyRange.bound('material-summary:','material-summary;',false,true));
+   request.onsuccess=()=>resolve(request.result);
+   request.onerror=()=>reject(request.error);
+  });
+  return rows.filter(row=>row.id!==id).sort((a,b)=>b.at-a.at);
+ }
+ async function resume(target,isCurrent){
+  const previous=id;
+  const saved=await readDocument(database,key(target));
+  if(!saved||id!==previous||!isCurrent())return false;
+  select(target,saved);
+  return true;
+ }
+ return {read:()=>current,write,alternatives,resume};
 }

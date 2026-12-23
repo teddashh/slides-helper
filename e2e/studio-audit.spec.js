@@ -235,3 +235,39 @@ test('outline navigation keeps the unsent instruction, page edits and only the a
  await page.click('#outline-approve');
  await expect(page.locator('#design-title')).toHaveValue('移動書站');
 });
+
+test('one tab can finish its outline without erasing another tab’s material or clearing older drafts',async({page,context})=>{
+ const other=await context.newPage();
+ for(const tab of [page,other]){
+  await tab.goto('/');
+  await tab.click('#workflow-start');
+ }
+ await page.fill('#brief-text','A field guide');
+ await page.fill('#source-text','Rare plant observations');
+ await page.click('#source-add');
+ await page.locator('.workflow-heading button').click();
+ await other.fill('#brief-text','Independent field notes. Next steps.');
+ await other.click('#outline-create');
+ await expect(other.locator('#outline-title')).toBeVisible();
+ await page.reload();
+ await page.click('#workflow-start');
+ await expect(page.locator('#brief-text')).toHaveValue('A field guide');
+ await expect(page.locator('.source-row')).toHaveCount(1);
+ await other.reload();await other.click('#workflow-start');
+ await expect(other.locator('#brief-text')).toHaveValue('');
+ await other.selectOption('#brief-resume',{label:'A field guide'});
+ await expect(other.locator('#brief-text')).toHaveValue('A field guide');
+ await other.fill('#brief-text','A second field guide');
+ await other.locator('.workflow-heading button').click();
+ await page.fill('#brief-text','Original guide updated');
+ await page.locator('.workflow-heading button').click();
+ for(const [tab,title] of [[other,'A second field guide'],[page,'Original guide updated']]){
+  await tab.reload();await tab.click('#workflow-start');
+  await expect(tab.locator('#brief-text')).toHaveValue(title);
+  await expect(tab.locator('.source-row')).toHaveCount(1);
+ }
+ await other.click('#brief-discard');
+ await page.reload();await page.click('#workflow-start');
+ await expect(page.locator('#brief-text')).toHaveValue('Original guide updated');
+ await other.close();
+});

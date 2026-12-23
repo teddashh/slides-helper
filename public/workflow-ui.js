@@ -71,6 +71,29 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
    },'quiet');
    clear.id='brief-discard';
    head.append(make('span',tr('未完成的素材保留在這個瀏覽器，建立大綱後移入簡報。','Unfinished material stays in this browser until you create the outline.'),'small'),clear);
+   const chooser=make('select');
+   chooser.id='brief-resume';
+   chooser.ariaLabel=tr('開啟其他素材草稿','Resume another material draft');
+   briefStore.alternatives().then(rows=>{
+    if(!rows.length||!head.isConnected)return;
+    const initial=make('option',chooser.ariaLabel);initial.value='';chooser.append(initial);
+    for(const row of rows){
+     const option=make('option',row.title||new Date(row.at).toLocaleString());
+     option.value=row.id;chooser.append(option);
+    }
+    head.insertBefore(chooser,clear);
+   }).catch(error=>notify(error.message));
+   chooser.onchange=async()=>{
+    if(!chooser.value)return;
+    chooser.disabled=true;
+    try{
+     flushEdits();
+     const ok=await briefStore.resume(chooser.value,()=>head.isConnected&&active&&!saveDraft&&!materialController);
+     if(ok){sources=clone(briefStore.read().sources||[]);render();}
+     else notify(tr('草稿已變動，請重新開啟。','The draft changed. Reopen the material list.'));
+    }catch(error){notify(error.message);}
+    finally{chooser.value='';chooser.disabled=false;}
+   };
    panel.append(head);
   }
   panel.append(make('h2',tr('先定義內容，再決定設計。','Start with content. Then design.')),make('p',tr('必須保留的資料會在審查時逐項核對；圖表原圖不改寫數據。','Required sources are checked before delivery. Source charts retain their original data.')));
