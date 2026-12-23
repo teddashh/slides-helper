@@ -5,7 +5,7 @@ import {validateWorkflow} from './workflow-schema.js';
 /** @typedef {{color:string,width:number,points:DrawingPoint[]}} Drawing */
 /** @typedef {'title'|'bullets'|'split'|'quote'|'section'} Layout */
 /** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string,design?:any,icons?:any[],sections?:any[]}} Slide */
-/** @typedef {{schemaVersion:1,id:string,title:string,theme:string,revision:number,slides:Slide[],workflow?:any}} Deck */
+/** @typedef {{schemaVersion:1,id:string,title:string,theme:string,revision:number,slides:Slide[],workflow?:any,finalized?:boolean}} Deck */
 export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000, deckBytes:20*1024*1024});
 export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
@@ -71,7 +71,7 @@ export function validateDeck(value) {
   if (!Array.isArray(value.slides) || !value.slides.length || value.slides.length>LIMITS.slides) throw new ValidationError(`A deck needs 1–${LIMITS.slides} slides`);
   if(!Number.isSafeInteger(value.revision) || value.revision<0) throw new ValidationError('Invalid revision');
   const seen=new Set();
-  const deck={schemaVersion:/** @type {1} */(1),id:id(value.id,'Deck id'),title:text(value.title,'Title',LIMITS.title),theme:id(value.theme,'Theme'),revision:value.revision,slides:value.slides.map(value=>{const slide=validateSlide(value);if(seen.has(slide.id))throw new ValidationError('Slide ids must be unique');seen.add(slide.id);return slide;}),...(value.workflow!==undefined?{workflow:validateWorkflow(value.workflow,validateSlide,COMPOSITIONS)}:{})};
+  const deck={schemaVersion:/** @type {1} */(1),id:id(value.id,'Deck id'),title:text(value.title,'Title',LIMITS.title),theme:id(value.theme,'Theme'),revision:value.revision,slides:value.slides.map(value=>{const slide=validateSlide(value);if(seen.has(slide.id))throw new ValidationError('Slide ids must be unique');seen.add(slide.id);return slide;}),...(value.workflow!==undefined?{workflow:validateWorkflow(value.workflow,validateSlide,COMPOSITIONS)}:value.finalized===true?{finalized:true}:{})};
   let imageBytes=0;
   function countImages(value){if(!value||typeof value!=='object')return;for(const [key,item] of Object.entries(value)){if(key==='image'&&typeof item==='string')imageBytes+=item.length;else if(item&&typeof item==='object')countImages(item);}}
   countImages(deck);if(imageBytes>12*1024*1024)throw new ValidationError('Deck images including sources and versions exceed the 12 MB encoded budget');

@@ -66,8 +66,9 @@ export function adoptWorkflow(value){
 export function replaceWorkflowSlides(value,slides){
  const deck=validateDeck(value),{workflow,...base}=deck;
  if(workflow&&Array.isArray(slides)&&slides.length>WORKFLOW_LIMITS.slides)throw new WorkflowError(`The design workflow supports at most ${WORKFLOW_LIMITS.slides} slides. The original deck is unchanged.`);
- const result=validateDeck({...base,slides});if(!workflow)return result;
+ const result=validateDeck({...base,slides});
  if(JSON.stringify(result.slides)===JSON.stringify(deck.slides))return deck;
+ if(!workflow){delete result.finalized;return result;}
  const previous=new Map(deck.slides.map(slide=>[slide.id,slide])),plans=new Map(workflow.outline.map(plan=>[plan.id,plan]));
  const retained=new Set(result.slides.map(slide=>slide.id)),changed=new Set(result.slides.filter(slide=>JSON.stringify(slide)!==JSON.stringify(previous.get(slide.id))).map(slide=>slide.id));
  workflow.outline=result.slides.map(slide=>{
@@ -162,7 +163,7 @@ export function reviewDeck(value,{repair=false}={}){
    }
   }
  }
- deck.workflow.reports=deck.slides.map(slide=>{const review=reviewDesign(slide),issues=[...(review.issues||[]).map(normalizeIssue),...(deck.workflow.reports.find(report=>report.slideId===slide.id)?.issues||[]).filter(issue=>issue.code==='visual-review')];if(!slide.title.trim())issues.push({code:'missing-title',severity:'error',message:'Add a slide title.'});if(slide.body.length>5000)issues.push({code:'dense-content',severity:'warning',message:'Split dense content across additional slides or move detail into speaker notes.'});return {slideId:slide.id,passed:!issues.some(issue=>issue.severity==='error'),issues};});
+ deck.workflow.reports=pageReports(deck);
  deck.workflow.sourceCoverage=coverage(deck);
  for(const result of deck.workflow.sourceCoverage.filter(result=>!result.covered)){const report=deck.workflow.reports[0];if(report){report.passed=false;report.issues.push({code:'missing-source',severity:'error',message:`Required source is incomplete: ${deck.workflow.input.sources.find(source=>source.id===result.sourceId)?.title}`});}}
  log(deck.workflow,'review',`Reviewed ${deck.slides.length} slides; ${deck.workflow.reports.filter(report=>!report.passed).length} blocking reports.`);return validateDeck(deck);
@@ -190,8 +191,46 @@ export function redesignSlide(value,index,options={}){
 }
 export function recordWorkflowFailure(value,stage,message){const deck=editable(value,['outline','design','ready']);log(deck.workflow,'failed',`The ${stage} stage failed; existing artifacts are retained.`);deck.workflow.failure={stage,message:String(message).slice(0,1000),at:new Date().toISOString()};return validateDeck(deck);}
 export function resumeWorkflow(value){const deck=editable(value,['outline','design','ready']);log(deck.workflow,'resume',`Resumed ${deck.workflow.failure?.stage||deck.workflow.stage} with saved artifacts.`);return validateDeck(deck);}
-export function finalizeWorkflow(value){const deck=reviewDeck(editable(value,['design']),{repair:false});if(deck.workflow.reports.some(report=>!report.passed))throw new WorkflowError('Resolve blocking design or source-coverage issues before finalizing');deck.workflow.stage='ready';log(deck.workflow,'ready','Finalized the reviewed slide designs for presentation.');return validateDeck(deck);}
-export function reopenWorkflow(value){const deck=editable(value,['ready','design']);deck.workflow.stage='design';log(deck.workflow,'design','Reopened the finalized design.');return validateDeck(deck);}
+// Guided decks have one authoritative stage. Plain decks have no outline or
+// source metadata and can contain up to 200 slides, including imported images.
+export function isFinalized(deck){
+ return deck?.workflow ? deck.workflow.stage==='ready' : deck?.finalized===true;
+}
+function pageReports(deck){
+ const previous=new Map(deck.workflow?.reports.map(report=>[report.slideId,report.issues]));
+ return deck.slides.map(slide=>{
+  const issues=slide.image?[]:reviewDesign(slide).issues.map(normalizeIssue);
+  issues.push(...(previous.get(slide.id)||[]).filter(issue=>issue.code==='visual-review'));
+  if(!slide.image&&!slide.title.trim())issues.push({code:'missing-title',severity:'error',message:'Add a slide title.'});
+  if(slide.body.length>5000)issues.push({code:'dense-content',severity:'warning',message:'Split dense content across additional slides or move detail into speaker notes.'});
+  return {slideId:slide.id,passed:!issues.some(issue=>issue.severity==='error'),issues};
+ });
+}
+export function deliveryReports(value){
+ return value.workflow?reviewDeck(value).workflow.reports:pageReports(validateDeck(value));
+}
+export function finalizeWorkflow(value){
+ const deck=value.workflow?reviewDeck(editable(value,['design'])):validateDeck(value);
+ if(!deck.title.trim()||(deck.workflow?.reports??pageReports(deck)).some(report=>!report.passed))throw new WorkflowError('Resolve blocking design or source-coverage issues before finalizing');
+ if(!deck.workflow)return validateDeck({...deck,finalized:true});
+ deck.workflow.stage='ready';
+ log(deck.workflow,'ready','Finalized the reviewed slide designs for presentation.');
+ return validateDeck(deck);
+}
+export function reopenWorkflow(value){
+ if(!value.workflow){const deck=validateDeck(value);delete deck.finalized;return deck;}
+ const deck=editable(value,['ready','design']);
+ deck.workflow.stage='design';
+ log(deck.workflow,'design','Reopened the finalized design.');
+ return validateDeck(deck);
+}
+export function updateSpeaker(value,index,patch){
+ if(!isFinalized(value))throw new WorkflowError('Finalize the deck before preparing a talk');
+ if(!value.slides[index]||Object.keys(patch).some(key=>!['duration','notes','sections'].includes(key)))throw new WorkflowError('Only speaker settings can change during rehearsal');
+ const slides=value.slides.slice();
+ slides[index]={...slides[index],...patch};
+ return validateDeck({...value,slides});
+}
 function numericEvidence(slide){
  const content=[slide.title,slide.body,slide.notes,...(slide.items||slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.rows||slide.design?.rows||[]).flat(),...(slide.sections||[]).flatMap(section=>[section.title,section.script])].join(' ');
  return [...new Set((content.match(/\d+(?:[.,]\d+)*/g)||[]).map(token=>token.replaceAll(',','')))].sort().join('|');
@@ -210,7 +249,10 @@ export function setLanguageVariant(value,variant){
 }
 export function getLanguageVariant(value,language){
  const deck=editable(value,['design','ready']),edition=deck.workflow.variants.find(entry=>entry.language===language);if(!edition)throw new WorkflowError('Create or import this translated edition first');deck.id=globalThis.crypto.randomUUID();deck.revision=0;deck.title=edition.title;
- deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections)result.sections=slide.sections.map((section,i)=>({...section,...translated.sections[i]}));return result;});delete deck.workflow;return validateDeck(deck);
+ deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections&&slide.sections){
+   const byId=new Map(translated.sections.map(section=>[section.id,section]));
+   result.sections=slide.sections.map(section=>({...section,...byId.get(section.id)}));
+  }return result;});delete deck.workflow;return validateDeck(deck);
 }
 export function applyAIOutline(value,answer,{replaceProposals=true}={}){
  const deck=editable(value,['outline']);if(!answer||!Array.isArray(answer.slides))throw new WorkflowError('AI outline must include slides');
