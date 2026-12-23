@@ -1,5 +1,5 @@
 import {createDeck,createSlide,validateDeck} from './deck.js';
-import {COMPOSITIONS,designSlide,reviewDesign,composeSlide} from './design.js';
+import {COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
@@ -100,14 +100,61 @@ function exactPageShape(slides){
  return slides;
 }
 export function selectProposal(value,index){const deck=editable(value,['outline']);if(!Number.isInteger(index)||!deck.workflow.proposals[index])throw new WorkflowError('Outline proposal not found');deck.workflow.outline=exactPageShape(clone(deck.workflow.proposals[index].slides));deck.workflow.input.targetLength=deck.workflow.outline.length;deck.workflow.selectedProposal=index;deck.title=deck.workflow.outline[0].title;log(deck.workflow,'outline',`Selected ${deck.workflow.proposals[index].label}`);return validateDeck(deck);}
-export function updateOutline(value,patch){
- const deck=editable(value,['outline']);if(!patch||typeof patch!=='object')throw new WorkflowError('Outline patch must be an object');
- if(patch.title!==undefined)deck.title=patch.title;if(patch.audience!==undefined)deck.workflow.input.audience=patch.audience;
- if(patch.slides!==undefined){
-  const slides=validateOutline(patch.slides,compositionIds());if(!slides.length)throw new WorkflowError('The outline needs at least one slide');
-  for(const slide of slides){const previous=deck.workflow.outline.find(old=>old.id===slide.id);if(previous&&previous.visual!==slide.visual){slide.pinned=false;slide.layout=availableLayouts(slide)[0].id;}}
-  deck.workflow.outline=exactPageShape(slides);deck.workflow.input.targetLength=slides.length;
+// A later outline pass should not regenerate a finished layout, image or
+// speaker script just because another page moved.
+function revisePlannedSlide(slide,previous,plan,input){
+ if(!slide||!previous)return designFromPlan(plan,input);
+ const pointsChanged=JSON.stringify(previous.keyPoints)!==JSON.stringify(plan.keyPoints);
+ const layoutChanged=plan.layout!==previous.layout||plan.visual!==previous.visual||
+   plan.imageSourceId!==previous.imageSourceId;
+ if(slide.image&&(pointsChanged||layoutChanged))throw new WorkflowError('Convert the image slide to an editable slide first.');
+ let next={...slide,title:plan.title};
+ if(previous.intent!==plan.intent&&slide.notes===previous.intent)next.notes=plan.intent;
+ if(layoutChanged){
+  const generated=designFromPlan(plan,input);
+  const design={...generated.design,...slide.design,composition:generated.design.composition};
+  if(generated.design.image){
+   design.image=generated.design.image;
+   design.caption=generated.design.caption;
+  }
+  if(!pointsChanged&&['table','bar-chart','metrics'].includes(plan.layout)){
+   for(const key of ['rows','columns'])if(generated.design[key]&&!design[key])design[key]=generated.design[key];
+   design.items=design.items.map((item,i)=>({...generated.design.items[i],...item}));
+  }
+  next={...next,layout:generated.layout,design:stampMetadata(design,input)};
  }
+ if(pointsChanged)next=updateSlideBody(next,plan.keyPoints.join('\n'));
+ return next;
+}
+
+export function updateOutline(value,patch){
+ const deck=editable(value,['outline','design']),w=deck.workflow;
+ if(!patch||typeof patch!=='object')throw new WorkflowError('Outline patch must be an object');
+ if(patch.title!==undefined)deck.title=patch.title;
+ if(patch.audience!==undefined)w.input.audience=patch.audience;
+ if(patch.slides!==undefined){
+  const slides=validateOutline(patch.slides,compositionIds());
+  if(!slides.length)throw new WorkflowError('The outline needs at least one slide');
+  const previous=new Map(w.outline.map(plan=>[plan.id,plan]));
+  for(const slide of slides){
+   const old=previous.get(slide.id);
+   if(old&&old.visual!==slide.visual){slide.pinned=false;slide.layout=availableLayouts(slide)[0].id;}
+  }
+  w.input.targetLength=slides.length;
+  if(w.stage==='outline'){
+   w.outline=exactPageShape(slides);
+   const proposal=w.proposals[w.selectedProposal];
+   if(proposal)proposal.slides=clone(w.outline);
+  }else{
+   const byId=new Map(deck.slides.map(slide=>[slide.id,slide]));
+   const revised=slides.map(plan=>revisePlannedSlide(byId.get(plan.id),previous.get(plan.id),plan,w.input));
+   const changed=replaceWorkflowSlides(deck,revised);
+   changed.workflow.outline=slides;
+   if(deck.title!==value.title)changed.workflow.variants=[];
+   return validateDeck(changed);
+  }
+ }
+ if(deck.title!==value.title)w.variants=[];
  return validateDeck(deck);
 }
 export function availableLayouts(outline){
@@ -183,7 +230,10 @@ export function saveSlideVersion(value,index,label=''){
  appendVersion(deck.workflow,slide,label);
  return validateDeck(deck);
 }
-export function restoreSlideVersion(value,index,versionId){const deck=editable(value,['design']),slide=deck.slides[index];if(!slide)throw new WorkflowError('Slide not found');const version=(deck.workflow.versions[slide.id]||[]).find(entry=>entry.id===versionId);if(!version)throw new WorkflowError('Slide version not found');deck.slides[index]=clone(version.slide);log(deck.workflow,'design',`Restored ${version.label} on slide ${index+1}.`);return reviewDeck(deck);}
+export function restoreSlideVersion(value,index,versionId){const deck=editable(value,['design']),slide=deck.slides[index];if(!slide)throw new WorkflowError('Slide not found');const version=(deck.workflow.versions[slide.id]||[]).find(entry=>entry.id===versionId);if(!version)throw new WorkflowError('Slide version not found');const slides=deck.slides.slice();slides[index]=clone(version.slide);
+ const restored=replaceWorkflowSlides(deck,slides);
+ log(restored.workflow,'design',`Restored ${version.label} on slide ${index+1}.`);
+ return restored;}
 /** @param {any} value @param {number} index @param {any} [options] */
 export function redesignSlide(value,index,options={}){
  let deck=editable(value,['design']);const current=deck.slides[index];if(!current)throw new WorkflowError('Slide not found');

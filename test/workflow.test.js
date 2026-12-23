@@ -138,3 +138,41 @@ test('batch approval gives each page its own independent initial version at the 
  assert.equal(ids.size,30);
  assert.equal(draft.workflow.stage,'outline');
 });
+
+test('revising a designed outline preserves unaffected content, visual assets and speaker preparation by stable ID',()=>{
+ const original=withEdition(approveOutline(startWorkflow(input)));
+ const page=original.slides[1];
+ page.duration=93;
+ page.sections=[{id:'talk',title:'Explain',script:'Present this evidence.',kind:'talk',duration:50}];
+ page.icons=[{id:'keep',icon:ICONS[0].id,x:12,y:10,w:8,h:8,color:'#123456',rotation:0}];
+ page.notes='A separate speaker script';
+ const before=structuredClone(original), plans=structuredClone(original.workflow.outline);
+ plans[1].title='Revised topic';
+ plans[1].keyPoints=['First item','Second item'];
+ plans[1].layout='process';plans[1].pinned=true;
+ const updated=updateOutline(original,{title:'Updated',slides:[plans[0],plans[2],plans[1],plans[3]]});
+ assert.deepEqual(original,before);
+ assert.deepEqual(updated.slides[1],original.slides[2]);
+ const changed=updated.slides[2];
+ assert.equal(changed.id,page.id);assert.equal(changed.title,plans[1].title);
+ assert.equal(changed.design.composition,'process');assert.equal(changed.design.items[1].label,'Second item');
+ for(const key of ['notes','duration','sections','icons'])assert.deepEqual(changed[key],page[key]);
+ assert.deepEqual(updated.workflow.versions,original.workflow.versions);
+ assert.deepEqual(updated.workflow.variants,[]);
+ assert.deepEqual(updated.workflow.outline.map(row=>row.id),updated.slides.map(slide=>slide.id));
+ assert.equal(updated.workflow.stage,'design');
+ assert.throws(()=>updateOutline(finalizeWorkflow(approveOutline(startWorkflow(input))),{title:'No'}),/requires/);
+});
+test('removing, adding and restoring a designed page never leaves stale outline entries',()=>{
+ const initial=approveOutline(startWorkflow(input));
+ const plans=structuredClone(initial.workflow.outline);
+ const removed=plans.splice(2,1)[0];plans.push({...plans[1],id:'new-page',title:'Added page'});
+ const changed=updateOutline(initial,{slides:plans});
+ assert.equal(changed.workflow.versions[removed.id],undefined);
+ assert.equal(changed.slides.at(-1).title,'Added page');
+ const modified=structuredClone(changed.workflow.outline);modified[1].title='Later';
+ const next=updateOutline(changed,{slides:modified});
+ const restored=restoreSlideVersion(next,1,initial.workflow.versions[initial.slides[1].id][0].id);
+ assert.equal(restored.workflow.outline[1].title,initial.slides[1].title);
+ assert.deepEqual(restored.slides[1],initial.slides[1]);
+});
