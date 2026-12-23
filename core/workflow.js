@@ -1,5 +1,5 @@
 import {createDeck,createSlide,validateDeck} from './deck.js';
-import {setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
+import {compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
@@ -15,15 +15,44 @@ function suggestLayout(text,index){
  if(/roadmap|timeline|時程|里程碑|季度|月份/i.test(text))return 'timeline';
  return ['editorial','icon-grid','comparison'][index%3];
 }
-function makeOutline(input,ordered,style){
- const cover=input.targetLength>1,count=input.targetLength-(cover?1:0),groups=Array.from({length:count},()=>[]);
- ordered.forEach((unit,index)=>groups[Math.min(count-1,Math.floor(index*count/Math.max(1,ordered.length)))].push(unit));
- const title=(units(input.brief)[0]||input.sources[0]?.title||'Untitled presentation').slice(0,180),result=[];
- if(cover)result.push({id:globalThis.crypto.randomUUID(),title,intent:input.audience?`${input.audience} · ${input.purpose}`:input.purpose,keyPoints:[],visual:'diagram',imagePlan:'',diagramPlan:'A title with a concise purpose and author.',layout:'cover',pinned:true,sourceIds:[]});
+function makeOutline(input,ordered){
+ const cover=input.targetLength>1,count=input.targetLength-(cover?1:0);
+ const topic=units(input.brief)[0];
+ const title=(topic||input.sources[0]?.title||'Untitled presentation').slice(0,180);
+ const zh=input.language==='zh'||(input.language!=='en'&&/\p{Script=Han}/u.test(input.brief||ordered[0]?.text||title));
+ const useOriginal=name=>zh?`保留「${name}」原圖與原始數據。`:`Use the supplied image unchanged: ${name}`;
+ // A short opening topic already occupies the cover. Keep numbers, source
+ // evidence and anything needed to fill the requested page count in the body.
+ const groups=Array.from({length:count},()=>[]);
+ ordered.forEach((unit,index)=>groups[Math.floor(index*count/ordered.length)].push(unit));
+ if(cover&&topic&&topic.length<=64&&!/[\d%％]/.test(topic)){
+  // Preserve all page boundaries, especially multi-sentence source evidence.
+  for(const group of groups){
+   const first=group.findIndex(unit=>!unit.sourceId&&unit.text===topic);
+   if(first===-1)continue;
+   if(group.length>1)group.splice(first,1);
+   break;
+  }
+ }
+ const result=[];
+ if(cover)result.push({
+  id:globalThis.crypto.randomUUID(),title,intent:title,keyPoints:[],visual:'diagram',imagePlan:'',
+  diagramPlan:zh?'以大標題開場，署名與日期放在副標。':'Open with the topic and place the byline below it.',
+  layout:'cover',pinned:true,sourceIds:[]
+ });
  for(let i=0;i<count;i++){
-  const group=groups[i],points=group.map(unit=>unit.text),heading=(points[0]||title).replace(/^#+\s*/,'').slice(0,120),sourceIds=[...new Set(group.map(unit=>unit.sourceId).filter(Boolean))];
-  const imageSource=input.sources.find(source=>source.image&&sourceIds.includes(source.id)),layout=imageSource?'image':suggestLayout(points.join(' '),i);
-  result.push({id:globalThis.crypto.randomUUID(),title:heading,intent:`${style}: ${heading}`,keyPoints:points,visual:imageSource?'image':'diagram',imagePlan:imageSource?`Use the supplied image unchanged: ${imageSource.title}`:`Use a relevant supplied image or licensed icon for ${heading}`,diagramPlan:`Use ${layout} to organize the supplied points. Keep all numbers unchanged.`,layout,pinned:false,sourceIds});
+  const group=groups[i],points=group.map(unit=>unit.text);
+  const heading=(points[0]||title).replace(/^#+\s*/,'').slice(0,120);
+  const sourceIds=[...new Set(group.map(unit=>unit.sourceId).filter(Boolean))];
+  const imageSource=input.sources.find(source=>source.image&&sourceIds.includes(source.id));
+  const layout=imageSource?'image':suggestLayout(points.join(' '),i);
+  const diagram=compositionLabel(imageSource?'editorial':layout,zh?'zh':'en');
+  result.push({
+   id:globalThis.crypto.randomUUID(),title:heading,intent:points.join(' ').slice(0,1000),
+   keyPoints:points,visual:imageSource?'image':'diagram',layout,pinned:false,sourceIds,
+   imagePlan:imageSource?useOriginal(imageSource.title):zh?`為「${heading}」選一張素材原圖或圖示。`:`Choose a supplied image or icon for ${heading}`,
+   diagramPlan:zh?`用「${diagram}」安排重點，保留原始數據。`:`Use ${diagram} to organize the key points. Preserve all values.`
+  });
  }
  const assignedImages=new Set();
  for(const source of input.sources.filter(source=>source.priority==='must'&&source.image)){
@@ -31,7 +60,7 @@ function makeOutline(input,ordered,style){
   if(!target)target=result.find(slide=>slide.layout!=='cover'&&!assignedImages.has(slide.id));
   if(!target)throw new WorkflowError('Add more slides to retain every mandatory image');
   if(!target.sourceIds.includes(source.id))target.sourceIds.push(source.id);
-  assignedImages.add(target.id);target.imageSourceId=source.id;target.visual='image';target.layout='image';target.imagePlan=`Use the supplied image unchanged: ${source.title}`;
+  assignedImages.add(target.id);target.imageSourceId=source.id;target.visual='image';target.layout='image';target.imagePlan=useOriginal(source.title);
  }
  return validateOutline(result,compositionIds());
 }
@@ -41,7 +70,7 @@ export function startWorkflow(value,theme='editorial'){
  if(all.length<pages){const phrases=all.flatMap(unit=>unit.text.split(/(?<=[,，;；:：])\s*/u).filter(Boolean).map(text=>({...unit,text})));if(phrases.length>=pages)all.splice(0,all.length,...phrases);}
  if(all.length<pages)throw new WorkflowError(`The source supports ${Math.max(1,all.length)} content pages. Add material or choose at most ${Math.max(1,all.length)+(input.targetLength>1?1:0)} slides.`);
  const strategies=[{id:'narrative',label:'Narrative',summary:'Follow the supplied material in its original order.',ordered:all},{id:'evidence',label:'Evidence first',summary:'Lead with mandatory evidence and numeric facts, then supporting context.',ordered:[...all].sort((a,b)=>Number(Boolean(b.sourceId&&input.sources.find(s=>s.id===b.sourceId)?.priority==='must'))-Number(Boolean(a.sourceId&&input.sources.find(s=>s.id===a.sourceId)?.priority==='must'))||Number(/\d/.test(b.text))-Number(/\d/.test(a.text)))},{id:'action',label:'Action first',summary:'Lead with decisions and actions, keeping all source content.',ordered:[...all].sort((a,b)=>Number(/next|action|should|must|plan|應|必須|建議|下一步|計畫/i.test(b.text))-Number(/next|action|should|must|plan|應|必須|建議|下一步|計畫/i.test(a.text)))}];
- const proposals=strategies.map(strategy=>({id:strategy.id,label:strategy.label,summary:strategy.summary,slides:makeOutline(input,strategy.ordered,strategy.label)})),deck=createDeck(proposals[0].slides[0].title,theme);
+ const proposals=strategies.map(strategy=>({id:strategy.id,label:strategy.label,summary:strategy.summary,slides:makeOutline(input,strategy.ordered)})),deck=createDeck(proposals[0].slides[0].title,theme);
  deck.workflow={version:1,stage:'outline',engine:'local',input,proposals,selectedProposal:0,outline:clone(proposals[0].slides),reports:[],sourceCoverage:[],versions:{},variants:[],log:[]};
  log(deck.workflow,'outline','Created three rules-based proposals from the supplied material.');return validateDeck(deck);
 }
@@ -124,7 +153,7 @@ function exactPageShape(slides){
  }
  return slides;
 }
-export function selectProposal(value,index){const deck=editable(value,['outline']);if(!Number.isInteger(index)||!deck.workflow.proposals[index])throw new WorkflowError('Outline proposal not found');deck.workflow.outline=exactPageShape(clone(deck.workflow.proposals[index].slides));deck.workflow.input.targetLength=deck.workflow.outline.length;deck.workflow.selectedProposal=index;deck.title=deck.workflow.outline[0].title;log(deck.workflow,'outline',`Selected ${deck.workflow.proposals[index].label}`);return validateDeck(deck);}
+export function selectProposal(value,index){const deck=editable(value,['outline']);if(!Number.isInteger(index)||!deck.workflow.proposals[index])throw new WorkflowError('Outline proposal not found');const followCover=deck.title===deck.workflow.outline[0]?.title;deck.workflow.outline=exactPageShape(clone(deck.workflow.proposals[index].slides));deck.workflow.input.targetLength=deck.workflow.outline.length;deck.workflow.selectedProposal=index;if(followCover)deck.title=deck.workflow.outline[0].title;log(deck.workflow,'outline',`Selected ${deck.workflow.proposals[index].label}`);return validateDeck(deck);}
 // A later outline pass should not regenerate a finished layout, image or
 // speaker script just because another page moved.
 export function revisePlannedSlide(slide,previous,plan,input){

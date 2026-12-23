@@ -1,7 +1,7 @@
 import {generationEvents} from './generation.js';
 import {syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
-import {setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
+import {compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
@@ -181,10 +181,6 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   box.append(credential.wrap,prompt.wrap,submit,cancel,status,quota);panel.append(box);
   box.addEventListener('toggle',async()=>{if(!box.open||!available())return;try{const r=await fetch('./api/generation/status',{signal:AbortSignal.timeout(5000)});if(r.ok){const q=await r.json();quota.textContent=tr(`剩餘 ${q.remaining} / ${q.limit} 次`,`${q.remaining} / ${q.limit} attempts remaining`);}}catch{quota.textContent=tr('無法取得額度','Quota unavailable');}});
  }
- function layoutLabel(id){
-  const names={cover:'封面',editorial:'重點條列',comparison:'並列比較',process:'步驟流程',timeline:'時間軸',metrics:'關鍵數字','bar-chart':'橫條圖',table:'表格',image:'圖文對照',quote:'引言',section:'章節頁','icon-grid':'圖示網格',cycle:'循環圖',hub:'中心關係圖'};
-  return tr(names[id]||id,id.charAt(0).toUpperCase()+id.slice(1).replaceAll('-',' '));
- }
  function outlineView(){
   const d=getDeck(),w=d.workflow,draft=clone(w.outline),revising=w.stage==='design';
   const selected=Math.max(0,draft.findIndex(plan=>plan.id===planId));
@@ -265,7 +261,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
       const sample=revisePlannedSlide(original,w.outline[index],{...row,layout:candidate.id},w.input);
       renderSlide(frame,sample,getTheme(),index,draft.length,title.input.value);
      }catch(error){b.disabled=true;frame.textContent=error.message;}
-     b.append(frame,make('span',layoutLabel(candidate.id)));candidates.append(b);
+     b.append(frame,make('span',compositionLabel(candidate.id,getLanguage())));candidates.append(b);
     }
    }
    if(!card.hidden){
@@ -369,7 +365,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
     const image=make('input');image.id='component-image';image.type='file';image.accept='image/png,image/jpeg';image.ariaLabel=tr('替換圖片元件','Replace image component');
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
    }else if((patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
-    const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',layoutLabel(id));o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
+    const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',compositionLabel(id,getLanguage()));o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
     const replace=button(tr('替換圖解，保留內容','Replace diagram, retain content'),()=>{setComposition(patch.design,diagram.input.value);apply(saveSlideVersion(save(),designIndex,'Diagram component update'));});replace.id='component-replace';body.append(diagram.wrap,replace);
    }
    const fields=make('div');body.append(fields);
@@ -426,7 +422,7 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未儲存為版本','Current changes have no saved version'),'small');versionState.id='slide-version-state';body.append(versionState);
   const versions=make('select');versions.id='slide-version-select';versions.ariaLabel=tr('此頁版本','Slide version');for(const v of w.versions?.[slide.id]||[]){const o=make('option',v.label||v.id);o.value=v.id;versions.append(o);}body.append(versions,button(tr('還原此頁版本','Restore slide version'),()=>apply(restoreSlideVersion(getDeck(),designIndex,versions.value))));
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
-  const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',layoutLabel(id));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
+  const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',compositionLabel(id,getLanguage()));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
   const checks=make('div','','directive-list'),shorten=make('input'),density=make('label','','inline-label');
   shorten.type='checkbox';density.append(shorten,make('span',tr('精簡視覺密度','Reduce density')));

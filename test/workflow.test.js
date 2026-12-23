@@ -192,3 +192,24 @@ test('returning to the outline uses current editable items once and omits stale 
  assert.equal(changed.slides[1].body,'Survey: 18 sites\nGrowth: 32%');
  assert.equal(adopted.slides[1].body,page.body);
 });
+
+test('local plans use the source language and keep a standalone cover separate from the first point',()=>{
+ const seed={brief:'城市閱讀地圖。週末推出共讀活動。下一步開放線上預約。',targetLength:3};
+ const draft=startWorkflow(seed);
+ for(const proposal of draft.workflow.proposals){
+  const [cover,first]=proposal.slides;
+  assert.equal(cover.title,'城市閱讀地圖。');
+  assert.notEqual(cover.title,first.title);
+  assert.ok(proposal.slides.slice(1).every(plan=>!plan.keyPoints.includes(cover.title)));
+  for(const plan of proposal.slides){
+   assert.doesNotMatch(plan.intent,/general|Narrative|Evidence first|Action first/);
+   assert.match(plan.diagramPlan,/[\p{Script=Han}]/u);
+  }
+ }
+ const edited=selectProposal(updateOutline(draft,{title:'共讀計畫'}),1);
+ assert.equal(edited.title,'共讀計畫');
+ const en=startWorkflow({...seed,language:'en'});
+ assert.match(en.workflow.outline[1].diagramPlan,/Use /);
+ const quantitative=startWorkflow({targetLength:2,brief:'回訪率 42%。社區服務擴大。'});
+ assert.ok(quantitative.workflow.outline[1].keyPoints.includes('回訪率 42%。'));
+});

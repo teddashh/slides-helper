@@ -1,5 +1,9 @@
 import {ICONS} from './icons.js';
 export const COMPOSITIONS=Object.freeze(['cover','editorial','comparison','process','timeline','metrics','bar-chart','table','image','quote','section','icon-grid','cycle','hub']);
+export function compositionLabel(id,language){
+  const names={cover:'封面',editorial:'重點條列',comparison:'並列比較',process:'步驟流程',timeline:'時間軸',metrics:'關鍵數字','bar-chart':'橫條圖',table:'表格',image:'圖文對照',quote:'引言',section:'章節頁','icon-grid':'圖示網格',cycle:'循環圖',hub:'中心關係圖'};
+  return language==='zh'?(names[id]||id):id.charAt(0).toUpperCase()+id.slice(1).replaceAll('-',' ');
+ }
 const iconNames=new Set(ICONS.map(icon=>icon.id));
 const imagePattern=/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 function textValue(value,name,max=12000){if(typeof value!=='string'||value.length>max||[...value].some(char=>char.charCodeAt(0)<32&&![9,10,13].includes(char.charCodeAt(0))))throw new Error(`Invalid ${name}`);return value;}
