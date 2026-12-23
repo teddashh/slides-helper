@@ -1,3 +1,50 @@
+// Both authoring entry points use the same SSE framing and terminal events.
+export async function* generationEvents(body) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let pending = '', bytes = 0, consumed = false;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) { consumed = true; return; }
+      bytes += value.byteLength;
+      if (bytes > 24 * 1024 * 1024) throw new Error('Generation response too large');
+      // A CRLF (or UTF-8 character) may straddle transport chunks.
+      const start = Math.max(0, pending.length - 3);
+      pending += decoder.decode(value, {stream:true});
+      const separator = /\r?\n\r?\n/g;
+      separator.lastIndex = start;
+      let match, offset = 0;
+      while ((match = separator.exec(pending))) {
+        const lines = pending.slice(offset, match.index).split(/\r?\n/);
+        offset = separator.lastIndex;
+        const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim();
+        const raw = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+        if (!raw) continue;
+        const data = JSON.parse(raw);
+        const terminal = event === 'complete' || event === 'error';
+        if (terminal) {
+          // Let a normal HTTP response finish. Cancelling at the last data byte
+          // makes Chromium report a failed request, even after a valid result.
+          let timer;
+          try {
+            consumed = await Promise.race([
+              reader.read().then(chunk => chunk.done),
+              new Promise(resolve => { timer = setTimeout(() => resolve(false), 250); })
+            ]);
+          } finally { clearTimeout(timer); }
+        }
+        yield {event,data};
+        if (terminal) return;
+      }
+      if (offset) pending = pending.slice(offset);
+    }
+  } finally {
+    if (!consumed) reader.cancel().catch(() => { /* A fetch abort also closes its body. */ });
+    reader.releaseLock();
+  }
+}
+
 /** Free-model generation UI. API credentials stay in this dialog's memory. */
 export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onComplete, beforeRevise, notify, available, staticMode }) {
   const t = translate;
@@ -42,24 +89,18 @@ export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onCo
       const response = await fetch('./api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
       if (!response.ok) { const error = await response.json(); throw new Error(error.error || t('networkError')); }
       if (!response.body) throw new Error(t('networkError'));
-      const reader = response.body.getReader(), decoder = new TextDecoder(); let buffer = '';
-      while (true) {
-        const { done, value } = await reader.read(); if (done) break;
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
-        let boundary;
-        while ((boundary = buffer.indexOf('\n\n')) !== -1) {
-          const block = buffer.slice(0, boundary); buffer = buffer.slice(boundary + 2);
-          const event = block.split('\n').find(line => line.startsWith('event:'))?.slice(6).trim();
-          const raw = block.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-          if (!raw) continue;
-          const data = JSON.parse(raw);
-          if (event === 'status') status.textContent = String(data.message || t('aiWorking'));
-          else if (event === 'error') throw new Error(data.error || t('networkError'));
-          else if (event === 'complete') {
-            if (original) beforeRevise();
-            onComplete(data.deck); if (data.quota) quota.textContent = quotaText(data.quota);
-            completed = true; status.textContent = t('aiReady'); dialog.close(); notify(t('aiReady'));
-          }
+      for await (const {event,data} of generationEvents(response.body)) {
+        controller.signal.throwIfAborted();
+        if (event === 'status') status.textContent = String(data.message || t('aiWorking'));
+        if (event === 'error') throw new Error(data.error || t('networkError'));
+        if (event === 'complete') {
+          if (original) beforeRevise();
+          onComplete(data.deck);
+          if (data.quota) quota.textContent = quotaText(data.quota);
+          completed = true;
+          status.textContent = t('aiReady');
+          dialog.close();
+          notify(t('aiReady'));
         }
       }
       if (!completed) throw new Error(t('aiIncomplete'));

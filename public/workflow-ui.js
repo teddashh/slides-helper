@@ -1,3 +1,4 @@
+import {generationEvents} from './generation.js';
 import {syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
@@ -151,22 +152,29 @@ export function setupWorkflow({briefStore,getThemes,selectSlide,onFinalized,exte
   const submit=button(label,async()=>{
    if(busy)return;if(!key.trim())throw new Error(tr('請填入免費模型金鑰。','Enter your free-model API key.'));
    flushEdits();const originalId=getDeck()?.id;const originalContent=JSON.stringify(getDeck());busy=true;controller=new AbortController();
-   const controls=Array.from(panel.querySelectorAll('input,textarea,select,button')).filter(node=>node!==cancel).map(node=>[node,node.disabled]);for(const [node] of controls)node.disabled=true;
+   const controls=[...panel.querySelectorAll('input,textarea,select,button'),document.getElementById('language')].filter(node=>node!==cancel).map(node=>[node,node.disabled]);for(const [node] of controls)node.disabled=true;
    const timeout=setTimeout(()=>controller.abort(),180000);let completed=false;
    try{
     const data=await payload();
     const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:getTheme().id,stage})});
     if(!r.ok){const result=await r.json();throw new Error(result.error||'Generation failed');}
-    const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';
-    while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true}).replace(/\r\n/g,'\n');if(buffer.length>24*1024*1024)throw new Error('Generation response too large');let boundary;
-     while((boundary=buffer.indexOf('\n\n'))!==-1){const event=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);const name=event.match(/^event: (.+)$/m)?.[1];const raw=event.split('\n').filter(l=>l.startsWith('data: ')).map(l=>l.slice(6)).join('\n');if(!raw)continue;const v=JSON.parse(raw);
-      if(name==='status')status.textContent=v.message||v.stage;
-      if(v.quota)quota.textContent=tr(`剩餘 ${v.quota.remaining} / ${v.quota.limit} 次`,`${v.quota.remaining} / ${v.quota.limit} attempts remaining`);
-      if(name==='error')throw new Error(v.error);
-      if(name==='complete'){if(stage!=='outline'&&(getDeck()?.id!==originalId||JSON.stringify(getDeck())!==originalContent))throw new Error(tr('簡報已切換，未覆寫目前內容。','The active presentation changed; result was not applied.'));accept(v.deck);completed=true;if(stage==='redesign')referenceImage='';view=['review','translate'].includes(stage)?'review':v.deck.workflow?.stage==='outline'?'outline':'design';}
+    if(!r.body)throw new Error(tr('伺服器未回傳內容。','Missing response stream.'));
+    for await(const {event,data:result} of generationEvents(r.body)){
+     controller.signal.throwIfAborted();
+     if(event==='status')status.textContent=result.message||result.stage;
+     if(result.quota)quota.textContent=tr(`剩餘 ${result.quota.remaining} / ${result.quota.limit} 次`,`${result.quota.remaining} / ${result.quota.limit} attempts remaining`);
+     if(event==='error')throw new Error(result.error);
+     if(event==='complete'){
+      if(!active||!box.isConnected||getDeck()?.id!==originalId||JSON.stringify(getDeck())!==originalContent)
+       throw new Error(tr('簡報已切換，未覆寫目前內容。','The active presentation changed. No output applied.'));
+      accept(result.deck);completed=true;
+      if(stage==='redesign')referenceImage='';
+      if(stage==='outline'){planId=null;designIndex=0;}
+      view=['review','translate'].includes(stage)?'review':result.deck.workflow?.stage==='outline'?'outline':'design';
      }
-    }if(!completed)throw new Error(tr('生成未完成，原內容已保留。','Generation did not finish. Previous content is retained.'));
-   }catch(e){if(getDeck()?.workflow&&getDeck()?.id===originalId){try{commit(recordWorkflowFailure(getDeck(),stage,e.message));}catch{/* Keep the previous validated state if failure metadata is invalid. */}}status.textContent=e.name==='AbortError'?tr('已取消，原內容已保留。','Cancelled. Previous content is retained.'):e.message;}
+    }
+    if(!completed)throw new Error(tr('生成未完成，原內容已保留。','Generation did not finish. Previous content is retained.'));
+   }catch(e){if(!completed&&active&&box.isConnected&&!creating&&getDeck()?.workflow&&getDeck()?.id===originalId&&JSON.stringify(getDeck())===originalContent){try{commit(recordWorkflowFailure(getDeck(),stage,e.message));}catch{/* Keep the previous validated state if failure metadata is invalid. */}}status.textContent=e.name==='AbortError'?tr('已取消，原內容已保留。','Cancelled. Previous content is retained.'):e.message;}
    finally{clearTimeout(timeout);busy=false;controller=null;for(const [node,disabled] of controls)node.disabled=disabled;if(completed)render();}
   },'primary');submit.disabled=!available();
   const cancel=button(tr('取消生成','Cancel generation'),()=>controller?.abort());
