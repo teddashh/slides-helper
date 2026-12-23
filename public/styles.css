@@ -113,3 +113,31 @@ body:has(.design-proof[open]){overflow:hidden}
 .plan-tools{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 .plan-tools label{margin:0}
 .plan-option .plan-image{margin-top:var(--s1)}
+.design-rail button{min-width:0;padding:var(--s1);border:1px solid transparent;border-radius:var(--radius)}
+.design-rail button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.rail-title{display:block;padding:var(--s1) var(--s1) 0;font-size:12px}
+.design-rail .slide-frame,.style-gallery .slide-frame{width:100%;box-shadow:none;margin:0}
+.style-gallery{width:min(94vw,1220px);max-height:90dvh;padding:0;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.style-gallery::backdrop{background:#171812aa}
+body:has(.style-gallery[open]){overflow:hidden}
+.style-gallery .studio-head{position:sticky;top:0;z-index:1;background:var(--paper);margin:0;padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.style-options{display:grid;gap:var(--s4);grid-template-columns:repeat(3,minmax(0,1fr));padding:var(--s5)}
+.style-options button{text-align:left;padding:var(--s2);min-width:0}
+.style-options [aria-pressed=true]{outline:2px solid var(--accent);color:var(--accent)}
+.style-options [aria-pressed=true] strong:after{content:" ✓"}
+.theme-samples{display:flex;gap:var(--s1);margin-bottom:var(--s2)}
+.theme-samples .slide-frame{min-width:0}
+.design-heading .workflow-actions{gap:var(--s2)}
+.redesign-panel{max-height:calc(100dvh - 32px);overflow:auto}
+@media(max-width:1100px){
+ .style-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .redesign-panel{max-height:none}
+}
+@media(max-width:700px){
+ .style-options{grid-template-columns:minmax(0,1fr);padding:var(--s3)}
+ .style-gallery .studio-head{padding:var(--s3)}
+ .design-heading .workflow-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .design-heading .workflow-actions button{font-size:13px}
+ .design-rail{position:relative;top:0;padding-bottom:var(--s1)}
+ .design-rail button{flex:0 0 124px}
+}

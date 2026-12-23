@@ -769,7 +769,7 @@ async function init() {
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
-  workflowUI = setupWorkflow({ externalServices, selectSlide: index => {
+  workflowUI = setupWorkflow({ externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },

@@ -3,10 +3,10 @@ import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
 import {COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide} from './studio-tools.js';
-import {renderSlide} from './render.js';
+import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,pickIcon}){
+export function setupWorkflow({getThemes,selectSlide,onFinalized,externalServices=true,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,pickIcon}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -250,12 +250,64 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   aiControls('design',()=>({deck:save()}),tr('確認大綱並讓免費 AI 逐頁設計','Approve and design with free AI'));
  }
  let designIndex=0;
+ function styleGallery(){
+  flushEdits();
+  const source=getDeck(),dialog=make('dialog','','style-gallery');
+  dialog.id='style-gallery';dialog.setAttribute('aria-labelledby','style-heading');
+  const head=make('div','','studio-head'),title=make('h2',tr('整份簡報的視覺風格','Presentation theme'));
+  title.id='style-heading';
+  const grid=make('div','','style-options'),actions=make('div','','workflow-actions');
+  let selected=source.theme;
+  const confirm=button(tr('套用至全部頁面','Apply to all slides'),()=>{
+   const current=getDeck();
+   if(current?.id!==source.id||current.workflow?.stage!=='design')throw new Error(tr('簡報已變更，請重新選擇。','Deck changed. Select a theme again.'));
+   if(selected!==current.theme)apply({...current,theme:selected});
+   dialog.close();
+   panel.querySelector('#studio-theme')?.focus({preventScroll:true});
+  },'primary');
+  confirm.id='style-apply';
+  actions.append(button(tr('取消','Cancel'),()=>dialog.close(),'quiet'),confirm);
+  head.append(title,actions);
+  const pages=[...new Set([0,designIndex||Math.min(1,source.slides.length-1)])];
+  for(const theme of getThemes()){
+   const name=themeName(theme,getLanguage());
+   const choice=button('',()=>{
+    selected=theme.id;
+    for(const other of grid.children)other.setAttribute('aria-pressed',String(choice===other));
+    confirm.disabled=selected===source.theme;
+   });
+   choice.dataset.studioTheme=theme.id;choice.setAttribute('aria-pressed',String(theme.id===selected));choice.ariaLabel=name;
+   const samples=make('div','','theme-samples');
+   for(const index of pages){
+    const frame=make('div','','slide-frame');samples.append(frame);
+    renderSlide(frame,source.slides[index],theme,index,source.slides.length,source.title);
+   }
+   choice.append(samples,make('strong',name));grid.append(choice);
+  }
+  confirm.disabled=true;
+  dialog.append(head,grid);document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ }
+ function showDraft(){flushEdits();preview(designIndex);}
  function designView(){
   const d=getDeck(),w=d.workflow;designIndex=Math.min(designIndex,d.slides.length-1);const slide=d.slides[designIndex];
-  const heading=make('div','','section-head');heading.append(make('h2',tr('逐頁設計與調整','Design and refine each page')),make('span',w.stage==='ready'?tr('已完成審查，可重新開啟設計','Reviewed. Reopen to edit.'):tr('文字、圖表標籤與圖示都能編輯','Text, diagram labels and icons stay editable')));panel.append(heading);
   if(w.stage==='ready'){panel.append(button(tr('重新開啟設計','Reopen design'),()=>apply(reopenWorkflow(getDeck()))));return;}
+  const heading=make('div','','studio-head design-heading'),toolbar=make('div','','workflow-actions');
+  const choose=button(tr('風格 · ','Theme · ')+themeName(getTheme(),getLanguage()),styleGallery);choose.id='studio-theme';
+  const zoom=button(tr('預覽簡報','Preview slides'),showDraft);zoom.id='design-preview';
+  const review=button(tr('檢查品質並準備交付','Review and prepare delivery'),()=>{flushEdits();view='review';render();window.scrollTo(0,0);},'primary');
+  heading.append(make('h2',tr('逐頁設計','Slide design')+' · '+(designIndex+1)+' / '+d.slides.length),toolbar);
+  panel.append(heading);
   const layout=make('div','','design-workbench'),rail=make('aside','','design-rail');
-  d.slides.forEach((s,i)=>{const b=button(`${String(i+1).padStart(2,'0')} ${s.title}`,()=>{flushEdits();designIndex=i;referenceImage='';render();},i===designIndex?'active':'');b.dataset.designSlide=String(i);rail.append(b);});
+  rail.ariaLabel=tr('投影片縮圖','Slide thumbnails');
+  const railTitle=(index,title)=>String(index+1).padStart(2,'0')+'  '+title;
+  d.slides.forEach((s,i)=>{
+   const b=button('',()=>{flushEdits();designIndex=i;referenceImage='';render();window.scrollTo(0,0);},i===designIndex?'active':'');
+   b.dataset.designSlide=String(i);b.setAttribute('aria-current',i===designIndex?'page':'false');
+   const thumb=make('div','','slide-frame');thumb.setAttribute('aria-hidden','true');
+   renderSlide(thumb,s,getTheme(),i,d.slides.length,d.title);
+   b.append(thumb,make('span',railTitle(i,s.title),'rail-title'));rail.append(b);
+  });
   const body=make('div','','design-body'),preview=make('div','','slide-frame');preview.id='workflow-preview';renderSlide(preview,slide,getTheme(),designIndex,d.slides.length,d.title);body.append(preview);
   let refreshFields=()=>{};
   const patch=clone(slide),title=field(tr('標題','Title'),slide.title);title.input.id='design-title';title.input.maxLength=300;title.input.oninput=()=>{patch.title=title.input.value;};
@@ -311,12 +363,13 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
     if(!preview.isConnected||!active)return;
     try{
      renderSlide(preview,patch,getTheme(),designIndex,d.slides.length,d.title);
-     rail.querySelector('.active').textContent=String(designIndex+1).padStart(2,'0')+' '+patch.title;
+     rail.querySelector('.active .rail-title').textContent=railTitle(designIndex,patch.title);
+     renderSlide(rail.querySelector('.active .slide-frame'),patch,getTheme(),designIndex,d.slides.length,d.title);
     }catch(error){notify(error.message);}
    });
   });
   const actions=make('div','','workflow-actions');actions.append(button(tr('套用修改','Apply changes'),()=>apply(save()),'primary'),button(tr('儲存此頁版本','Save slide version'),()=>apply(saveSlideVersion(save(),designIndex))));
-  const canvas=button(tr('開啟畫布與圖示素材庫','Open canvas and icon library'),()=>{apply(save());close();selectSlide(designIndex);});canvas.id='design-open-canvas';actions.append(canvas);body.append(actions);
+  const canvas=button(tr('開啟畫布與圖示素材庫','Open canvas and icon library'),()=>{apply(save());close();selectSlide(designIndex);});canvas.id='design-open-canvas';toolbar.append(choose,canvas,zoom,review);body.append(actions);
   const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未儲存為版本','Current changes have no saved version'),'small');versionState.id='slide-version-state';body.append(versionState);
   const versions=make('select');versions.id='slide-version-select';versions.ariaLabel=tr('此頁版本','Slide version');for(const v of w.versions?.[slide.id]||[]){const o=make('option',v.label||v.id);o.value=v.id;versions.append(o);}body.append(versions,button(tr('還原此頁版本','Restore slide version'),()=>apply(restoreSlideVersion(getDeck(),designIndex,versions.value))));
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
@@ -330,8 +383,11 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   const regenerate=button(tr('重新設計此頁','Redesign this page'),()=>{const next=redesignSlide(save(),designIndex,options());referenceImage='';apply(next);},'primary');regenerate.id='slide-redesign';
   settings.append(composition.wrap,comment.wrap,checks,make('label',tr('參考圖片 · PNG / JPEG','Reference image · PNG / JPEG')),reference,referenceSettings,regenerate,make('p',tr('只修改目前這頁，其他投影片保留。原始內容仍可於完整內容與版本中取得。','Only this page changes. Source text and saved versions remain available.'),'small'));
   layout.append(rail,body,settings);panel.append(layout);
+  const current=rail.children[designIndex];
+  rail.scrollTop=Math.max(0,current.offsetTop-rail.clientHeight/2+current.offsetHeight/2);
+  rail.scrollLeft=Math.max(0,current.offsetLeft-rail.clientWidth/2+current.offsetWidth/2);
   aiControls('redesign',()=>({deck:save(),slideIndex:designIndex,options:options()}),tr('讓免費 AI 重新設計此頁','Redesign this page with free AI'));
-  panel.append(button(tr('檢查品質並準備交付','Review and prepare delivery'),()=>{flushEdits();view='review';render();window.scrollTo(0,0);},'primary'));
+
  }
  async function inspectRendered(d,activeView){
   const host=make('div','','render-audit');document.body.append(host);const issues=[];

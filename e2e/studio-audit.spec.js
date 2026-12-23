@@ -87,3 +87,23 @@ test('a page can use an original source image and compare real content in layout
  await page.click('#design-open-canvas');const deck=await json(page);
  expect(deck.slides[1].design.image).toBe(deck.workflow.input.sources[0].image);
 });
+
+test('compare twelve real themes, cancel safely, apply to all pages and preview without rehearsal',async({page})=>{
+ await outline(page);await page.click('#outline-approve');await page.click('[data-design-slide="1"]');
+ await page.fill('#design-title','試閱的實際標題');
+ await expect(page.locator('#studio-theme')).toBeVisible({timeout:1600});
+ await page.click('#studio-theme');
+ const choice=page.locator('[data-studio-theme="swiss"]');
+ await expect(page.locator('[data-studio-theme]')).toHaveCount(12);
+ await expect(choice).toContainText('試閱的實際標題');
+ await choice.click();await page.keyboard.press('Escape');
+ await expect(page.locator('#studio-theme')).not.toContainText('瑞士網格');
+ await page.click('#studio-theme');await choice.click();await page.click('#style-apply');
+ await expect(page.locator('#studio-theme')).toContainText('瑞士網格');
+ await expect(page.locator('.design-rail svg')).toHaveCount(4);
+ await page.click('#design-preview');await expect(page.locator('#design-proof')).toContainText('試閱的實際標題');
+ await page.keyboard.press('Escape');await page.click('#design-open-canvas');
+ const deck=await json(page);expect(deck.theme).toBe('swiss');expect(deck.workflow.stage).toBe('design');
+ expect(deck.slides[1].title).toBe('試閱的實際標題');expect(deck.workflow.versions[deck.slides[1].id]).toHaveLength(1);
+ await page.reload();await page.locator('#deck-list button').first().click();await expect(page.locator('#theme')).toHaveValue('swiss');
+});
