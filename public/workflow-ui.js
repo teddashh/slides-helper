@@ -1,4 +1,4 @@
-import {adoptWorkflow,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
+import {adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide} from './studio-tools.js';
@@ -200,7 +200,12 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
    }
   }
   const memo=make('details');memo.append(make('summary',tr('備註','Notes')),notes.wrap);body.append(memo);
-  const save=()=>{const next=clone(getDeck());next.slides[designIndex]=patch;return reviewDeck(next,{repair:false});};
+  const save=()=>{
+    const current=getDeck();
+    const slides=current.slides.slice();
+    slides[designIndex]=patch;
+    return replaceWorkflowSlides(current,slides);
+  };
   saveDesign=()=>JSON.stringify(patch)===JSON.stringify(slide)?null:save();
   const actions=make('div','','workflow-actions');actions.append(button(tr('套用修改','Apply changes'),()=>apply(save()),'primary'),button(tr('儲存此頁版本','Save slide version'),()=>apply(saveSlideVersion(save(),designIndex))));
   const canvas=button(tr('開啟畫布與圖示素材庫','Open canvas and icon library'),()=>{apply(save());close();selectSlide(designIndex);});canvas.id='design-open-canvas';actions.append(canvas);body.append(actions);
@@ -218,7 +223,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   settings.append(composition.wrap,comment.wrap,checks,make('label',tr('參考圖片 · PNG / JPEG','Reference image · PNG / JPEG')),reference,referenceSettings,regenerate,make('p',tr('只修改目前這頁，其他投影片保留。原始內容仍可於完整內容與版本中取得。','Only this page changes. Source text and saved versions remain available.'),'small'));
   layout.append(rail,body,settings);panel.append(layout);
   aiControls('redesign',()=>({deck:save(),slideIndex:designIndex,options:options()}),tr('讓免費 AI 重新設計此頁','Redesign this page with free AI'));
-  panel.append(button(tr('檢查品質並準備交付','Review and prepare delivery'),()=>{view='review';apply(reviewDeck(save(),{repair:false}));},'primary'));
+  panel.append(button(tr('檢查品質並準備交付','Review and prepare delivery'),()=>{flushDesign();view='review';render();window.scrollTo(0,0);},'primary'));
  }
  async function inspectRendered(d,activeView){
   const host=make('div','','render-audit');document.body.append(host);const issues=[];
@@ -235,6 +240,15 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
    }
   }finally{host.remove();}return issues;
  }
+ function editPage(index){
+  if(active&&getDeck().workflow?.stage==='design'){
+    designIndex=index;view='design';referenceImage='';
+    render();window.scrollTo(0,0);
+    return;
+  }
+  if(active)close();
+  selectSlide(index);
+ }
  function preview(index){
   const deck=getDeck();
   const dialog=make('dialog','','design-proof');
@@ -245,8 +259,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   previous.ariaLabel=tr('上一頁','Previous slide');next.ariaLabel=tr('下一頁','Next slide');
   const edit=button(tr('修改此頁','Edit slide'),()=>{
     dialog.close();
-    if(active)close();
-    selectSlide(index);
+    editPage(index);
   });
   const dismiss=button(tr('關閉預覽','Close preview'),()=>dialog.close(),'quiet');
   function show(page){
@@ -286,7 +299,7 @@ export function setupWorkflow({selectSlide,onFinalized,externalServices=true,get
   for(const [index,report] of results.entries()){
     const slide=d.slides[index],row=make('article','','review-card'),frame=make('div','','slide-frame review-preview');
     renderSlide(frame,slide,getTheme(),index,d.slides.length,d.title);
-    const edit=button(tr('修改此頁','Edit slide'),()=>{close();selectSlide(index);},'quiet');
+    const edit=button(tr('修改此頁','Edit slide'),()=>editPage(index),'quiet');
     edit.dataset.editSlide=String(index);
     edit.setAttribute('aria-label',tr(`修改第 ${index+1} 頁`,`Edit slide ${index+1}`));
     const label=make('div','','review-label');

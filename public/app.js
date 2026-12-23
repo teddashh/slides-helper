@@ -562,7 +562,7 @@ function addHistoryControls() {
     if (!serverAvailable || !deck.revision) return toast(t('serverNeeded'));
     const id = deck.id; load.disabled = true;
     try { const result = await (await api(`decks/${encodeURIComponent(id)}/history`)).json();
-      if (deck.id !== id) return;
+      if (deck?.id !== id || isFinalized(deck) || $('editor').hidden) return;
       remoteSelect.replaceChildren(...result.history.map(item => { const option = element('option', `v${item.revision} · ${item.title}`); option.value = String(item.revision); return option; }));
       $('restore-server-version').disabled = !result.history.length;
     } catch (error) { toast(error.message); } finally { load.disabled = false; }
@@ -572,7 +572,7 @@ function addHistoryControls() {
     if (!deck.revision || !remoteSelect.value) return;
     const id = deck.id; snapshot(); restoreRemote.disabled = true;
     try { const result = await (await api(`decks/${encodeURIComponent(id)}/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: deck.revision, targetRevision: Number(remoteSelect.value) }) })).json();
-      if (deck.id !== id) return;
+      if (deck?.id !== id || isFinalized(deck) || $('editor').hidden) return;
       remember(); deck = validateDeck(result.deck || result); selected = 0; saveLocal(); renderEditor(); toast(t('restored'));
     } catch (error) { toast(error.message); } finally { restoreRemote.disabled = false; }
   });
@@ -580,7 +580,13 @@ function addHistoryControls() {
 }
 function wire() {
   $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
-  $('new-deck').addEventListener('click', () => { openDeck(createDeck(t('newTitle'), themes[0]?.id || 'editorial')); saveLocal(); });
+  $('new-deck').addEventListener('click', () => {
+    const draft = createDeck(t('newTitle'), themes[0]?.id || 'editorial');
+    draft.slides[0].title = '';
+    openDeck(draft);
+    saveLocal();
+    $('slide-title').focus({preventScroll:true});
+  });
   $('back').addEventListener('click', () => {
     if (!saveLocal()) return;
     leavePreparation();

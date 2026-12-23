@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
 
 test('drafts stay quiet, approval persists, private practice cannot publish, and reopening preserves the script',async({page})=>{
@@ -53,6 +54,7 @@ test('drafts stay quiet, approval persists, private practice cannot publish, and
 
 test('review identifies the exact draft page to repair and never finalizes an empty title',async({page})=>{
  await page.goto('/');await page.locator('#new-deck').click();
+ await page.locator('#slide-title').fill('First page');
  await page.locator('#add-slide').click();await page.locator('#slide-title').fill('');
  await page.locator('#review-deck').click();await expect(page.locator('#workflow-finalize')).toBeDisabled();
  await page.locator('[data-edit-slide="1"]').click();
@@ -94,4 +96,31 @@ test('starting a new design from the library never opens or changes the last app
  await expect(page.locator('#library')).toBeVisible();
  await page.locator('#deck-list button').first().click();
  await expect(page.locator('#present')).toBeVisible();
+});
+
+test('a new blank slide cannot be finalized under a placeholder title',async({page})=>{
+ await page.goto('/');
+ await page.locator('#new-deck').click();
+ await page.locator('#review-deck').click();
+ await expect(page.locator('#workflow-finalize')).toBeDisabled();
+ await expect(page.locator('.review-card .danger')).toContainText('標題');
+});
+
+test('studio review retains the latest title and returns to the exact design page',async({page})=>{
+ await page.goto('/');
+ await page.locator('#templates button').first().click();
+ await page.locator('#workflow-resume').click();
+ await page.locator('[data-design-slide="2"]').click();
+ await page.locator('#design-title').fill('即時修改的內容');
+ await page.locator('.workflow-steps button').last().click();
+ await expect(page.locator('.review-label').nth(2)).toContainText('即時修改的內容');
+ await page.locator('[data-edit-slide="2"]').click();
+ await expect(page.locator('#design-title')).toHaveValue('即時修改的內容');
+ await page.locator('#design-open-canvas').click();
+ await expect(page.locator('#slide-title')).toHaveValue('即時修改的內容');
+ const file=page.waitForEvent('download');
+ await page.locator('#export-json').click();
+ const data=JSON.parse(await readFile(await (await file).path(),'utf8'));
+ expect(data.workflow.outline[2].title).toBe(data.slides[2].title);
+ expect(data.workflow.stage).toBe('design');
 });
