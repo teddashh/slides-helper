@@ -766,10 +766,14 @@ async function init() {
     }
     if (!migrated) await writeDocument(documents, 'format:per-deck-v1', true);
   }
-  const resources = await Promise.allSettled([fetch('./templates/themes.json').then(res => res.json()), fetch('./templates/examples.json').then(res => res.json())]);
+  const resources = await Promise.allSettled(['themes','examples'].map(async name => {
+    const response = await fetch(`./templates/${name}.json`, {signal: AbortSignal.timeout(12000)});
+    if (!response.ok) throw new Error(response.statusText);
+    return response.json();
+  }));
   themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
-  addHistoryControls(); wire();
+  addHistoryControls();
   slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,available:()=>serverAvailable,notify:toast,getLanguage:()=>language});
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
@@ -788,7 +792,12 @@ async function init() {
     notice.dataset.i18n = 'externalDisabled';
     document.querySelector('.intro-copy').after(notice);
   }
+  wire();
   applyLanguage();
+  for (const id of ['new-deck','language','import-deck','markdown-open']) $(id).removeAttribute('disabled');
+  $('library').inert = false;
+  $('library').removeAttribute('aria-busy');
+  if ($('file-input').files.length) $('file-input').dispatchEvent(new Event('change'));
   if (STATIC_MODE) {
     for (const id of ['sync-deck', 'export-pptx', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);

@@ -158,3 +158,18 @@ test('module editing updates complete text and survives another autosave before 
  expect(deck.slides[1].body).toBe('讀者：32 人\n回訪：24%');
  expect(deck.workflow.outline[1].keyPoints).toEqual(['讀者：32 人','回訪：24%']);
 });
+
+test('the first action waits until the library can receive it even when templates arrive late',async({page})=>{
+ let release;
+ const blocked=new Promise(resolve=>{release=resolve;});
+ await page.route('**/templates/themes.json',async route=>{await blocked;await route.continue();});
+ const started=page.waitForRequest('**/templates/themes.json');
+ await page.goto('/',{waitUntil:'domcontentloaded'});await started;
+ const create=page.locator('#new-deck');
+ try{
+  expect(await create.isDisabled()).toBe(true);
+  expect(await page.locator('#language').isDisabled()).toBe(true);
+ }finally{release();}
+ await create.click();await expect(page.locator('#slide-title')).toBeVisible();
+ await expect(page.locator('#language')).toBeEnabled();
+});
