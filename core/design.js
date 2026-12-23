@@ -55,7 +55,7 @@ export function setComposition(design,composition){
  design.composition=composition;
  if(composition==='icon-grid'){
   for(const [index,item] of design.items.entries()){
-   const cue=visualCues.find(([pattern])=>pattern.test(item.label+' '+item.detail));
+   const cue=visualCues.find(([pattern])=>pattern.test(item.label))??visualCues.find(([pattern])=>pattern.test(item.detail));
    const number='tabler-outline/number-'+(index+1);
    item.icon??=cue?'tabler-outline/'+cue[1]:iconNames.has(number)?number:'tabler-outline/circle-dot';
   }

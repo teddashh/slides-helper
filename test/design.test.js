@@ -121,3 +121,7 @@ test('mixed-language wrapping preserves Latin words, CJK text and unbroken long 
  const long='章節中文 ' + 'A'.repeat(80);
  assert.equal(wrapText(long,110,28).join(''),long);
 });
+test('a label is a stronger icon cue than a different action mentioned in the description',()=>{
+ const design=designSlide({...base,body:'預約取書：先挑書\n自助借閱：確認歸還日期\n跨站還書：沿路歸還'},'icon-grid');
+ assert.deepEqual(design.items.map(item=>item.icon),['tabler-outline/calendar-check','tabler-outline/book-download','tabler-outline/book-upload']);
+});
