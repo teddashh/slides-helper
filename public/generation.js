@@ -26,7 +26,7 @@ export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onCo
   };
   const create = make('button', 'aiCreate', 'quiet'); create.id = 'ai-create'; create.addEventListener('click', () => open(false));
   const edit = make('button', 'aiRevise'); edit.id = 'ai-revise'; edit.addEventListener('click', () => open(true));
-  document.querySelector('.intro-actions').append(create); document.querySelector('.editor-actions').insertBefore(edit, document.getElementById('present'));
+  document.querySelector('.intro-actions').append(create); document.querySelector('.editor-actions').append(edit);
   if (staticMode) { create.disabled = true; edit.disabled = true; create.title = t('serverNeeded'); edit.title = t('serverNeeded'); }
   const close = () => { controller?.abort(); dialog.close(); };
   cancel.addEventListener('click', close); dialog.addEventListener('cancel', () => controller?.abort()); dialog.addEventListener('close', () => controller?.abort());

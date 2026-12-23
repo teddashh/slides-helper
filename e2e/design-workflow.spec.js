@@ -17,6 +17,7 @@ test('source to approved outline to editable design and icon persistence',async(
  const downloaded=page.waitForEvent('download');await page.locator('#export-json').click();const deck=JSON.parse(await readFile(await(await downloaded).path(),'utf8'));
  expect(deck.workflow.stage).toBe('design');expect(deck.slides[0].icons).toHaveLength(2);expect(deck.slides[0].title).toBe('歡迎進入閱讀空間');
  await page.reload();await page.locator('#deck-list button').first().click();await expect(page.locator('#icon-layer option')).toHaveCount(2);
+ await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
  await page.locator('#present').click();await expect(page.locator('#live-slide svg [data-icon]')).toHaveCount(2);await page.locator('#exit-presenter').click();
  expect(errors).toEqual([]);
 });

@@ -11,9 +11,9 @@ async function saveClip(key,blob){const db=await audioDatabase();return new Prom
 export function setupRehearsal(context){
  const text=(zh,en)=>context.getLanguage()==='en'?en:zh;
  const staticMode=document.querySelector('meta[name="slides-mode"]')?.getAttribute('content')==='static';
- let selected=0,slideId='',lastKey='',audioUrl='',clip=null,controller=null,capability=null,voice='',rate=175;
+ let session=0,selected=0,slideId='',lastKey='',audioUrl='',clip=null,controller=null,capability=null,voice='',rate=175;
  const details=node('details',{id:'speaker-sections',class:'speaker-sections'}),summary=node('summary'),intro=node('p',{class:'small'}),list=node('div',{id:'section-list'}),actions=node('div',{class:'speaker-controls'});
- details.append(summary,intro,list,actions);document.querySelector('.edit-fields')?.append(details);
+ details.append(summary,intro,list,actions);document.getElementById('speaker-fields')?.append(details);
  const add=button('',()=>addSections(['talk']),'section-add'),demo=button('',()=>addSections(['demo']),'section-add-demo'),pair=button('',()=>addSections(['talk','demo']),'section-add-pair');actions.append(add,demo,pair);
  const narration=node('div',{class:'narration-controls'}),narrationTitle=node('h3'),select=node('select',{id:'narration-section','aria-label':'Narration section'}),voiceSelect=node('select',{id:'narration-voice','aria-label':'Local CPU voice'}),speed=node('input',{id:'narration-rate',type:'number',min:80,max:300,value:175,'aria-label':'Narration words per minute'}),generate=button('',()=>void generateClip(),'section-narrate'),cancel=button('',()=>controller?.abort(),'section-narrate-cancel'),audio=node('audio',{id:'section-audio',controls:'',preload:'metadata'}),download=node('a',{id:'section-audio-download',download:'narration.wav',class:'quiet'}),hint=node('p',{class:'small',id:'narration-status'});
  const narrationActions=node('div',{class:'speaker-controls'});narrationActions.append(generate,cancel,download);narration.append(narrationTitle,select,voiceSelect,speed,narrationActions,audio,hint);details.append(narration);
@@ -27,7 +27,7 @@ export function setupRehearsal(context){
  function key(){const slide=context.getSlide(),section=current();return JSON.stringify([slide?.id,section?.id||'notes',section?.script??slide?.notes??'',voice,rate]);}
  function setClip(blob){stop();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=blob?URL.createObjectURL(blob):'';clip=blob;for(const player of [audio,liveAudio]){if(audioUrl)player.src=audioUrl;else player.removeAttribute('src');player.hidden=!audioUrl;}download.hidden=!audioUrl;if(audioUrl)download.href=audioUrl;else download.removeAttribute('href');}
  function choose(index){const sections=context.getSlide()?.sections||[];if(!sections.length)return;selected=Math.max(0,Math.min(index,sections.length-1));stop();renderSelectors();context.onSectionChange();void loadClip();}
- function apply(sections){try{context.update({sections});render();liveRender();context.onSectionChange();}catch(error){context.notify(error.message);}}
+ function apply(sections){try{context.update({sections});context.onSectionChange();}catch(error){context.notify(error.message);}}
  function addSections(kinds){const slide=context.getSlide();if(!slide)return;const sections=structuredClone(slide.sections||[]);if(sections.length+kinds.length>50)return context.notify(text('每頁最多50個講稿段落。','A slide supports at most 50 sections.'));for(const kind of kinds)sections.push({id:crypto.randomUUID(),title:kind==='demo'?text('現場示範','Live demonstration'):text('講解','Talk'),script:sections.length?'':slide.notes,duration:kind==='demo'?120:slide.duration,kind});selected=sections.length-kinds.length;apply(sections);}
  function render(){
   const slide=context.getSlide();details.hidden=!slide;if(!slide)return;current();
@@ -59,14 +59,18 @@ export function setupRehearsal(context){
  function liveRender(){current();renderSelectors();void loadClip();}
  function status(){cancel.hidden=!controller;generate.disabled=Boolean(controller)||staticMode||capability?.available===false;hint.textContent=controller?text('正在使用本機 CPU 合成，可隨時取消。','Synthesizing on the local CPU. You can cancel.'):staticMode?text('GitHub Pages 可使用裝置朗讀；可下載的配音需啟動本機版並安裝 eSpeak NG。','Use device voices on GitHub Pages. Downloadable narration needs the local app and eSpeak NG.'):capability?.available===false?text('請安裝 eSpeak NG 以產生可下載配音。仍可使用上方裝置朗讀。','Install eSpeak NG for downloadable narration. Device voices remain available above.'):clip?text('配音已保留在此瀏覽器，可播放或下載。','Audio is cached in this browser for playback or download.'):text('講稿只在本機處理。每次最多6,000字，可調整聲音與語速。','Scripts stay local. Each audio request supports up to 6,000 characters.');}
  async function capabilities(){if(staticMode||capability!==null){status();return;}capability={available:true};try{const response=await fetch(new URL('./api/narration',location.href),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('Unavailable');capability=await response.json();}catch{capability={available:false};}status();}
- async function loadClip(){const cacheKey=key();if(cacheKey===lastKey){status();return;}lastKey=cacheKey;controller?.abort();setClip(null);try{const stored=await readClip(cacheKey);if(key()===cacheKey)setClip(stored);}catch{/* Cache failure does not disable generation or download. */}status();}
+ async function loadClip(){const ticket=session,cacheKey=key();if(cacheKey===lastKey){status();return;}lastKey=cacheKey;controller?.abort();setClip(null);try{const stored=await readClip(cacheKey);if(ticket===session&&key()===cacheKey&&!controller)setClip(stored);}catch{/* Cache failure does not disable generation or download. */}status();}
  async function generateClip(){
   if(controller)return;const section=current(),script=section?.script??context.getSlide()?.notes??'';if(!script.trim())return context.notify(text('請先填寫講稿。','Add a script first.'));if(script.length>6000)return context.notify(text('配音每次最多6,000字，請拆成較短段落。','Split this script into sections of at most 6,000 characters.'));
-  const cacheKey=key();controller=new AbortController();status();
-  try{const response=await fetch(new URL('./api/narration',location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:script,voice,rate}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])});if(!response.ok){const error=await response.json();throw new Error(error.error||'Narration failed');}const blob=await response.blob();if(key()!==cacheKey)return;setClip(blob);lastKey=cacheKey;try{await saveClip(cacheKey,blob);}catch{context.notify(text('配音已完成，但瀏覽器空間不足；請下載保存。','Audio is ready but browser storage is full. Download a copy.'));}}
-  catch(error){context.notify(error.name==='AbortError'?text('已取消配音。','Narration cancelled.'):error.message);}
-  finally{controller=null;status();renderSelectors();}
+  const cacheKey=key(),request=new AbortController();controller=request;status();
+  try{const response=await fetch(new URL('./api/narration',location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:script,voice,rate}),signal:AbortSignal.any([request.signal,AbortSignal.timeout(30000)])});if(!response.ok){const error=await response.json();throw new Error(error.error||'Narration failed');}const blob=await response.blob();if(controller!==request||request.signal.aborted||key()!==cacheKey)return;setClip(blob);lastKey=cacheKey;try{await saveClip(cacheKey,blob);}catch{context.notify(text('配音已完成，但瀏覽器空間不足；請下載保存。','Audio is ready but browser storage is full. Download a copy.'));}}
+  catch(error){if(controller===request)context.notify(error.name==='AbortError'?text('已取消配音。','Narration cancelled.'):error.message);}
+  finally{if(controller===request){controller=null;status();renderSelectors();}}
  }
  window.addEventListener('pagehide',()=>{controller?.abort();stop();if(audioUrl)URL.revokeObjectURL(audioUrl);if(databasePromise)void databasePromise.then(db=>db.close()).catch(()=>{});});
- status();return {render,liveRender,current,stop};
+ function deactivate(){
+  session++;controller?.abort();controller=null;lastKey='';slideId='';selected=0;
+  setClip(null);details.open=false;
+ }
+ status();return {render,liveRender,current,stop,deactivate,refreshScript:loadClip};
 }

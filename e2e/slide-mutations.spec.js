@@ -10,7 +10,11 @@ function fixture(count=3){
  let result=adoptWorkflow(deck);for(let index=0;index<count;index++)result=saveSlideVersion(result,index,'Original');result=finalizeWorkflow(result);
  return setLanguageVariant(result,{language:'en',title:result.title,slides:result.slides.map(slide=>({...slide,items:slide.design?.items}))});
 }
-async function open(page,deck){await page.goto('/');await page.locator('#language').click();await page.locator('#file-input').setInputFiles({name:'editable.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});await expect(page.locator('#slide-list li')).toHaveCount(deck.slides.length);}
+async function open(page,deck){await page.goto('/');await page.locator('#language').click();await page.locator('#file-input').setInputFiles({name:'editable.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});await expect(page.locator('#slide-list li')).toHaveCount(deck.slides.length);
+ await expect(page.locator('#add-slide')).toBeHidden();
+ await expect(page.locator('#present')).toBeVisible();
+ await page.locator('#reopen-design').click();
+}
 async function exported(page){const event=page.waitForEvent('download');await page.locator('#export-json').click();return JSON.parse(await readFile(await(await event).path(),'utf8'));}
 function aligned(deck){expect(deck.workflow.outline.map(slide=>slide.id)).toEqual(deck.slides.map(slide=>slide.id));expect(deck.workflow.input.targetLength).toBe(deck.slides.length);expect(deck.workflow.reports.map(report=>report.slideId)).toEqual(deck.slides.map(slide=>slide.id));expect(deck.workflow.stage).toBe('design');expect(deck.workflow.variants).toEqual([]);}
 
@@ -26,13 +30,13 @@ test('workflow editor add duplicate reorder delete undo export and reload preser
 });
 
 test('workflow text and layout edits clear stale editions and keep rich content synchronized immediately on export',async({page})=>{
- const initial=fixture();await open(page,initial);await page.locator('#slide-title').fill('Revised title');await page.locator('#slide-body').fill('Decision: Keep 42 observations.\nAction: Review the evidence.');await page.locator('#slide-notes').fill('Revised speaker notes');
+ const initial=fixture();await open(page,initial);await page.locator('#slide-title').fill('Revised title');await page.locator('#slide-body').fill('Decision: Keep 42 observations.\nAction: Review the evidence.');await page.locator('#author-notes summary').click();await page.locator('#slide-notes').fill('Revised speaker notes');
  let deck=await exported(page);aligned(deck);expect(deck.workflow.outline[0].title).toBe('Revised title');expect(deck.workflow.outline[0].intent).toBe('Revised speaker notes');expect(deck.workflow.outline[0].keyPoints.join(' ')).toContain('42 observations');expect(deck.slides[0].design.items.map(item=>item.label+' '+item.detail).join(' ')).toContain('42 observations');expect(deck.slides[0].icons).toEqual(initial.slides[0].icons);expect(deck.slides[0].sections).toEqual(initial.slides[0].sections);
  await page.locator('#layout').selectOption('split');deck=await exported(page);expect(deck.workflow.outline[0].layout).toBe('comparison');expect(deck.slides[0].design.composition).toBe('comparison');
  await page.locator('#workflow-resume').click();await page.getByRole('button',{name:'4 Review & deliver',exact:true}).click();await expect(page.locator('#workflow-finalize')).toBeEnabled();
 });
 
-test('workflow 30-slide cap visibly rejects additions without changing ready state history or translations',async({page})=>{
+test('workflow 30-slide cap visibly rejects additions without changing reopened state history or translations',async({page})=>{
  const initial=fixture(30);await open(page,initial);const before=await exported(page);
  for(const id of ['add-slide','duplicate-slide']){await page.locator('#'+id).click();await expect(page.locator('#toast')).toContainText('30');await expect(page.locator('#slide-list li')).toHaveCount(30);expect(await exported(page)).toEqual(before);await expect(page.locator('#undo')).toBeDisabled();}
  await page.reload();await page.locator('#deck-list button').first().click();expect(await exported(page)).toEqual(before);

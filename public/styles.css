@@ -8,3 +8,44 @@
 @media(max-width:1100px){.design-workbench{grid-template-columns:120px minmax(0,1fr)}.redesign-panel{grid-column:2;position:static}.editor-heading,.editor-actions{flex-wrap:wrap}.brief-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.workflow{padding:24px 16px}.workflow-title{font-size:22px}.workflow-heading{align-items:flex-start}.workflow-heading button{font-size:12px;padding:8px}.workflow-steps{gap:0}.workflow-steps button{padding:8px;font-size:12px}.brief-grid,.proposal-grid,.plan-pair,.design-items{grid-template-columns:1fr}.layout-candidates{grid-template-columns:repeat(2,minmax(0,1fr))}.design-workbench{display:block}.design-rail{display:flex;position:static;overflow:auto;margin-bottom:16px}.design-rail button{min-width:110px;max-width:160px}.redesign-panel{margin-top:24px}.icon-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.workflow-actions button{white-space:normal}.workflow input,.workflow textarea,.workflow select{font-size:16px}.workflow button{min-height:44px}.source-row select{max-width:100%}.source-row img{width:64px}.quality-row>span{display:block;margin:8px 0}}
 .workflow-log{border-bottom:1px solid var(--line);margin-bottom:24px;font-size:13px;color:var(--muted)}.workflow-log p{margin:6px 0}.stage-failure{padding:16px;border:1px solid var(--accent);margin-bottom:24px}.reference-aspect{display:flex;justify-content:space-between;gap:8px;font-size:12px}.reference-aspect label{margin-bottom:8px}.redesign-panel fieldset{min-width:0;border:0;padding:0;margin:16px 0}.redesign-panel legend{font-size:13px;margin-bottom:12px}.speaker-section-editor fieldset,#speaker-sections fieldset{min-width:0;border:1px solid var(--line);padding:16px;margin:12px 0}.speaker-section-editor button,#speaker-sections button{margin:4px 4px 4px 0}.section-navigation select{max-width:100%}.section-navigation p{font-size:12px;color:var(--muted)}audio{width:100%;max-width:100%}.speaker-panel select{background:var(--white);color:var(--ink)}
+
+/* The handoff from the canvas to read-only slides and speaker preparation. */
+.stage-name{color:var(--accent);font-weight:650;font-size:13px;white-space:nowrap}
+.stage-actions,.review-actions,.review-bar,.review-label{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.stage-actions{margin-left:auto}
+.editor-actions:has(+.stage-actions){margin-left:0}
+#author-notes summary{cursor:pointer;color:var(--muted);padding:var(--s2) 0;font-size:14px}
+#ready-caption{color:var(--muted);text-align:center;margin:var(--s4) 0;font-size:14px}
+#rehearsal-settings{padding:24px 20px;border-left:1px solid var(--line);min-width:0}
+#rehearsal-settings h2{font-size:16px;margin-bottom:var(--s2)}
+#talk-total{font:500 22px var(--serif);margin-bottom:24px}
+#rehearsal-settings label{margin:var(--s4) 0}
+#rehearsal-settings button{font-size:13px;margin-bottom:var(--s2)}
+#rehearsal-settings .small{font-size:12px}
+#speaker-fields{display:block}
+#speaker-script textarea{min-height:120px}
+#editor[data-stage=rehearsal] #preview{max-width:700px;margin-inline:auto}
+.review-bar,.review-label{justify-content:space-between}
+.review-bar h2{margin:0}
+.review-summary{color:var(--muted);margin:var(--s3) 0 24px}
+.review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:32px}
+.review-label{flex-wrap:nowrap;padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.review-label strong{font-size:14px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.review-label button{font-size:13px;flex-shrink:0;padding:var(--s2);color:var(--accent)}
+.review-card p{margin:var(--s2) 0;font-size:13px;overflow-wrap:anywhere}
+@media(min-width:1101px){
+ #editor[data-stage=ready] .workbench{grid-template-columns:220px minmax(0,1fr)}
+ #editor[data-stage=ready] .editing-stage{width:100%;max-width:max(740px,calc((100vh - 288px)*16/9));margin-inline:auto}
+}
+@media(max-width:1100px){
+ #rehearsal-settings{grid-column:2;border-left:0;border-top:1px solid var(--line)}
+ .review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .stage-actions{width:100%;justify-content:flex-end;gap:var(--s1);margin-top:var(--s2)}
+ .stage-actions button,.review-actions button{padding:9px;font-size:13px}
+ .editor-heading #deck-title{flex:1;min-width:100px}
+ .review-grid{grid-template-columns:minmax(0,1fr)}
+ .review-bar{align-items:flex-start;gap:var(--s4)}
+ #ready-caption{text-align:left;line-height:1.7}
+}

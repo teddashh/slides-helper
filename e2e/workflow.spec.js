@@ -8,12 +8,13 @@ test('author, save, export, present and synchronize audience',async({page})=>{
  await expect(page.locator('#editor')).toBeVisible();
  await page.locator('#deck-title').fill('Browser workflow');
  await page.locator('#slide-title').fill('A clear message');
- await page.locator('#slide-notes').fill('Private speaker notes');
+ await page.locator('#author-notes summary').click();await page.locator('#slide-notes').fill('Private speaker notes');
  await page.locator('#sync-deck').click();
  await expect(page.locator('#toast')).toContainText('同步');
  const downloaded=page.waitForEvent('download');await page.locator('#export-pptx').click();
  const download=await downloaded;const bytes=await readFile(await download.path());
  expect(bytes.subarray(0,2).toString()).toBe('PK');
+ await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
  await page.locator('#present').click();await expect(page.locator('#live-slide')).toContainText('A clear message');
  const popup=page.waitForEvent('popup');await page.locator('#audience').click();const audience=await popup;
  await expect(audience.locator('body')).toContainText('A clear message');
@@ -38,7 +39,7 @@ for(const width of [390,768,1440])test(`library and editor fit ${width}px`,async
 test('static demo edits, backs up, reloads and switches language without server',async({page})=>{
  await page.goto('http://127.0.0.1:4174/dist/');await page.locator('#new-deck').click();
  await page.locator('#slide-title').fill('Static browser draft');
- await page.locator('#slide-notes').fill('Local notes');
+ await page.locator('#author-notes summary').click();await page.locator('#slide-notes').fill('Local notes');
  const download=page.waitForEvent('download');await page.locator('#export-json').click();
  const data=JSON.parse(await readFile(await (await download).path(),'utf8'));
  expect(data.slides[0].title).toBe('Static browser draft');
@@ -66,6 +67,7 @@ test('local and server history restore, then timed drawing survives reload',asyn
  await page.locator('#load-versions').click();await expect(page.locator('#server-versions option')).toHaveCount(2);
  await page.locator('#server-versions').selectOption('1');await page.locator('#restore-server-version').click();
  await expect(page.locator('#slide-title')).toHaveValue('Version one');
+ await page.locator('#review-deck').click();await page.locator('#workflow-finalize').click();
  await page.locator('#present').click();await page.locator('#record-drawing').click();
  const box=await page.locator('#drawing').boundingBox();
  await page.mouse.move(box.x+box.width*.2,box.y+box.height*.4);await page.mouse.down();

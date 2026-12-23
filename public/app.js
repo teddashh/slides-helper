@@ -1,5 +1,5 @@
 import {updateSlideBody} from './core/design.js';
-import {replaceWorkflowSlides} from './core/workflow.js';
+import {isFinalized, reopenWorkflow, replaceWorkflowSlides, updateSpeaker} from './core/workflow.js';
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
 import { openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
 import { setupSlideExport } from './studio-tools.js';
@@ -105,6 +105,7 @@ if (!strings[language]) language = 'zh';
 const t = key => strings[language][key] || strings.en[key] || key;
 let themes = [], examples = [], library = {}, histories = {};
 let deck = null, selected = 0, presenting = false, serverAvailable = false, visualImport = false;
+let preparing = false;
 let pendingSlideBase = null;
 let undoStack = [], redoStack = [], toastTimer = 0, autosaveTimer = 0, inputUndoTimer = 0;
 let voiceList = [], readQueue = [], activeUtterance = null, speechGeneration = 0;
@@ -201,7 +202,7 @@ function remember() {
 }
 function updateUndo() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; }
 function commitSlides(slides, next = selected, { full = false } = {}) {
-  if (!flushSlideEdit()) return false;
+  if (isFinalized(deck) || !flushSlideEdit()) return false;
   let candidate;
   try { candidate = replaceWorkflowSlides(deck, slides); }
   catch (error) { saveLocal(); toast(`${t('invalidChange')} ${error.message}`); renderEditor(); return false; }
@@ -212,6 +213,7 @@ function changeSlide(update, { full = false } = {}) {
   return commitSlides(deck.slides.map((slide, index) => index === selected ? { ...slide, ...update } : slide), selected, { full });
 }
 function undo(redo = false) {
+  if (isFinalized(deck)) return;
   flushSlideEdit();
   const source = redo ? redoStack : undoStack, target = redo ? undoStack : redoStack;
   if (!source.length) return;
@@ -225,7 +227,7 @@ function applyLanguage() {
   $('language').textContent = language === 'zh' ? 'English' : '繁體中文';
   $('connection').textContent = t(serverAvailable ? 'server' : 'local');
   $('deck-title').ariaLabel = language === 'zh' ? '簡報名稱' : 'Presentation title';
-  renderTemplates(); renderLibrary(); populateThemes(); populateVoices();
+  renderTemplates(); renderLibrary(); populateThemes();
   if (deck) renderEditor();
   workflowUI?.render();
 }
@@ -249,7 +251,7 @@ function renderLibrary() {
     const d = entry.deck, button = element('button', null, 'deck-card');
     const icon = element('span', String(d.slides.length).padStart(2, '0'), 'deck-icon');
     const theme = safeTheme(themes.find(item => item.id === d.theme)); icon.style.backgroundColor = theme.background; icon.style.color = theme.foreground;
-    const text = element('span', null, 'deck-text'); text.append(element('strong', d.title), element('small', `${d.slides.length} ${t('slideCount')} · ${new Date(entry.modifiedAt || Date.now()).toLocaleDateString(language === 'zh' ? 'zh-TW' : 'en-US')}`));
+    const text = element('span', null, 'deck-text'); text.append(element('strong', d.title), element('small', `${t(isFinalized(d) ? 'approved' : 'draft')} · ${d.slides.length} ${t('slideCount')} · ${new Date(entry.modifiedAt || Date.now()).toLocaleDateString(language === 'zh' ? 'zh-TW' : 'en-US')}`));
     button.append(icon, text); button.addEventListener('click', () => openDeck(d)); return button;
   }));
 }
@@ -265,7 +267,7 @@ function createFromTheme(id) {
 }
 function openDeck(candidate) {
   if (deck) saveLocal(); clearTimeout(inputUndoTimer); inputUndoTimer = 0;
-  stopPlayback(); deck = validateDeck(clone(candidate)); selected = 0; undoStack = []; redoStack = [];
+  leavePreparation(); deck = validateDeck(clone(candidate)); selected = 0; undoStack = []; redoStack = [];
   $('library').hidden = true; $('editor').hidden = false; renderEditor(); window.scrollTo(0, 0);
 }
 function renderPreview() {
@@ -279,10 +281,57 @@ function renderSlideList() {
     const item = element('li'); const button = element('button', null, 'slide-select' + (index === selected ? ' active' : ''));
     button.setAttribute('aria-current', index === selected ? 'true' : 'false');
     button.append(element('span', String(index + 1).padStart(2, '0')), element('span', slide.title || t('newSlide')));
-    button.addEventListener('click', () => { saveLocal(); selected = index; renderEditor(); }); item.append(button); return item;
+    button.addEventListener('click', () => { if (!saveLocal()) return; stopPlayback(); selected = index; renderEditor(); }); item.append(button); return item;
   }));
   $('move-up').disabled = selected === 0; $('move-down').disabled = selected === deck.slides.length - 1;
   $('remove-slide').disabled = deck.slides.length === 1;
+}
+function leavePreparation() {
+  preparing = false;
+  stopPlayback();
+  rehearsalUI?.deactivate();
+}
+function stageUI() {
+  const locked = isFinalized(deck);
+  if (!locked && preparing) leavePreparation();
+  const ready = locked && !preparing;
+  $('editor').dataset.stage = preparing ? 'rehearsal' : ready ? 'ready' : 'design';
+  $('stage-name').textContent = t(preparing ? 'rehearsal' : ready ? 'approved' : 'draft');
+  $('deck-title').readOnly = locked;
+  for (const id of ['review-deck','workflow-resume','ai-revise','add-slide','undo','redo','author-fields']) {
+    if ($(id)) $(id).hidden = locked;
+  }
+  document.querySelectorAll('.inspector,.slide-actions').forEach(node => { if (node instanceof HTMLElement) node.hidden = locked; });
+  for (const id of ['ready-caption','reopen-design','rehearse','present']) $(id).hidden = !ready;
+  for (const id of ['end-rehearsal','practice','speaker-fields','rehearsal-settings']) $(id).hidden = !preparing;
+  $('review-deck').textContent = t(deck.workflow?.stage === 'outline' ? 'reviewOutline' : 'reviewDeck');
+  const notesHost = $(preparing ? 'speaker-script' : 'author-notes');
+  if ($('notes-field').parentElement !== notesHost) notesHost.append($('notes-field'));
+  if (preparing) {
+    const seconds = deck.slides.reduce((sum,slide) => sum + (slide.sections?.length
+      ? slide.sections.reduce((n,section) => n + section.duration, 0) : slide.duration), 0);
+    $('talk-total').textContent = t('totalTime') + ' · ' + (seconds ? formatTime(seconds) : t('untimed'));
+    populateVoices();
+    rehearsalUI.render();
+  }
+}
+function prepareTalk(active) {
+  if (!isFinalized(deck) || presenting || !saveLocal()) return;
+  leavePreparation();
+  preparing = active;
+  renderEditor();
+  window.scrollTo(0, 0);
+  $(active ? 'practice' : 'rehearse').focus();
+}
+function changeSpeaker(patch) {
+  if (!preparing || presenting) return;
+  try { deck = updateSpeaker(deck,selected,patch); }
+  catch (error) { toast(error.message); renderEditor(); return; }
+  stopPlayback();
+  if (saveLocal()) {
+    if ('notes' in patch) rehearsalUI.refreshScript();
+    else stageUI();
+  }
 }
 function renderEditor() {
   if (!deck) return;
@@ -294,8 +343,8 @@ function renderEditor() {
   renderPreview(); updateUndo(); renderHistory();
   $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
   if ($('convert-slide')) $('convert-slide').hidden = !slide.image;
-  iconUI?.render();
-  rehearsalUI?.render();
+  stageUI();
+  if (!isFinalized(deck)) iconUI?.render();
   slideExportUI?.render();
 }
 async function api(path, options = {}, timeoutMs = 20000) {
@@ -420,20 +469,26 @@ function tickTimer() {
   $('elapsed').parentElement.classList.toggle('over', target > 0 && seconds > target);
 }
 function resetTimer() { elapsed = 0; timerStart = performance.now(); timerPaused = false; $('timer-pause').textContent = t('pauseTimer'); tickTimer(); }
-function present() {
-  saveLocal(); presenting = true; $('presenter').hidden = false; $('main').inert = true; document.querySelector('header').inert = true;
+function present(practice) {
+  if (!isFinalized(deck) || practice !== preparing || presenting || $('editor').hidden || !saveLocal()) return;
+  stopPlayback();
+  populateVoices();
+  $('audience').hidden = practice;
+  $('exit-presenter').textContent = t(practice ? 'endPractice' : 'exit');
+  presenting = true; $('presenter').hidden = false; $('main').inert = true; document.querySelector('header').inert = true;
   document.body.style.overflow = 'hidden'; resetTimer(); clearInterval(timerInterval); timerInterval = window.setInterval(tickTimer, 200); renderLive(); $('exit-presenter').focus();
 }
 function exitPresenter() {
   stopPlayback(); finishTrack(); recording = false; drawingEnabled = false; clearInterval(timerInterval); timerInterval = 0;
   presenting = false; $('presenter').hidden = true; $('main').inert = false; document.querySelector('header').inert = false; document.body.style.overflow = '';
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  renderEditor(); $('present').focus(); broadcast({ ended: true });
+  cancelAnimationFrame(broadcastFrame); broadcastFrame = 0;
+  renderEditor(); $(preparing ? 'practice' : 'present').focus(); broadcast({ ended: true });
 }
 function renderLive() {
   if (!presenting) return;
   const slide = currentSlide(); renderSlide($('live-slide'), slide, currentTheme(), selected, deck.slides.length, deck.title);
-  $('presenter-title').textContent = deck.title; $('live-notes').textContent = (rehearsalUI?.current()?.script ?? slide.notes) || t('notesPlaceholder');
+  $('presenter-title').textContent = preparing ? t('privateRun') + ' · ' + deck.title : deck.title; $('live-notes').textContent = (rehearsalUI?.current()?.script ?? slide.notes) || t('notesPlaceholder');
   rehearsalUI?.liveRender();
   $('next-title').textContent = deck.slides[selected + 1] ? `${t('next')} · ${deck.slides[selected + 1].title}` : t('end');
   $('live-counter').textContent = `${selected + 1} / ${deck.slides.length}`;
@@ -460,10 +515,14 @@ function replayDrawings() {
   frame();
 }
 function broadcast(extra = {}) {
-  if (!deck || !channel) return;
-  channel.postMessage({ type: 'slide', slide: clone(currentSlide()), theme: currentTheme(), index: selected, total: deck.slides.length, title: deck.title, ...extra });
+  if (!deck || !channel || preparing || (!presenting && !extra.ended)) return;
+  if (extra.ended) { channel.postMessage({type:'slide',ended:true}); return; }
+  const slide = {...currentSlide(), notes:''};
+  delete slide.sections;
+  channel.postMessage({ type: 'slide', slide, theme: currentTheme(), index: selected, total: deck.slides.length, title: deck.title, ...extra });
 }
 function openAudience() {
+  if (preparing || !presenting) return;
   const url = new URL(location.href); url.search = ''; url.searchParams.set('audience', sessionId);
   const popup = window.open(url, `${NAMESPACE}-${sessionId}`, 'popup,width=1280,height=720');
   if (!popup) toast(t('popupBlocked'));
@@ -522,7 +581,7 @@ function addHistoryControls() {
 function wire() {
   $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
   $('new-deck').addEventListener('click', () => { openDeck(createDeck(t('newTitle'), themes[0]?.id || 'editorial')); saveLocal(); });
-  $('back').addEventListener('click', () => { saveLocal(); stopSpeech(); $('editor').hidden = true; $('library').hidden = false; renderLibrary(); });
+  $('back').addEventListener('click', () => { saveLocal(); leavePreparation(); $('editor').hidden = true; $('library').hidden = false; renderLibrary(); });
   $('import-deck').addEventListener('click', () => $('file-input').click());
   $('file-input').addEventListener('change', async () => { await importFile($('file-input').files[0]); $('file-input').value = ''; });
   $('markdown-open').addEventListener('click', () => $('markdown-dialog').showModal());
@@ -544,9 +603,13 @@ function wire() {
   });
   for (const [id, key] of [['slide-title','title'],['slide-body','body'],['slide-notes','notes']]) {
     $(id).addEventListener('input', event => {
+      if (isFinalized(deck)) {
+        if (key === 'notes') changeSpeaker({notes:inputValue(event)});
+        return;
+      }
       if (!inputUndoTimer) remember(); clearTimeout(inputUndoTimer); inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700);
       if (deck.workflow && !pendingSlideBase) pendingSlideBase = clone(deck);
-      if (deck.workflow) { if (deck.workflow.stage === 'ready') deck.workflow.stage = 'design'; deck.workflow.variants = []; }
+      if (deck.workflow) deck.workflow.variants = [];
       currentSlide()[key] = inputValue(event); if (key === 'body') Object.assign(currentSlide(), updateSlideBody(currentSlide(), inputValue(event)));
       scheduleSave(); renderPreview();
     });
@@ -554,7 +617,7 @@ function wire() {
   $('deck-title').addEventListener('input', event => { flushSlideEdit(); deck.title = inputValue(event); scheduleSave(); renderPreview(); });
   $('theme').addEventListener('change', event => { remember(); deck.theme = inputValue(event); saveLocal(); renderPreview(); });
   $('layout').addEventListener('change', event => {const layout=inputValue(event),slide=currentSlide();changeSlide({layout,...(slide.design?{design:{...slide.design,composition:({title:'cover',bullets:'editorial',split:'comparison',quote:'quote',section:'section'})[layout]}}:{})});});
-  $('duration').addEventListener('change', event => { const duration = Math.max(0, Math.min(3600, Number(inputValue(event)) || 0)); $('duration').value = String(duration); changeSlide({ duration }); });
+  $('duration').addEventListener('change', event => { const duration = Math.max(0, Math.min(3600, Number(inputValue(event)) || 0)); $('duration').value = String(duration); changeSpeaker({ duration }); });
   $('add-slide').addEventListener('click', () => { const slides = [...deck.slides]; slides.splice(selected + 1, 0, { id: crypto.randomUUID(), layout: 'bullets', title: t('newSlide'), body: t('newBody'), notes: '', duration: 60, drawings: [] }); if (commitSlides(slides, selected + 1, { full: true })) $('slide-title').focus(); });
   $('duplicate-slide').addEventListener('click', () => { const slide = clone(currentSlide()), slides = [...deck.slides]; slide.id = crypto.randomUUID(); slides.splice(selected + 1, 0, slide); commitSlides(slides, selected + 1, { full: true }); });
   for (const [id, delta] of [['move-up', -1],['move-down', 1]]) $(String(id)).addEventListener('click', () => { const next = selected + Number(delta); if (next < 0 || next >= deck.slides.length) return; const slides = [...deck.slides]; [slides[selected], slides[next]] = [slides[next], slides[selected]]; commitSlides(slides, next, { full: true }); });
@@ -573,7 +636,22 @@ function wire() {
   });
   $('undo').addEventListener('click', () => undo()); $('redo').addEventListener('click', () => undo(true));
   $('read-notes').addEventListener('click', readNotes); $('stop-notes').addEventListener('click', stopSpeech);
-  $('present').addEventListener('click', present); $('exit-presenter').addEventListener('click', exitPresenter);
+  $('review-deck').addEventListener('click', () => {
+    if (isFinalized(deck) || !saveLocal()) return;
+    if (deck.workflow?.stage === 'outline') workflowUI.open();
+    else workflowUI.review();
+  });
+  $('reopen-design').addEventListener('click', () => {
+    if (!isFinalized(deck) || preparing) return;
+    leavePreparation();
+    deck = reopenWorkflow(deck);
+    undoStack = []; redoStack = [];
+    if (saveLocal()) { renderEditor(); $('slide-title').focus({preventScroll:true}); }
+  });
+  $('rehearse').addEventListener('click', () => prepareTalk(true));
+  $('end-rehearsal').addEventListener('click', () => prepareTalk(false));
+  $('practice').addEventListener('click', () => present(true));
+  $('present').addEventListener('click', () => present(false)); $('exit-presenter').addEventListener('click', exitPresenter);
   $('previous').addEventListener('click', () => navigate(-1)); $('next').addEventListener('click', () => navigate(1));
   $('fullscreen').addEventListener('click', () => { const action = document.fullscreenElement ? document.exitFullscreen() : $('presenter').requestFullscreen(); action?.catch(error => toast(error.message)); });
   $('audience').addEventListener('click', openAudience);
@@ -611,7 +689,7 @@ function wire() {
   });
   window.addEventListener('pagehide', () => { if (deck) saveLocal(); stopPlayback(); clearInterval(timerInterval); channel?.close(); });
   window.addEventListener('offline', () => toast(t('offline')));
-  if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', populateVoices);
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (preparing || presenting) populateVoices(); });
 }
 async function initAudience() {
   document.body.className = 'audience-mode';
@@ -655,10 +733,11 @@ async function init() {
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
   addHistoryControls(); wire();
   slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,available:()=>serverAvailable,notify:toast,getLanguage:()=>language});
-  rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), onSectionChange: () => { stopPlayback(); resetTimer(); renderLive(); }, notify: toast });
+  rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
-  workflowUI = setupWorkflow({ externalServices, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, pickIcon: callback => iconUI.choose(callback),
+  workflowUI = setupWorkflow({ externalServices, selectSlide: index => { selected = index; renderEditor(); },
+    onFinalized: () => { selected = 0; renderEditor(); window.scrollTo(0,0); $('rehearse').focus({preventScroll:true}); }, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, pickIcon: callback => iconUI.choose(callback),
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
   });
   if (externalServices) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
