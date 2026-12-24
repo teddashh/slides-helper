@@ -4,6 +4,24 @@ import {iconSVG} from './icons.js';
 
 const fallback={background:'#f6f2e9',foreground:'#1c2926',accent:'#b74832',font:'Georgia'};
 function color(value,otherwise){return /^#[a-f0-9]{6}$/i.test(value||'')?value.slice(1):otherwise;}
+// Each addImage gets its own relationship and placement. Redirect repeated
+// artwork to the first media part without touching the original crop or size.
+async function linkImages(zip,page,images){
+  const part=`ppt/slides/_rels/slide${page}.xml.rels`;
+  const xml=await zip.file(part).async('string');
+  let index=0;
+  const linked=xml.replace(/Target="(\.\.\/media\/[^"/]+)"/g,(match,target)=>{
+    const image=images[index++],file='ppt/'+target.slice(3);
+    if(!image||!zip.file(file))throw new Error('Invalid PowerPoint image relationship');
+    if(!image.target)image.target=target;
+    if(image.target===target)return match;
+    zip.remove(file);
+    return `Target="${image.target}"`;
+  });
+  if(index!==images.length)throw new Error('Missing PowerPoint image relationship');
+  if(linked!==xml)zip.file(part,linked);
+}
+
 // Node and Pages render the same DrawingML. Only dependency loading and image IO vary.
 export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadImage,themes}){
   const deck=validateDeck(value),theme=themes.find(t=>t.id===deck.theme)||fallback;
@@ -11,10 +29,10 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
   pptx.theme={headFontFace:theme.font||'Georgia',bodyFontFace:'Arial'};
   // Repeating legends use identical DrawingML. Keep just the latest entry per
   // icon slot so shape IDs remain valid and the cache cannot grow per slide.
-  const replacements=[],lastIcons=[];
+  const replacements=[],lastIcons=[],media=new Map();
   for(const [index,item]of deck.slides.entries()){
     const slide=pptx.addSlide(),scene=composeSlide(item,theme,index,deck.slides.length,deck.title);
-    slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false;const icons=[];
+    slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false;const icons=[],images=[];
     for(const node of scene.nodes){
       const box={x:node.x/96,y:node.y/96,w:node.w/96,h:node.h/96};
       if(node.type==='text'){
@@ -26,7 +44,12 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
         slide.addShape(node.type==='ellipse'?pptx.ShapeType.ellipse:pptx.ShapeType.rect,{...box,fill:node.fill==='none'?{color:'FFFFFF',transparency:100}:{color:color(node.fill,'FFFFFF')},line:node.stroke?{color:color(node.stroke,'242624'),width:node.strokeWidth||1}:{color:color(node.fill,'FFFFFF'),transparency:100}});
       }else if(node.type==='line')slide.addShape(pptx.ShapeType.line,{...box,flipV:Boolean(node.flip),line:{color:color(node.color,'242624'),width:node.width*.75}});
       else if(node.type==='image'){
-        const {data,dimensions}=await loadImage(node.image);
+        // Supplying repeated full data URLs would inflate the temporary ZIP
+        // before we can deduplicate it. Reserve only one byte on later slides.
+        const existing=media.get(node.image);
+        const {data,dimensions}=existing||await loadImage(node.image);
+        if(!existing)media.set(node.image,{dimensions,data:data.slice(0,data.indexOf(',')+1)+'AA==',target:''});
+        images.push(media.get(node.image));
         if(node.fit==='cover'){slide.addImage({data,x:box.x,y:box.y,w:dimensions.width/96,h:dimensions.height/96,sizing:{type:'cover',w:box.w,h:box.h}});}
         else {const scale=Math.min(box.w/dimensions.width,box.h/dimensions.height),w=dimensions.width*scale,h=dimensions.height*scale;slide.addImage({data,x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h});}
       }else if(node.type==='icon'){
@@ -40,12 +63,13 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
         icons.push(lastIcons[slot].xml);
       }
     }
-    slide.addNotes(item.notes);replacements.push(icons);
+    slide.addNotes(item.notes);replacements.push({icons,images});
   }
   const output=await pptx.write({outputType:'uint8array',compression:true});
   if(!(output instanceof Uint8Array))throw new Error('PPTX export did not return bytes');
   const zip=await JSZip.loadAsync(output);
-  for(const [index,icons]of replacements.entries()){
+  for(const [index,{icons,images}]of replacements.entries()){
+    if(images.length)await linkImages(zip,index+1,images);
     const name=`ppt/slides/slide${index+1}.xml`;let xml=await zip.file(name).async('string');
     xml=xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,shape=>{
       const icon=/<p:cNvPr [^>]*\bname="vector-icon-(\d+)"/.exec(shape);
