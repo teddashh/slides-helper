@@ -413,11 +413,20 @@ async function api(path, options = {}, timeoutMs = 20000) {
     return response;
   } finally { clearTimeout(timeout); }
 }
+let serverProbe;
 async function probeServer() {
   if (STATIC_MODE) return;
   if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname) && NAMESPACE === 'slides-helper') return;
-  try { const response = await api('decks'); const payload = await response.json(); serverAvailable = Array.isArray(payload.decks); const health = await (await api('health')).json(); visualImport = Boolean(health.visualImport); } catch { serverAvailable = false; }
-  $('connection').textContent = t(serverAvailable ? 'server' : 'local');
+  if (serverProbe) return serverProbe;
+  serverProbe = (async () => {
+    try {
+      const health = await (await api('health')).json();
+      serverAvailable = health.ok === true;
+      visualImport = serverAvailable && health.visualImport === true;
+    } catch { serverAvailable = false; visualImport = false; }
+    $('connection').textContent = t(serverAvailable ? 'server' : 'local');
+  })();
+  try { await serverProbe; } finally { serverProbe = null; }
 }
 async function saveServer() {
   if (!serverAvailable) return toast(t('serverNeeded'));
@@ -666,7 +675,11 @@ function wire() {
     renderLibrary(); window.scrollTo(0,0);
   });
   $('import-deck').addEventListener('click', () => $('file-input').click());
-  $('file-input').addEventListener('change', async () => { await importFile($('file-input').files[0]); $('file-input').value = ''; });
+  $('file-input').addEventListener('change', () => {
+    const file = $('file-input').files[0];
+    $('file-input').value = '';
+    void importFile(file);
+  });
   $('markdown-open').addEventListener('click', () => $('markdown-dialog').showModal());
   $('markdown-create').addEventListener('click', () => { try { openDeck(fromMarkdown($('markdown-text').value)); saveLocal(); $('markdown-dialog').close(); } catch (error) { toast(error.message); } });
   $('refresh-server').addEventListener('click', loadServerDecks); $('sync-deck').addEventListener('click', saveServer);

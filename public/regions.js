@@ -35,6 +35,9 @@ export function chooseImportMode(zh){
  dialog.append(cancel);
  document.body.append(dialog);
  return new Promise(resolve=>{
+  // Escape fires cancel synchronously but queues close until the next frame.
+  // Remove the old picker before the same file can be chosen again.
+  dialog.oncancel=event=>{event.preventDefault();dialog.close();dialog.remove();resolve('');};
   dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue);};
   dialog.showModal();
  });
