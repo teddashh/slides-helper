@@ -842,14 +842,15 @@ async function init() {
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
-  workflowUI = setupWorkflow({ getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices, getThemes: () => themes, selectSlide: index => {
+  const freeAI = externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
+  workflowUI = setupWorkflow({ getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },
     onFinalized: () => { selected = 0; renderEditor(); window.scrollTo(0,0); $('rehearse').focus({preventScroll:true}); }, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, iconUI,
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
   });
-  if (externalServices) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
+  if (freeAI) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
   else {
     const notice = element('p', t('externalDisabled'), 'small');
     notice.dataset.i18n = 'externalDisabled';

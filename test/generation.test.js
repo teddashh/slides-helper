@@ -142,3 +142,20 @@ test('manual approval also blocks direct AI revisions before conversion or quota
  }
  assert.equal(api.status().used,0);
 });
+
+test('the independent free model switch leaves NotebookLM blocked on a restricted host',async t=>{
+  let requests=0;
+  const app=createApp({database:':memory:',externalServices:false,allowFreeAI:true,generationFetch:async()=>{requests++;return response(answer);}});
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>app.close(resolve)));
+  const url='http://127.0.0.1:'+app.address().port;
+  assert.equal((await fetch(url+'/api/notebooks/connections')).status,403);
+  assert.equal((await fetch(url+'/api/generation/status')).status,200);
+  const home=await(await fetch(url)).text();
+  assert.match(home,/name="external-services" content="disabled"/);
+  assert.match(home,/name="free-ai" content="enabled"/);
+  assert.equal(requests,0);
+  const result=await fetch(url+'/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+  assert.match(await result.text(),/event: complete/);
+  assert.equal(requests,1);
+});
