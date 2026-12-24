@@ -14,7 +14,7 @@ import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
+export function setupWorkflow({quickStart,openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -41,7 +41,14 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
   for(const input of panel.querySelectorAll('input[type=password]'))input.value='';
   iconUI.mount();notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
  function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=clone((fresh?briefStore.read()?.sources:getDeck()?.workflow?.input.sources)||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
- const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
+ const launch=button(tr('加入素材與設定','Add sources & settings'),()=>{
+  const quick=quickStart(),notes=quick.material();
+  if(notes){
+   if(briefStore.start(notes))quick.reset();
+   else notify(tr('先接續未完成的草稿。首頁筆記仍保留。','Resuming your existing draft. Your new notes are still on the home screen.'));
+  }
+  open(true);window.scrollTo(0,0);
+ },'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
  function openData(){
   flushEdits();
@@ -114,17 +121,29 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    };
    panel.append(head);
   }
-  panel.append(make('h2',tr('先定義內容，再決定設計。','Start with content. Then design.')),make('p',tr('必須保留的資料會在審查時逐項核對；圖表原圖不改寫數據。','Required sources are checked before delivery. Source charts retain their original data.')));
   const form=make('div','','brief-grid');
-  const brief=field(tr('主題與需求','Topic and brief'),input.brief||'','textarea');brief.input.id='brief-text';brief.input.maxLength=6000;
+  const brief=field(tr('主題與重點','Topic and key points'),input.brief||'','textarea');brief.input.id='brief-text';brief.input.maxLength=6000;brief.input.placeholder=tr('第一行寫主題，接著列出重點。也可在下方加入檔案。','Start with a title, then add your points or upload files below.');
   const audience=field(tr('對誰簡報？','Audience'),input.audience||'');audience.input.id='brief-audience';
   const purpose=field(tr('簡報類型','Presentation purpose'),input.purpose||'general','select');
-  for(const [id,zh,en] of [['general','一般簡報','General'],['proposal','提案','Proposal'],['research','研究報告','Research'],['training','教學訓練','Training'],['project_report','專案報告','Project report'],['strategy','策略規劃','Strategy'],['executive_report','決策簡報','Executive report'],['monthly_report','月報','Monthly report'],['quarterly_report','季報','Quarterly report'],['case_study','案例研究','Case study'],['instruction','操作指引','Instructions'],['manual','手冊','Manual'],['townhall','全員會議','Town hall'],['product_launch','產品發表','Product launch'],['board_deck','董事會報告','Board deck']]){const o=make('option',tr(zh,en));o.value=id;purpose.input.append(o);}purpose.input.value=input.purpose||'general';
-  const length=field(tr('頁數 · 0 自動，1 單頁資訊圖','Slides · 0 auto, 1 infographic'),String(input.lengthMode==='auto'?0:input.targetLength||0));length.input.type='number';length.input.min='0';length.input.max='30';length.input.id='brief-length';
+  for(const [id,zh,en] of [['general','一般簡報','General'],['proposal','提案','Proposal'],['research','研究報告','Research'],['training','教學訓練','Training'],['project_report','專案報告','Project report'],['strategy','策略規劃','Strategy'],['executive_report','決策簡報','Executive report'],['monthly_report','月報','Monthly report'],['quarterly_report','季報','Quarterly report'],['case_study','案例研究','Case study'],['instruction','操作指引','Instructions'],['manual','手冊','Manual'],['townhall','全員會議','Town hall'],['product_launch','產品發表','Product launch'],['board_deck','董事會報告','Board deck']]){const o=make('option',tr(zh,en));o.value=id;purpose.input.append(o);}purpose.input.value=input.purpose||'general';purpose.input.id='brief-purpose';
+  const length=field(tr('自訂頁數','Slide count'),String(input.lengthMode==='auto'?0:input.targetLength||0));length.input.type='number';length.input.min='0';length.input.max='30';length.input.id='brief-length';
   const language=field(tr('內容語言','Content language'),input.language||'auto','select');for(const [v,l] of [['auto',tr('沿用素材語言','Source language')],['zh','繁體中文'],['en','English'],['both',tr('英文＋繁中兩份','English + Traditional Chinese')]]){const o=make('option',l);o.value=v;language.input.append(o);}language.input.value=input.language||'auto';
   const author=field(tr('報告人','Prepared by'),input.author||'');const date=field(tr('報告日期','Report date'),input.reportDate||'');date.input.type='date';
   const confidentiality=make('input');confidentiality.type='checkbox';confidentiality.checked=Boolean(input.confidential);const confidentialityLabel=make('label','','inline-label');confidentialityLabel.append(confidentiality,make('span',tr('加入保密註記','Add confidentiality label')));const footer=field(tr('自訂頁尾','Custom footer'),input.footer||'');
-  form.append(brief.wrap,audience.wrap,purpose.wrap,length.wrap,language.wrap,author.wrap,date.wrap,confidentialityLabel,footer.wrap);panel.append(form);
+  const presets=make('div','','brief-presets');
+  const choices=[[0,'自動','Auto'],[1,'單頁','One page'],[4,'4 頁','4 slides']];
+  for(const [n,zh,en] of choices){
+   const b=button(tr(zh,en),()=>{length.input.value=String(n);length.input.dispatchEvent(new Event('input',{bubbles:true}));});
+   b.dataset.length=String(n);presets.append(b);
+  }
+  const updatePresets=()=>{for(const b of presets.children)b.setAttribute('aria-pressed',String(Number(b.dataset.length)===Number(length.input.value)));};
+  length.input.addEventListener('input',updatePresets);updatePresets();
+  const count=make('div','','brief-count');count.append(presets,length.wrap);
+  const more=make('details','','brief-more');
+  const meta=make('div','','brief-meta');
+  meta.append(language.wrap,author.wrap,date.wrap,confidentialityLabel,footer.wrap);
+  more.append(make('summary',tr('語言、署名與頁尾','Language, byline & footer')),meta);
+  form.append(brief.wrap,audience.wrap,purpose.wrap,count,more);panel.append(form);
   const sourceHost=make('div','','source-list');sourceHost.id='source-list';sourceList(sourceHost);
   const text=field(tr('貼上素材文字','Paste source text'),'','textarea');text.input.id='source-text';text.input.maxLength=20000;
   const name=field(tr('素材名稱','Source name'),'');name.input.id='source-name';
@@ -151,7 +170,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    }catch(e){notify(e.name==='AbortError'?tr('已取消素材匯入。','Material import cancelled.'):e.message);}finally{if(materialController===operation)materialController=null;upload.disabled=false;upload.value='';cancelUpload.hidden=true;}
   };
   const add=button(tr('加入必須保留的素材','Add required source'),()=>{if(!text.input.value.trim())return;addSources([{id:crypto.randomUUID(),title:name.input.value.trim()||tr('貼上的素材','Pasted source'),text:text.input.value,priority:'must'}]);text.input.value='';name.input.value='';});add.id='source-add';
-  const box=make('details','','source-input');box.open=true;box.append(make('summary',tr('加入文字、PDF、PPTX 或圖片','Add text, PDF, PPTX or images')),name.wrap,text.wrap,add,upload,cancelUpload,sourceHost);panel.append(box);
+  const box=make('details','','source-input');box.open=true;box.append(make('summary',tr('加入文字、PDF、PPTX 或圖片','Add text, PDF, PPTX or images')),upload,cancelUpload,sourceHost,name.wrap,text.wrap,add);panel.append(box);
   const notebook=make('details','','source-input');notebook.id='notebook-import';notebook.append(make('summary',tr('從 NotebookLM 筆記或來源匯入','Import NotebookLM notes or sources')),make('p',tr('在 NotebookLM 開啟筆記或來源，複製文字後貼到下方；下載的 PDF 或文字檔可用上方的上傳功能。此匯入不連接帳號，也不讀取登入憑證。','Open a note or source in NotebookLM and paste its exported text below. Downloaded PDF or text files can use the uploader above. This import does not connect your account or read login credentials.')));
   const notebookName=field(tr('筆記本與來源名稱','Notebook and source name'),'');notebookName.input.id='notebook-name';const notebookText=field(tr('匯出的筆記或來源文字','Exported note or source text'),'','textarea');notebookText.input.id='notebook-text';notebookText.input.maxLength=20000;
   const notebookAdd=button(tr('匯入為必須保留的來源','Import as a required source'),()=>{if(!notebookName.input.value.trim()||!notebookText.input.value.trim())throw new Error(tr('請填入來源名稱與文字。','Enter the source name and text.'));addSources([{id:crypto.randomUUID(),title:'NotebookLM · '+notebookName.input.value.trim(),text:notebookText.input.value,priority:'must'}]);notebookText.input.value='';});notebookAdd.id='notebook-add';notebook.append(notebookName.wrap,notebookText.wrap,notebookAdd);panel.append(notebook);
@@ -161,25 +180,57 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    name.input.value=input.sourceName||'';text.input.value=input.sourceText||'';
    notebookName.input.value=input.notebookName||'';notebookText.input.value=input.notebookText||'';
    const capture=()=>{
-    briefStore.write({...gather(),footer:footer.input.value,sourceName:name.input.value,sourceText:text.input.value,
+    briefStore.write({...gather(),theme:input.theme,footer:footer.input.value,sourceName:name.input.value,sourceText:text.input.value,
      notebookName:notebookName.input.value,notebookText:notebookText.input.value});
    };
    for(const el of [form,name.input,text.input,notebookName.input,notebookText.input,sourceHost]){
     el.addEventListener('input',()=>queueEdit(capture));
    }
   }
-  function readyInput(){
+  function readyInput(includePending=false){
    if(materialController)throw new Error(tr('素材仍在匯入，請等候完成或取消。','Finish or cancel the material import first.'));
-   if(text.input.value.trim()||notebookText.input.value.trim())throw new Error(tr('請先加入或清除尚未匯入的文字。','Add or clear pending source text before continuing.'));
-   return gather();
+   const data=gather();
+   const pending=text.input.value.trim(),notes=notebookText.input.value.trim();
+   if((pending||notes)&&!includePending)throw new Error(tr('請先加入或清除尚未匯入的文字。','Add or clear pending source text before continuing.'));
+   if(pending)data.sources.push({id:crypto.randomUUID(),title:name.input.value.trim()||tr('貼上的素材','Pasted source'),text:text.input.value,priority:'must'});
+   if(notes){
+    if(!notebookName.input.value.trim())throw new Error(tr('請填入筆記本名稱。','Enter the notebook name.'));
+    data.sources.push({id:crypto.randomUUID(),title:'NotebookLM · '+notebookName.input.value.trim(),text:notebookText.input.value,priority:'must'});
+   }
+   return data;
   }
-  const actions=make('div','','workflow-actions');
-  const local=button(creating?tr('建立大綱提案','Create outline proposals'):tr('另建一份簡報大綱','Create outline as a new deck'),()=>{
-   const next=startWorkflow(readyInput(),getTheme().id);
+  const actions=make('div','','workflow-actions brief-actions');
+  const problem=make('span','','small');problem.setAttribute('role','status');
+  const fit=button(tr('改為自動並建立','Use automatic length'),()=>{length.input.value='0';updatePresets();createOutline();});
+  fit.id='brief-fit';fit.hidden=true;
+  function createOutline(){
+   const data=readyInput(true);
+   fit.hidden=true;problem.textContent='';
+   if(!data.brief.trim()&&!data.sources.length){
+    brief.input.focus();problem.textContent=tr('請先輸入主題或加入素材。','Enter a topic or add a source.');return;
+   }
+   let next;
+   try{next=startWorkflow(data,input.theme||getTheme().id);}
+   catch(error){
+    if(!data.targetLength||!/^(The source supports|Choose automatic length|Add more slides)/.test(error.message))throw error;
+    problem.textContent=tr('頁數和素材量不符，請調整頁數或改用自動。','Choose a count that fits the material, or switch to automatic.');
+    fit.hidden=false;fit.focus();return;
+   }
    planId=null;designIndex=0;view='outline';apply(next);window.scrollTo(0,0);
-  },'primary');
+  }
+  const local=button('',createOutline,'primary');
   local.id='outline-create';
-  actions.append(local,make('span',externalServices?tr('本機規則整理，無需金鑰。AI 策劃可於下方啟用。','Local organization without a key. Optional AI planning below.'):tr('管理員已停用外部 AI 與 NotebookLM 連線，仍可手動匯入。','Cloud AI and NotebookLM are disabled by the administrator. Manual imports are available.'),'small'));panel.append(actions);
+  function updateAction(){
+   local.textContent=text.input.value.trim()||notebookText.input.value.trim()?tr('加入必用素材並建立大綱','Include required text and create outline'):
+    creating?tr('建立大綱','Create outline'):tr('另建一份簡報大綱','Create outline as a new deck');
+   fit.hidden=true;problem.textContent='';
+  }
+  for(const el of [text.input,notebookText.input,sourceHost,form])el.addEventListener('input',updateAction);
+  for(const el of [add,notebookAdd])el.addEventListener('click',updateAction);
+  updateAction();
+  actions.append(local,problem,fit);
+  form.after(actions);
+  box.insertBefore(make('p',tr('必用素材會在交付前核對。可調整為參考資料。','Required sources are checked before delivery. You can mark them as references.'),'small'),upload);
   aiControls('outline',()=>({input:readyInput()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));
  }
  function aiControls(stage,payload,label){
@@ -234,7 +285,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
     if(stage==='proof'&&scope.value!=='all')data.slideIndex=Number(scope.value);
     if(verify.checked)data.options={...data.options,verifyOutput:true};
     if(tools.checked)data.options={...data.options,iconTools:true};
-    const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:getTheme().id,stage})});
+    const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:creating&&stage==='outline'?briefStore.read()?.theme||getTheme().id:getTheme().id,stage})});
     if(!r.ok){const result=await r.json();throw new Error(result.error||'Generation failed');}
     if(!r.body)throw new Error(tr('伺服器未回傳內容。','Missing response stream.'));
     for await(const {event,data:result} of generationEvents(r.body)){
@@ -1010,7 +1061,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
  }
  function render(){
   editSheet.textContent=tr('編輯試算表資料','Edit spreadsheet data');
-  launch.textContent=tr('開始設計流程','Design a presentation');
+  launch.textContent=tr('加入素材與設定','Add sources & settings');
   resume.textContent=tr('設計流程','Design workflow');
   if(!active)return;
   if(view!=='design'||getDeck()?.workflow?.stage!=='design')iconUI.mount();

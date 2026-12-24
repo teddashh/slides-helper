@@ -151,5 +151,14 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
   showFields();refresh(!formatPinned);
   restored=null;
  }
- return {translate};
+ function material(){
+  if(timer)refresh(true);
+  if(!input.value.trim()||format.value!=='text')return null;
+  const brief=readBrief();
+  const value={purpose:purpose.value,theme:theme.value,targetLength:0};
+  if(brief.length<=6000)return {...value,brief};
+  if(brief.length>20000)throw new Error(tr('一次最多匯入 20,000 字，請先分段。','Split notes into sources of up to 20,000 characters.'));
+  return {...value,brief:'',sources:[{id:crypto.randomUUID(),title:brief.split('\n')[0].slice(0,80),priority:'must',text:brief}]};
+ }
+ return {translate,material,reset};
 }
