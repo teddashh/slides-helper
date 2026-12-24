@@ -45,6 +45,9 @@
  .stage-actions{width:100%;justify-content:flex-end;gap:var(--s1);margin-top:var(--s2)}
  .stage-actions button,.review-actions button{padding:9px;font-size:13px}
  .editor-heading #deck-title{flex:1;min-width:100px}
+ .inspector{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s3)}
+ .inspector>button{white-space:normal;padding-inline:var(--s2)}
+ .inspector>.icon-inspector,.inspector>label:has(#version-list,#server-versions){grid-column:1/-1}
  .review-grid{grid-template-columns:minmax(0,1fr)}
  .review-bar{align-items:flex-start;gap:var(--s4)}
  #ready-caption{text-align:left;line-height:1.7}
