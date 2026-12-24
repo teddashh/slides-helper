@@ -1,7 +1,7 @@
 import {availableLayouts,planReferences,DIRECTIONS} from './direction.js';
 export {availableLayouts} from './direction.js';
 import {createDeck,createSlide,validateDeck} from './deck.js';
-import {compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
+import {dataBody,supportsNativeData,compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
@@ -458,6 +458,17 @@ function mapAreaText(slide,copy,protectData=true){
  }
  return areas;
 }
+function translatedData(design,slide){
+ const {columns=[],rows=[],items=[]}=slide;
+ const numbers=text=>(text.match(/[+−-]?\d+(?:[.,]\d+)*\s*[%％]?/g)||[]).map(n=>n.replace(/\s/g,'').replace('％','%').replace('−','-')).join('|');
+ const changed=(a,b)=>numbers(a)!==numbers(b);
+ if(columns.length!==(design.columns?.length||0)||rows.length!==(design.rows?.length||0)||rows.some((row,i)=>row.length!==design.rows[i].length)||items.length!==design.items.length)throw new WorkflowError('Translate every table column and row');
+ const result={...design,columns,rows,items:items.map((item,i)=>({...design.items[i],...item}))};
+ if(!supportsNativeData(result)||columns.some((c,i)=>changed(c,design.columns[i]))||rows.some((row,i)=>row.some((cell,j)=>changed(cell,design.rows[i][j])))||
+   items.some((item,i)=>changed(item.label,design.items[i].label)||changed(item.detail,design.items[i].detail)))
+  throw new WorkflowError('Keep the original numeric evidence in each cell and chart label.');
+ return dataBody(result);
+}
 export function setLanguageVariant(value,variant){
  const deck=editable(value,['design','ready']),parsed=validateVariant(variant);
  if(parsed.slides.length!==deck.slides.length||parsed.slides.some((slide,index)=>slide.id!==deck.slides[index].id))throw new WorkflowError('A language edition must match every original slide in order');
@@ -465,7 +476,8 @@ export function setLanguageVariant(value,variant){
   const original=deck.slides[index];
   if(original.regions?.length)mapAreaText(original,slide);
   if((original.design?.items?.length||0)!==(slide.items?.length||0))throw new WorkflowError('Translate all design items in their original order');
-  if(original.design?.columns&&(slide.columns?.length!==original.design.columns.length||slide.rows?.length!==original.design.rows?.length))throw new WorkflowError('Translate every table column and row');
+  if(original.design?.nativeData)slide.body=translatedData(original.design,slide);
+  else if(original.design?.columns&&(slide.columns?.length!==original.design.columns.length||(slide.rows?.length||0)!==(original.design.rows?.length||0)))throw new WorkflowError('Translate every table column and row');
   if((original.sections?.length||0)!==(slide.sections?.length||0)||slide.sections?.some((section,i)=>section.id!==original.sections[i].id))throw new WorkflowError('Translate every speaker section in its original order');
   if(numericEvidence(original)!==numericEvidence(slide))throw new WorkflowError('A translated edition must preserve the numeric evidence on each slide');
  });
@@ -473,7 +485,9 @@ export function setLanguageVariant(value,variant){
 }
 export function getLanguageVariant(value,language){
  const deck=editable(value,['design','ready']),edition=deck.workflow.variants.find(entry=>entry.language===language);if(!edition)throw new WorkflowError('Create or import this translated edition first');deck.id=globalThis.crypto.randomUUID();deck.revision=0;deck.title=edition.title;
- deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(slide.regions?.length)result.regions=mapAreaText(slide,result);if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections&&slide.sections){
+ deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(slide.design?.nativeData)result.body=translatedData(slide.design,translated);
+  if(slide.regions?.length)result.regions=mapAreaText(slide,result);
+  if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections&&slide.sections){
    const byId=new Map(translated.sections.map(section=>[section.id,section]));
    result.sections=slide.sections.map(section=>({...section,...byId.get(section.id)}));
   }return result;});delete deck.workflow;return validateDeck(deck);
@@ -493,6 +507,11 @@ export function applyAIDesign(value,answer,index,options={}){
   if(!old.regions?.length){deck.slides[target]=old;continue;}
   const next=deck.slides[target];
   deck.slides[target]={...old,title:next.title,body:next.body,notes:next.notes,regions:mapAreaText(old,next)};
+  continue;
+ }
+ if(old.design?.nativeData){
+  const {title,notes}=deck.slides[target];
+  deck.slides[target]={...old,title,notes};
   continue;
  }
  if(!proposal.design&&proposal.body!==undefined&&!keep.has('content'))deck.slides[target]=updateSlideBody(deck.slides[target],proposal.body);

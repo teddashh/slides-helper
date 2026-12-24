@@ -1,6 +1,6 @@
-import {formatSheet,sheetDesign,placeDataSlide,dataBody} from './core/sheet.js';
+import {formatSheet,sheetDesign,placeDataSlide} from './core/sheet.js';
 import {renderSlide} from './render.js';
-import {reviewDesign} from './core/design.js';
+import {dataBody,reviewDesign} from './core/design.js';
 
 export function editData({make,field,tr,getDeck,getTheme,index,apply}){
  const deck=getDeck(),current=deck.slides[index],existing=formatSheet(current.design);

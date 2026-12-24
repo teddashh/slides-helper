@@ -1,5 +1,5 @@
 import {createSlide} from './deck.js';
-import {validateDesign} from './design.js';
+import {dataBody,validateDesign} from './design.js';
 import {saveSlideVersion,replaceWorkflowSlides} from './workflow.js';
 
 // Copy/paste from spreadsheets is normally tab-delimited. CSV is accepted
@@ -54,11 +54,6 @@ export function formatSheet(design){
  if(!rows?.length)return '';
  const columns=design.columns?.length?design.columns:['Label','Value'];
  return [columns,...rows].map(row=>row.map(s=>/["\t]/.test(s)?'"'+s.replaceAll('"','""')+'"':s).join('\t')).join('\n');
-}
-
-export function dataBody(design){
- return design.composition==='table'?[design.columns,...design.rows].map(row=>row.join(' | ')).join('\n')
-  :design.items.map(item=>item.label+'：'+item.detail).join('\n');
 }
 
 export function placeDataSlide(deck,index,title,design,replace){

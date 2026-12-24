@@ -38,6 +38,11 @@ export function validateDesign(value){
  if(value.footer!==undefined)result.footer=textValue(value.footer,'footer',300);
  return result;
 }
+export function dataBody(design){
+ return design.composition==='table'?[design.columns,...design.rows].map(row=>row.join(' | ')).join('\n')
+  :design.items.map(item=>item.label+'：'+item.detail).join('\n');
+}
+
 // Only explicit numeric details are chart inputs. Keep their source formatting.
 const numericDetail=/^(-?\d+(?:\.\d+)?)(\s*[%％]?)$/;
 export function supportsNativeData(design){

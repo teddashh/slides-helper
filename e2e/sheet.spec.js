@@ -40,3 +40,32 @@ test('paste spreadsheet, inspect live errors, export a native chart and restore 
  await page.locator('[data-design-slide="1"]').click();
  await expect(page.locator('#design-title')).toHaveValue(original);
 });
+
+test('translate a chart without retyping its body, then download the translated native workbook',async({page})=>{
+ await page.goto('/');
+ await page.locator('#language').click();
+ await page.locator('[data-theme=editorial]').click();
+ await page.locator('#workflow-resume').click();
+ await page.locator('[data-design-slide="1"]').click();
+ await page.locator('#paste-data').click();
+ await page.locator('#data-source').fill('Region,Change\nNorth,-2.5%\nSouth,0%');
+ await page.locator('#data-mode').selectOption('bar-chart');
+ await page.locator('#data-title').fill('Visitors');
+ await page.locator('#data-save').click();
+ await page.getByRole('button',{name:'Review and prepare delivery',exact:true}).click();
+ const section=page.locator('.language-variants');
+ await section.locator('select').selectOption('zh');
+ await section.locator('summary').click();
+ const group=section.locator('fieldset').filter({hasText:'Visitors'});
+ await expect(group.getByLabel('Body',{exact:true})).toBeHidden();
+ await expect(group.getByLabel('Detail',{exact:true}).first()).toHaveAttribute('readonly','');
+ await group.getByLabel('Label',{exact:true}).first().fill('北區');
+ await section.getByRole('button',{name:'Save translated edition',exact:true}).click();
+ await section.locator('select').selectOption('zh');
+ await section.getByRole('button',{name:'Open language edition',exact:true}).click();
+ await page.locator('#slide-list .slide-select').nth(2).click();
+ const file=page.waitForEvent('download');
+ await page.locator('#export-slide-pptx').click();
+ const result=await importPptx(await readFile(await(await file).path()));
+ expect(result.slides[0].design.items[0]).toMatchObject({label:'北區',value:-2.5});
+});

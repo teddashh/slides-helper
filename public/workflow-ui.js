@@ -1,14 +1,13 @@
 import {compareLayouts} from './layout-dialog.js';
 import {layoutTemplate} from './core/personal-layouts.js';
 import {editData} from './sheet-dialog.js';
-import {dataBody} from './core/sheet.js';
 import {regionEditor} from './regions.js';
 import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
-import {compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
+import {dataBody,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
@@ -899,8 +898,12 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   const target=make('select');for(const [id,name] of [['en','English'],['zh','繁體中文']]){const o=make('option',name);o.value=id;target.append(o);}languages.append(target,button(tr('開啟語言版本','Open language edition'),()=>{const next=getLanguageVariant(getDeck(),target.value);close();creating=false;commit(next);}));
   const manual=make('details');manual.append(make('summary',tr('編輯翻譯文字','Edit translation text')));const translatedTitle=field(tr('翻譯後簡報名稱','Translated presentation title'),d.title);manual.append(translatedTitle.wrap);const translations=[];
   for(const slide of d.slides){const group=make('fieldset');group.append(make('legend',slide.title));const title=field(tr('標題','Title'),slide.title),body=field(tr('內容','Body'),slide.body,'textarea'),notes=field(tr('講稿','Notes'),slide.notes,'textarea');const row={id:slide.id,title:title.input,body:body.input,notes:notes.input,items:[],columns:[],rows:[],designText:{},sections:[]};group.append(title.wrap,body.wrap,notes.wrap);
+   if(slide.design?.nativeData){
+    body.wrap.hidden=true;
+    group.append(make('p',tr('請翻譯欄名與文字，數字及百分比須保留在原位。內容會自動更新。','Translate labels and text. Keep each number and percentage in its original cell. The body updates automatically.'),'small'));
+   }
    if(slide.regions?.length)group.append(make('p',tr('每行對應原稿的文字或儲存格，翻譯時請保留換行和數字。','Keep the line breaks and numbers so translations stay in the correct areas.'),'small'));
-   for(const item of slide.design?.items||[]){const label=field(tr('標籤','Label'),item.label),detail=field(tr('說明','Detail'),item.detail);group.append(label.wrap,detail.wrap);row.items.push({label:label.input,detail:detail.input});}
+   for(const item of slide.design?.items||[]){const label=field(tr('標籤','Label'),item.label),detail=field(tr('說明','Detail'),item.detail);group.append(label.wrap,detail.wrap);if(slide.design?.nativeData)detail.input.readOnly=true;row.items.push({label:label.input,detail:detail.input});}
    for(const value of slide.design?.columns||[]){const f=field(tr('表格欄名','Table column'),value);group.append(f.wrap);row.columns.push(f.input);}
    for(const values of slide.design?.rows||[]){const cells=[];for(const value of values){const f=field(tr('表格內容','Table cell'),value);group.append(f.wrap);cells.push(f.input);}row.rows.push(cells);}
    for(const name of ['eyebrow','summary','caption']){const f=field(tr('設計文字','Design text')+' · '+name,slide.design?.[name]||'');row.designText[name]=f.input;group.append(f.wrap);}
