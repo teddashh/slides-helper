@@ -193,3 +193,24 @@ body:has(.style-gallery[open]){overflow:hidden}
  #revision-dialog .revision-pair{grid-template-columns:minmax(0,1fr)}
  #revision-dialog .revision-intro,#revision-dialog .revision-row{padding:var(--s3)}
 }
+
+/* Spreadsheet preview uses the current deck's renderer and theme. */
+dialog.data-dialog{max-width:1080px;width:min(1080px,96vw);padding:var(--s5)}
+.data-dialog .studio-head{margin-bottom:var(--s4)}
+.sheet-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--s5)}
+.sheet-fields,.sheet-result{display:grid;align-content:start;gap:var(--s3);min-width:0}
+.sheet-grid p{margin:0}
+.sheet-grid label:not(.inline-label){display:grid;gap:var(--s1);font-size:14px}
+.sheet-grid :is(select,textarea,input:not([type=checkbox])){min-width:0;width:100%;font-size:16px}
+.sheet-grid textarea{white-space:pre;tab-size:12;overflow:auto}
+.sheet-empty{display:grid;place-items:center;position:absolute;inset:0;text-align:center;padding:var(--s4)}
+.sheet-confirm{display:flex;justify-content:space-between;align-items:end;gap:var(--s3);flex-wrap:wrap}
+#data-error{color:var(--accent)}
+#data-error:empty{display:none}
+#paste-data{margin-bottom:var(--s2)}
+@media(max-width:800px){
+ dialog.data-dialog{padding:var(--s4)}
+ .sheet-grid{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+ .data-dialog :is(button,select){min-height:44px}
+ .sheet-confirm>*{flex:1 1 auto}
+}

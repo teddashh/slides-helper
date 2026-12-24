@@ -1,3 +1,5 @@
+import {editData} from './sheet-dialog.js';
+import {dataBody} from './core/sheet.js';
 import {regionEditor} from './regions.js';
 import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
@@ -564,7 +566,9 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
     items.append(row);
    });fields.append(items);
    if(patch.design.composition==='table'){
-    const table=make('div','','table-editor');(patch.design.columns||[]).forEach((value,c)=>{const f=field(tr(`欄 ${c+1}`,`Column ${c+1}`),value);f.input.oninput=()=>{patch.design.columns[c]=f.input.value;};table.append(f.wrap);});
+    const table=make('div','','table-editor');
+    table.addEventListener('input',()=>{patch.body=text.input.value=dataBody(patch.design);});
+    (patch.design.columns||[]).forEach((value,c)=>{const f=field(tr(`欄 ${c+1}`,`Column ${c+1}`),value);f.input.oninput=()=>{patch.design.columns[c]=f.input.value;};table.append(f.wrap);});
     (patch.design.rows||[]).forEach((row,r)=>row.forEach((value,c)=>{const f=field(`${r+1} / ${c+1}`,value);f.input.oninput=()=>{patch.design.rows[r][c]=f.input.value;};table.append(f.wrap);}));fields.append(table);
    }
    };refreshFields();
@@ -617,6 +621,11 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
    return;
   }
   const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',compositionLabel(id,getLanguage()));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
+  const data=button(tr('貼上試算表資料','Paste spreadsheet data'),()=>{
+   flushEdits();
+   editData({make,field,tr,getDeck,getTheme,index:designIndex,apply:(next,page)=>{designIndex=page;apply(next);}});
+  });
+  data.id='paste-data';settings.append(data);
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
   const chosen=w.outline[designIndex]?.referenceId;
   if(getExamples().length&&w.outline[designIndex]){
