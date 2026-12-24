@@ -34,11 +34,23 @@ export function validateDesign(value){
   result.pictureLayout=value.pictureLayout;
  }
  if(value.caption!==undefined)result.caption=textValue(value.caption,'caption',1000);
+ if(value.nativeData===true&&supportsNativeData(result))result.nativeData=true;
  if(value.footer!==undefined)result.footer=textValue(value.footer,'footer',300);
  return result;
 }
 // Only explicit numeric details are chart inputs. Keep their source formatting.
 const numericDetail=/^(-?\d+(?:\.\d+)?)(\s*[%％]?)$/;
+export function supportsNativeData(design){
+ const {composition,items,rows,columns}=design;
+ if(composition==='table')return Boolean(columns?.length>=2&&columns.length<=6&&rows?.length&&rows.length<=10&&rows.every(row=>row.length===columns.length));
+ if(composition!=='bar-chart'||!items?.length||items.length>10)return false;
+ const percent=/%|％/.test(items[0].detail);
+ return items.every(item=>{
+  const match=item.detail?.match(numericDetail);
+  return Boolean(item.label?.trim()&&Number.isFinite(item.value)&&
+   (!item.detail?!percent:match&&Number(match[1])===item.value&&/%|％/.test(match[2])===percent));
+ });
+}
 /** @type {Array<[RegExp,string]>} */
 const visualCues=[
  [/預約|預訂|reserv|booking/i,'calendar-check'],[/歸還|還書|return/i,'book-upload'],[/借書|借閱|借出|borrow|loan/i,'book-download'],
@@ -90,7 +102,11 @@ export function designSlide(slide,composition='editorial'){
  const items=lines.map(line=>{const parsed=line.match(/^([^：:]{1,120})(?:：\s*|:\s+)([\s\S]*)$/);const match=parsed&&!( /\d$/.test(parsed[1])&&/^\d/.test(parsed[2]) )?parsed:null;return {label:match?match[1]:line.slice(0,120),detail:match?match[2]:line.slice(120)};});
  const result=/** @type {any} */({composition,eyebrow:'',summary:'',items:items.slice(0,24)});
  if(composition==='table'){
-  const rows=lines.map(line=>line.split('|').map(c=>c.trim()).filter(Boolean));
+  const rows=lines.map(line=>{
+   const cells=line.split('|').map(c=>c.trim());
+   if(line.startsWith('|')&&line.endsWith('|')&&cells.length>2)return cells.slice(1,-1);
+   return cells;
+  });
   if(rows.length>1&&rows[0].length>1){result.columns=rows[0].slice(0,8);result.rows=rows.slice(1,21).map(row=>row.slice(0,8));}
  }
  setComposition(result,composition);
@@ -195,6 +211,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   }else if(paired){
    text(eyebrow,64,54,1100,36,22,{color:accent,bold:true});
   }else heading();
+  const dataStart=scene.nodes.length;
   const count=Math.max(1,items.length);
   if(composition==='editorial'){
    if(leads.length===1){
@@ -255,6 +272,9 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
    const rh=376/Math.max(1,n);
    items.forEach((item,i)=>{const y=244+i*rh;line(626,y,590);text(String(i+1).padStart(2,'0'),626,y+15,50,30,18,{color:accent});text(item.label,698,y+12,510,rh*.42,25,{bold:true,min:18});text(item.detail,698,y+rh*.46,510,rh*.45,22,{color:muted,min:16});});
 
+  }
+  if(design.nativeData){
+   for(let i=dataStart;i<scene.nodes.length;i++)scene.nodes[i].dataObject=i===dataStart?composition:'part';
   }
   if(design.summary&&composition!=='image')text(design.summary,64,632,1152,25,16,{color:muted,min:14});footer();
  }
