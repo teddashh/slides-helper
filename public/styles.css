@@ -214,3 +214,13 @@ dialog.data-dialog{max-width:1080px;width:min(1080px,96vw);padding:var(--s5)}
  .data-dialog :is(button,select){min-height:44px}
  .sheet-confirm>*{flex:1 1 auto}
 }
+.layout-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+.layout-sources label{display:grid;min-width:0;font-size:14px;gap:var(--s1)}
+.layout-sources :is(input,select){min-width:0;width:100%;min-height:44px;font-size:16px}
+#layout-previews section{min-width:0}
+#layout-dialog [role=alert]:empty{display:none}
+@media(max-width:700px){.layout-sources{grid-template-columns:1fr}#layout-dialog .studio-head{flex-wrap:wrap}}
+#layout-dialog>:is(p,.layout-sources){padding-inline:var(--s5)}
+#layout-dialog>p:first-of-type{padding-top:var(--s4)}
+.layout-sources :is(select,input){margin:0}
+@media(max-width:700px){#layout-dialog>:is(p,.layout-sources){padding-inline:var(--s3)}}

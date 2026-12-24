@@ -1,3 +1,5 @@
+import {compareLayouts} from './layout-dialog.js';
+import {layoutTemplate} from './core/personal-layouts.js';
 import {editData} from './sheet-dialog.js';
 import {dataBody} from './core/sheet.js';
 import {regionEditor} from './regions.js';
@@ -12,7 +14,7 @@ import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
+export function setupWorkflow({getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -416,6 +418,11 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   if(!revising){
    const study=button(w.direction?tr('視覺方向 · ','Direction · ')+themeName(getTheme(),getLanguage()):tr('比較三種視覺提案','Compare three visual directions'),()=>{flushEdits();directionStudies(save());});
    study.id='art-directions';study.dataset.selected=w.direction||'';actions.append(study);
+   const personal=button(tr('沿用我的版型','Reuse a layout'),()=>{
+    flushEdits();
+    compareLayouts({source:save(),library:getLibrary(),examples:getExamples(),themes:getThemes(),language:getLanguage(),make,tr,apply,getDeck});
+   });
+   personal.id='personal-layouts';actions.append(personal);
   }
   actions.append(button(tr('儲存大綱','Save outline'),()=>apply(save())),approve);
   const head=make('div','','studio-head');head.append(make('h2',tr('大綱與分頁','Outline and pages')),actions);panel.insertBefore(head,revising?titleBar:proposals);
@@ -440,6 +447,11 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
    panel.querySelector('#studio-theme')?.focus({preventScroll:true});
   },'primary');
   confirm.id='style-apply';
+  const share=button(tr('下載純版型','Download layout only'),()=>{
+   const kit=layoutTemplate({...source,theme:selected},getThemes());
+   download(new Blob([JSON.stringify(kit,null,2)],{type:'application/json'}),'slides-layout.json');
+  });
+  share.id='save-layouts';actions.append(share);
   actions.append(button(tr('取消','Cancel'),()=>dialog.close(),'quiet'),confirm);
   head.append(title,actions);
   const pages=[...new Set([0,designIndex||Math.min(1,source.slides.length-1)])];
@@ -459,7 +471,7 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
    choice.append(samples,make('strong',name));grid.append(choice);
   }
   confirm.disabled=true;
-  dialog.append(head,grid);document.body.append(dialog);
+  dialog.append(head,make('p',tr('純版型只含所選主題與逐頁構圖，不含文字、圖片、講稿或版本。在新大綱選「沿用我的版型」開啟。','Layout files contain only the selected theme and page layouts. Reuse them on a new outline without sharing text, pictures, notes or history.'),'small'),grid);document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  }
  function studyGallery(source,index){

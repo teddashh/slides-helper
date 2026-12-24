@@ -1,0 +1,35 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+test('share a layout without old content and try it on a new outline before approval',async({page})=>{
+ await page.goto('/');
+ await page.locator('[data-theme=architecture]').click();
+ await page.locator('#slide-title').fill('DO NOT REUSE');
+ await page.locator('#workflow-resume').click();
+ await page.locator('#studio-theme').click();
+ const download=page.waitForEvent('download');
+ await page.locator('#save-layouts').click({timeout:3000});
+ const buffer=await readFile(await(await download).path());
+ const kit=JSON.parse(buffer.toString());
+ expect(Object.keys(kit).sort()).toEqual(['format','layouts','theme']);
+ expect(kit.theme).toBe('architecture');
+ await page.keyboard.press('Escape');
+ await page.locator('.workflow-heading button').click();
+ await page.locator('#back').click();
+ await page.locator('#workflow-start').click();
+ await page.locator('#brief-text').fill('A library for everyone. Open a branch. Share books. Run a workshop. Invite readers. Compare visits.');
+ await page.locator('#brief-length').fill('4');
+ await page.locator('#outline-create').click();
+ const titles=await page.locator('.plan-title').evaluateAll(fields=>fields.map(el=>el.value));
+ await page.locator('#personal-layouts').click();
+ await expect(page.locator('#layout-previews svg')).toHaveCount(4);
+ await expect(page.locator('#layout-previews')).not.toContainText('DO NOT REUSE');
+ await page.locator('#layout-file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"theme":"bad"}')});
+ await expect(page.locator('#use-layouts')).toBeDisabled();
+ await page.locator('#layout-file').setInputFiles({name:'layouts.json',mimeType:'application/json',buffer});
+ await page.locator('#use-layouts').click();
+ expect(await page.locator('.plan-title').evaluateAll(fields=>fields.map(el=>el.value))).toEqual(titles);
+ await expect(page.locator('#outline-approve')).toBeVisible();
+ await page.locator('#outline-approve').click();
+ await expect(page.locator('#studio-theme')).toContainText(/建築|Architecture/i);
+});
