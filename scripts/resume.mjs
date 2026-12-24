@@ -1,7 +1,28 @@
 import {readFile,writeFile} from 'node:fs/promises';
-import {validateDeck} from '../core/deck.js';
-import {applyAIDesign,reopenWorkflow} from '../core/workflow.js';
+import {validateDeck,editRegion,REGION_LIMIT} from '../core/deck.js';
+import {applyAIDesign,reopenWorkflow,replaceWorkflowSlides,saveSlideVersion} from '../core/workflow.js';
 import {searchIcons} from '../core/icons.js';
+
+// Imported PowerPoint pages render native region text over a fixed image.
+// Never update the extracted body independently of its visible regions.
+function reviseImport(deck,index,patch){
+ const slides=deck.slides.slice();
+ let page=slides[index];
+ if(Object.keys(patch).some(k=>!['title','notes','regions'].includes(k)))throw new Error('Use title, notes or regions for imported pages.');
+ const changes=patch.regions===undefined?[]:patch.regions;
+ if(!Array.isArray(changes)||changes.length>REGION_LIMIT||patch.regions!==undefined&&!changes.length)throw new Error('Provide a nonempty list of region edits.');
+ if(patch.title!==undefined)changes.push({index:page.regions?.findIndex(r=>r.role==='title'),text:patch.title});
+ const seen=new Set();
+ for(const change of changes){
+  if(!change||Object.keys(change).some(k=>!['index','text'].includes(k))||seen.has(change.index))throw new Error('Supply a unique region index and text for each change.');
+  seen.add(change.index);
+  page=editRegion(page,change.index,change.text);
+ }
+ slides[index]={...page,...(patch.notes!==undefined?{notes:patch.notes}:{})};
+ const next=replaceWorkflowSlides(saveSlideVersion(deck,index,'Before AI design'),slides);
+ if(next.workflow.sourceCoverage.some(source=>!source.covered))throw new Error('Region edits would hide required material.');
+ return next;
+}
 
 const [id,change,output,source='project.json']=process.argv.slice(2);
 if(id==='--render'){
@@ -24,8 +45,9 @@ if(id==='--render'){
  if(index<0)throw new Error('Unknown slide ID');
  if(deck.workflow?.stage==='ready')deck=reopenWorkflow(deck);
  const patch=JSON.parse(await readFile(change,'utf8'));
- if(!patch||typeof patch!=='object'||!Object.keys(patch).length||Object.keys(patch).some(key=>!['title','body','notes','design'].includes(key)))throw new Error('Provide title, body, notes or a complete design');
- const next=applyAIDesign(deck,{slides:[patch]},index);
+ if(!patch||typeof patch!=='object'||!Object.keys(patch).length||Object.keys(patch).some(key=>!['title','body','notes','design','regions'].includes(key)))throw new Error('Provide title, body, notes or a complete design');
+ if(patch.regions!==undefined&&!deck.slides[index].image)throw new Error('This slide has no imported regions.');
+ const next=deck.slides[index].image?reviseImport(deck,index,patch):applyAIDesign(deck,{slides:[patch]},index);
  await writeFile(output,JSON.stringify(next),{flag:'wx',mode:0o600});
  console.log(JSON.stringify(next.workflow.reports.find(report=>report.slideId===id)));
 }
