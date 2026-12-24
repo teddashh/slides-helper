@@ -80,6 +80,7 @@ function itemText(item){return item.detail?item.label+': '+item.detail:item.labe
 // Rebuild only text that was mechanically parsed into editable items. Preserve
 // independent source prose on imported designs and original table structure.
 export function syncItemText(slide,before){
+ if(slide.design?.nativeData){slide.body=dataBody(slide.design);return;}
  if(!before?.design||!slide.design||before.body!==slide.body||before.design.composition!==slide.design.composition)return;
  if(['table','cover','quote','image','section'].includes(slide.design.composition))return;
  const previous=before.design.items,items=slide.design.items;
@@ -194,6 +195,7 @@ export function revisePlannedSlide(slide,previous,plan,input){
  const pointsChanged=JSON.stringify(previous.keyPoints)!==JSON.stringify(plan.keyPoints);
  const layoutChanged=plan.layout!==previous.layout||plan.visual!==previous.visual||
    plan.imageSourceId!==previous.imageSourceId;
+ if(slide.design?.nativeData&&(pointsChanged||layoutChanged))throw new WorkflowError('請回逐頁設計編輯試算表。 / Edit the spreadsheet in slide design.');
  if(slide.image&&(pointsChanged||layoutChanged))throw new WorkflowError('Convert the image slide to an editable slide first.');
  let next={...slide,title:plan.title};
  if(slide.regions?.length && slide.title!==plan.title)next.regions=mapAreaText(slide,next,false);
@@ -286,7 +288,7 @@ export function reviewDeck(value,{repair=false,only=undefined}={}){
   if(only!==undefined&&slide.id!==only)continue;
   if(repair&&!slide.notes.trim())slide.notes=slide.body;
   const plan=deck.workflow.outline.find(item=>item.id===slide.id);
-  if(repair&&slide.design&&!plan?.pinned){
+  if(repair&&slide.design&&!slide.design.nativeData&&!plan?.pinned){
    let best=reviewDesign(slide);const candidates=['editorial','table'].filter(composition=>composition!==slide.design.composition);
    for(const composition of candidates){
     if(best.pass)break;
@@ -333,6 +335,7 @@ function preserveDesign(design,old,keep){
 /** @param {any} value @param {number} index @param {any} [options] */
 export function redesignSlide(value,index,options={}){
  let deck=editable(value,['design']);const current=deck.slides[index];if(!current)throw new WorkflowError('Slide not found');
+ if(current.design?.nativeData)throw new WorkflowError('請使用試算表變更版型。 / Change the layout in the spreadsheet editor.');
  if(current.image)throw new WorkflowError('Reflow the imported page as text before changing the layout.');
  const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
  if(settings.referenceImage&&settings.takeFrom.some(aspect=>aspect!=='images'))throw new WorkflowError('Use free vision to borrow reference layout, concept, content or style. Local redesign can place the supplied image only.');

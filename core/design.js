@@ -40,7 +40,7 @@ export function validateDesign(value){
 }
 export function dataBody(design){
  return design.composition==='table'?[design.columns,...design.rows].map(row=>row.join(' | ')).join('\n')
-  :design.items.map(item=>item.label+'：'+item.detail).join('\n');
+  :design.items.map(item=>item.label+'：'+(item.detail||String(item.value??''))).join('\n');
 }
 
 // Only explicit numeric details are chart inputs. Keep their source formatting.
@@ -120,6 +120,10 @@ export function designSlide(slide,composition='editorial'){
 }
 /** Keep the plain-text editor and editable design content in sync after a user edit. */
 export function updateSlideBody(slide,body){
+ if(slide.design?.nativeData){
+  if(slide.body!==body)throw new Error('請使用試算表編輯資料。 / Edit the spreadsheet data instead of the generated text.');
+  return slide;
+ }
  const next={...slide,body};if(!slide.design)return next;
  const previous=slide.design,parsed=designSlide(next,previous.composition);
  next.design={...previous,...parsed,eyebrow:previous.eyebrow,summary:['cover','section'].includes(previous.composition)?body:previous.summary,

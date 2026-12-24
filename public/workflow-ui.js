@@ -7,7 +7,7 @@ import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
-import {dataBody,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
+import {dataBody,supportsNativeData,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
@@ -42,6 +42,13 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
  function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=clone((fresh?briefStore.read()?.sources:getDeck()?.workflow?.input.sources)||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
  const launch=button(tr('開始設計流程','Design a presentation'),()=>open(true),'primary');launch.id='workflow-start';document.querySelector('.intro-actions').prepend(launch);
  const resume=button(tr('設計流程','Design workflow'),open);resume.id='workflow-resume';document.querySelector('.editor-actions').prepend(resume);
+ function openData(){
+  flushEdits();
+  editData({make,field,tr,getDeck,getTheme,index:designIndex,apply:(next,page)=>{designIndex=page;apply(next);}});
+ }
+ const editSheet=button(tr('編輯試算表資料','Edit spreadsheet data'),()=>{open();openData();});
+ editSheet.id='edit-data';editSheet.hidden=true;
+ document.getElementById('slide-body').closest('label').after(editSheet);
  function flushEdits(){
   clearTimeout(draftTimer);
   if (!saveDraft) return;
@@ -363,6 +370,8 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
    const intent=field(tr('本頁要傳達什麼？','What should this page communicate?'),row.intent);intent.input.maxLength=1000;intent.input.oninput=()=>{row.intent=intent.input.value;};
    if(revising)row.keyPoints=completeOutlinePoints(d.slides.find(slide=>slide.id===row.id),w.outline[index],row.keyPoints);
    const points=field(tr('關鍵內容 · 一行一點','Key points · one per line'),row.keyPoints.join('\n'),'textarea');points.input.oninput=()=>{row.keyPoints=packOutlinePoints(points.input.value.split('\n').filter(Boolean));};
+   const structured=revising&&d.slides.find(s=>s.id===row.id)?.design?.nativeData;
+   points.input.readOnly=Boolean(structured);
    const pair=make('div','','outline-fields');pair.append(subject.wrap,intent.wrap);card.append(pair,points.wrap);
    const plans=make('div','','plan-pair');
    for(const [kind,name,keyName] of [['image',tr('圖片方案','Image plan'),'imagePlan'],['diagram',tr('圖解方案','Diagram plan'),'diagramPlan']]){
@@ -387,7 +396,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
    }
    const candidates=make('div','','layout-candidates');
    function compare(){
-    const options=availableLayouts(row);
+    const options=structured?[]:availableLayouts(row);
     if(!options.some(choice=>choice.id===row.layout))options.unshift({id:row.layout,label:'',description:''});
     candidates.replaceChildren();
     for(const candidate of options){
@@ -407,6 +416,10 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
    for(const control of [subject,points,intent])control.input.addEventListener('input',refresh);
    const auto=button(tr('建議版型','Suggest layout'),()=>{row.layout=availableLayouts(row)[0].id;row.pinned=false;apply(save());});
    const tools=make('div','','plan-tools');tools.append(pinLabel,auto);card.append(tools,candidates);
+   if(structured){
+    plans.hidden=tools.hidden=true;
+    card.append(make('p',tr('在逐頁設計用「貼上試算表資料」修改欄位與版型。','Use Paste spreadsheet data in slide design to edit cells and layout.'),'small'));
+   }
    const refs=make('fieldset','','source-references');refs.append(make('legend',tr('對應素材','Linked sources')));
    for(const source of w.input.sources){const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=row.sourceIds.includes(source.id);checkbox.onchange=()=>{row.sourceIds=checkbox.checked?[...row.sourceIds,source.id]:row.sourceIds.filter(id=>id!==source.id);
     if(!checkbox.checked&&source.image&&row.visual==='image'&&(!row.imageSourceId||source.id===row.imageSourceId)){
@@ -529,7 +542,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   const body=make('div','','design-body'),preview=make('div','','slide-frame');preview.id='workflow-preview';renderSlide(preview,slide,getTheme(),designIndex,d.slides.length,d.title);body.append(preview);
   let refreshFields=()=>{};
   const patch=clone(slide),title=field(tr('標題','Title'),slide.title);title.input.id='design-title';title.input.maxLength=300;title.input.oninput=()=>{patch.title=title.input.value;};
-  const text=field(tr('完整內容','Complete text'),slide.body,'textarea');text.input.id='design-body';text.input.maxLength=8000;text.input.oninput=()=>{
+  const text=field(tr('完整內容','Complete text'),slide.body,'textarea');text.input.id='design-body';text.input.readOnly=Boolean(slide.design?.nativeData);text.input.maxLength=8000;text.input.oninput=()=>{
     try{
      Object.assign(patch,updateSlideBody(patch,text.input.value));
      refreshFields();
@@ -556,7 +569,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
     body.append(placement.wrap,caption.wrap);
     const image=make('input');image.id='component-image';image.type='file';image.accept='image/png,image/jpeg';image.ariaLabel=tr('替換圖片元件','Replace image component');
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
-   }else if((patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
+   }else if(!patch.design.nativeData&&(patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
     const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',compositionLabel(id,getLanguage()));o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
     const replace=button(tr('替換圖解，保留內容','Replace diagram, retain content'),()=>{setComposition(patch.design,diagram.input.value);apply(saveSlideVersion(save(),designIndex,'Diagram component update'));});replace.id='component-replace';body.append(diagram.wrap,replace);
    }
@@ -574,7 +587,12 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
     patch.body=text.input.value=edited.body;
    });
    (patch.design.items||[]).forEach((item,i)=>{const row=make('fieldset');row.append(make('legend',tr(`內容模組 ${i+1}`,`Content module ${i+1}`)));const label=field(tr('標籤','Label'),item.label||'');label.input.oninput=()=>{item.label=label.input.value;};const detail=field(tr('說明','Detail'),item.detail||'','textarea');detail.input.oninput=()=>{item.detail=detail.input.value;};row.append(label.wrap,detail.wrap);
-    if(['bar-chart','metrics'].includes(patch.design.composition)){const value=field(tr('原始數據','Source value'),item.value===undefined?'':String(item.value));value.input.type='number';value.input.step='any';value.input.oninput=()=>{editMetric(item,'value',value.input.value);detail.input.value=item.detail;};
+    if(['bar-chart','metrics'].includes(patch.design.composition)){const value=field(tr('原始數據','Source value'),item.value===undefined?'':String(item.value));value.input.type='number';value.input.step='any';const originalDetail=item.detail;
+     detail.input.readOnly=Boolean(patch.design.nativeData);
+     value.input.oninput=()=>{
+      if(patch.design.nativeData)item.detail=originalDetail;
+      editMetric(item,'value',value.input.value);detail.input.value=item.detail;
+     };
      detail.input.oninput=()=>{editMetric(item,'detail',detail.input.value);value.input.value=item.value??'';};row.append(value.wrap);}
     row.append(button(tr('更換元件圖示','Replace component icon'),()=>iconUI.choose(icon=>{item.icon=icon;apply(save());})));
     items.append(row);
@@ -592,6 +610,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
     const current=getDeck();
     const slides=current.slides.slice();
     if(slides[designIndex]?.id!==patch.id)throw new Error(tr('頁面已變更，請重新選取。','The slide changed. Select the page again.'));
+    if(patch.design?.nativeData&&!supportsNativeData(patch.design))throw new Error(tr('每列都需要名稱與數值。','Each row needs a label and a number.'));
     slides[designIndex]=patch;
     return replaceWorkflowSlides(current,slides);
   };
@@ -635,11 +654,15 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
    return;
   }
   const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',compositionLabel(id,getLanguage()));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
-  const data=button(tr('貼上試算表資料','Paste spreadsheet data'),()=>{
-   flushEdits();
-   editData({make,field,tr,getDeck,getTheme,index:designIndex,apply:(next,page)=>{designIndex=page;apply(next);}});
-  });
+  const data=button(tr('貼上試算表資料','Paste spreadsheet data'),openData);
   data.id='paste-data';settings.append(data);
+  if(slide.design?.nativeData){
+   settings.firstElementChild.textContent=tr('編輯資料','Edit data');
+   settings.append(make('p',tr('可在欄位中編輯資料。若要增減列、切換表格與橫條圖或改用圖形，請開啟試算表。','Edit the fields directly. Open the spreadsheet to add rows, switch between a table and a chart or convert to shapes.'),'small'));
+   layout.append(rail,body,settings);panel.append(layout);
+   rail.children[designIndex].scrollIntoView({block:'nearest',inline:'nearest'});
+   return;
+  }
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
   const chosen=w.outline[designIndex]?.referenceId;
   if(getExamples().length&&w.outline[designIndex]){
@@ -920,6 +943,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   aiControls('translate',()=>({deck:getDeck(),language:target.value}),tr('使用免費 AI 翻譯','Translate with free AI'));
  }
  function render(){
+  editSheet.textContent=tr('編輯試算表資料','Edit spreadsheet data');
   launch.textContent=tr('開始設計流程','Design a presentation');
   resume.textContent=tr('設計流程','Design workflow');
   if(!active)return;

@@ -69,3 +69,32 @@ test('translate a chart without retyping its body, then download the translated 
  const result=await importPptx(await readFile(await(await file).path()));
  expect(result.slides[0].design.items[0]).toMatchObject({label:'北區',value:-2.5});
 });
+
+test('edit structured data on canvas and in the studio without reinterpreting signs or years as prose',async({page})=>{
+ await page.goto('/');
+ await page.locator('#language').click();
+ await page.locator('[data-theme=editorial]').click();
+ await page.locator('#workflow-resume').click();
+ await page.locator('#paste-data').click();
+ await page.locator('#data-source').fill('Delta,Period\n-40,Q1\n12,Q2');
+ await page.locator('#data-save').click();
+ await expect(page.locator('#design-body')).toHaveAttribute('readonly','');
+ await page.locator('.table-editor input').last().fill('Q3');
+ await page.locator('#design-open-canvas').click();
+ await expect(page.locator('#slide-body')).toHaveAttribute('readonly','');
+ await expect(page.locator('#slide-body')).toHaveValue('Delta | Period\n-40 | Q1\n12 | Q3');
+ await expect(page.locator('#layout')).toBeDisabled();
+ await page.locator('#edit-data').click();
+ await expect(page.locator('#data-source')).toHaveValue('Delta\tPeriod\n-40\tQ1\n12\tQ3');
+ await page.locator('#data-mode').selectOption('bar-chart');
+ await page.locator('#data-source').fill('Year,Rate\n2025,42%\n2026,34%');
+ await page.locator('#data-save').click();
+ const value=page.getByLabel('Source value',{exact:true}).first();
+ await value.clear();await value.fill('-9');
+ await expect(page.locator('#design-body')).toHaveValue('2025：-9%\n2026：34%');
+ await page.locator('#design-open-canvas').click();
+ const file=page.waitForEvent('download');
+ await page.locator('#export-slide-pptx').click();
+ const result=await importPptx(await readFile(await(await file).path()));
+ expect(result.slides[0].design.items[0]).toMatchObject({label:'2025',value:-9,detail:'-9%'});
+});

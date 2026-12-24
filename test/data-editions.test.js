@@ -40,3 +40,22 @@ test('AI edits can revise a heading but cannot silently replace a native dataset
  assert.deepEqual(result.slides[0].design,deck.slides[0].design);
  assert.equal(result.slides[0].body,deck.slides[0].body);
 });
+
+test('structured edits preserve negative first cells and numeric year labels through the outline',async()=>{
+ const {updateSlideBody}=await import('../core/design.js');
+ const {updateOutline,redesignSlide,replaceWorkflowSlides}=await import('../core/workflow.js');
+ const draft=adoptWorkflow(createDeck('Survey'));
+ const table=placeDataSlide(draft,0,'Totals',sheetDesign('Delta,Period\n-40,Q1\n12,Q2','table'),true);
+ const slide=table.slides[0];
+ assert.throws(()=>updateSlideBody(slide,slide.body.replace('Q2','Q3')),/spreadsheet/);
+ const plan=structuredClone(table.workflow.outline);
+ plan[0].keyPoints[2]='12 | Q3';
+ assert.throws(()=>updateOutline(table,{slides:plan}),/spreadsheet/);
+ assert.throws(()=>redesignSlide(table,0,{composition:'editorial'}),/spreadsheet/);
+ const chart=placeDataSlide(draft,0,'Survey',sheetDesign('Year,Rate\n2025,42%\n2026,34%','bar-chart'),true);
+ const edit=structuredClone(chart.slides);
+ edit[0].design.items[0]={label:'2024',detail:'43%',value:43};
+ const changed=replaceWorkflowSlides(chart,edit);
+ assert.equal(changed.slides[0].body,'2024：43%\n2026：34%');
+ assert.deepEqual(changed.workflow.outline[0].keyPoints,['2024：43%','2026：34%']);
+});

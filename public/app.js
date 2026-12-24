@@ -378,7 +378,9 @@ function renderEditor() {
   $('theme').value = deck.theme; $('layout').value = slide.layout; $('duration').value = slide.duration;
   $('sync-deck').title = serverAvailable ? '' : t('serverNeeded');
   renderPreview(); updateUndo(); renderHistory();
-  $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
+  $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image || slide.design?.nativeData);
+  $('slide-body').readOnly = Boolean(slide.design?.nativeData);
+  $('edit-data').hidden = !slide.design?.nativeData || isFinalized(deck);
   const regions = slide.regions && !isFinalized(deck);
   const preview = $('preview');
   preview.onclick = null;
@@ -704,6 +706,7 @@ function wire() {
         if (key === 'notes') changeSpeaker({notes:inputValue(event)});
         return;
       }
+      if (key === 'body' && currentSlide().design?.nativeData) return;
       if (!inputUndoTimer) remember(); clearTimeout(inputUndoTimer); inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700);
       if (deck.workflow && !pendingSlideBase) pendingSlideBase = clone(deck);
       if (deck.workflow) deck.workflow.variants = [];
