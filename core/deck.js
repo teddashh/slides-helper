@@ -4,7 +4,7 @@ import {validateWorkflow} from './workflow-schema.js';
 /** @typedef {{x:number,y:number,t:number}} DrawingPoint */
 /** @typedef {{color:string,width:number,points:DrawingPoint[]}} Drawing */
 /** @typedef {'title'|'bullets'|'split'|'quote'|'section'} Layout */
-/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string,design?:any,icons?:any[],sections?:any[]}} Slide */
+/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string,regions?:any[],lockedRegions?:number,design?:any,icons?:any[],sections?:any[]}} Slide */
 /** @typedef {{schemaVersion:1,id:string,title:string,theme:string,revision:number,slides:Slide[],workflow?:any,finalized?:boolean}} Deck */
 export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000, deckBytes:20*1024*1024});
 export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
@@ -46,6 +46,41 @@ function drawings(value) {
   });
 }
 
+// Imported text sits above a rendered background. Store only the geometry
+// and bounded style values needed by the common scene and PowerPoint writer.
+export const REGION_LIMIT=120;
+function validatedRegions(value){
+  if(value.regions===undefined && value.lockedRegions===undefined)return {};
+  if(!value.image||!Array.isArray(value.regions)||value.regions.length>REGION_LIMIT)throw new ValidationError('Imported regions require a background and at most 120 areas');
+  const lockedRegions=value.lockedRegions??0;
+  if(!Number.isSafeInteger(lockedRegions)||lockedRegions<0)throw new ValidationError('Invalid locked region count');
+  let hasTitle=false;
+  const regions=value.regions.map(area=>{
+    requireObject(area,'Region');
+    const {role,font,color,bold,align}=area;
+    if(!['title','text','cell'].includes(role)||role==='title'&&hasTitle)throw new ValidationError('Invalid region role');
+    hasTitle ||= role==='title';
+    if(typeof font!=='string'||!/^[a-zA-Z0-9 _-]{1,80}$/.test(font)||typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color)||typeof bold!=='boolean'||!['left','center','right'].includes(align))throw new ValidationError('Invalid region style');
+    const x=number(area.x,'Region x',0,1280),y=number(area.y,'Region y',0,720);
+    const max=role==='title'?LIMITS.title:2000;
+    return {role,text:text(area.text,'Region text',max),original:text(area.original,'Region original',max),x,y,
+      w:number(area.w,'Region width',1,1280-x),h:number(area.h,'Region height',1,720-y),
+      size:number(area.size,'Region font size',4,320),font,color,bold,align};
+  });
+  return {regions,lockedRegions};
+}
+
+/** Replace one editable area without mutating the current slide or its versions. */
+export function editRegion(slide,index,content){
+  const next=validateSlide(slide);
+  if(!Number.isInteger(index)||!next.regions?.[index])throw new ValidationError('Choose an editable region');
+  const region=next.regions[index];
+  region.text=text(content,'Region text',region.role==='title'?LIMITS.title:2000);
+  if(region.role==='title')next.title=region.text;
+  else next.body=text(next.regions.filter(area=>area.role!=='title').map(area=>area.text).join('\n'),'Slide body',LIMITS.body);
+  return next;
+}
+
 function validatedDesign(value){try{return validateDesign(value);}catch(error){throw new ValidationError(error.message);}}
 function validatedIcons(value){try{return validateIcons(value);}catch(error){throw new ValidationError(error.message);}}
 /** @param {any} value @returns {Slide} */
@@ -62,7 +97,7 @@ export function validateSlide(value) {
       return {id:sectionId,title:text(section.title,'Section title',300),script:text(section.script,'Section script',20000),duration:number(section.duration,'Section duration',0,3600),kind:section.kind};
     });
   }
-  return {id:id(value.id,'Slide id'),layout:value.layout,title:text(value.title,'Slide title',LIMITS.title),body:text(value.body,'Slide body',LIMITS.body),notes:text(value.notes,'Speaker notes',LIMITS.notes),duration:number(value.duration,'Slide duration',0,3600),drawings:drawings(value.drawings),...(value.image!==undefined?{image:value.image}:{}),...(value.design!==undefined?{design:validatedDesign(value.design)}:{}),...(value.icons!==undefined?{icons:validatedIcons(value.icons)}:{}),...(sections!==undefined?{sections}:{})};
+  return {id:id(value.id,'Slide id'),layout:value.layout,title:text(value.title,'Slide title',LIMITS.title),body:text(value.body,'Slide body',LIMITS.body),notes:text(value.notes,'Speaker notes',LIMITS.notes),duration:number(value.duration,'Slide duration',0,3600),drawings:drawings(value.drawings),...(value.image!==undefined?{image:value.image}:{}),...validatedRegions(value),...(value.design!==undefined?{design:validatedDesign(value.design)}:{}),...(value.icons!==undefined?{icons:validatedIcons(value.icons)}:{}),...(sections!==undefined?{sections}:{})};
 }
 /** @param {any} value @returns {Deck} */
 export function validateDeck(value) {
