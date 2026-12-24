@@ -85,3 +85,16 @@ test('an answer before a topic gets a useful next action and changing purpose ke
  await expect(page.locator('#quick-points input').last()).toHaveValue('');
  await expect(page.locator('#quick-text')).toHaveValue(/## 練習\n給學員一張練習卷/);
 });
+test('a large comma-rich paste stays recoverable on reload and can be replaced immediately',async({page})=>{
+ await page.goto('/');
+ const large=',x'.repeat(16000)+'\nheading';
+ const notes=page.locator('#quick-text');
+ await notes.fill(large);
+ await expect(page.locator('#quick-status')).toHaveAttribute('data-error','true');
+ await page.reload();
+ await expect(notes).toHaveValue(large);
+ await expect(page.locator('#quick-status')).toContainText('20,000');
+ await notes.fill('本週進度\n新增兩個據點');
+ await page.click('#quick-create');
+ await expect(page.locator('#workflow-preview')).toContainText('本週進度');
+});

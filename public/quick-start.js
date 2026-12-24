@@ -63,7 +63,13 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
  function refresh(detect=false){
   clearTimeout(timer);timer=undefined;
   const raw=input.value,empty=!raw.trim();
-  const range=purpose.value==='general'&&(/^[^\n]*\t[^\n]*\n/.test(raw)||/^[^\n]+,[^\n]+\n[^\n]+,[^\n]+/.test(raw));
+  const range=raw.length<=16000&&purpose.value==='general'&&(()=>{
+   const [first,second]=raw.split('\n',2);
+   return second!==undefined&&(first.includes('\t')||[first,second].every(row=>{
+    const comma=row.indexOf(',',1);
+    return comma>0&&comma<row.length-1;
+   }));
+  })();
   format.hidden=!range;
   if(!range){format.value='text';formatPinned=false;}
   else if(detect&&!formatPinned){
@@ -75,6 +81,7 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
   create.disabled=outline.disabled=true;outline.hidden=sheet;
   status.removeAttribute('data-error');plan=draft=null;
   try{
+   if(raw.length>20000)throw new Error(tr('請將長文分成每份 20,000 字以內的素材。','Split the text into sources of at most 20,000 characters.'));
    if(empty&&answers.some(a=>a.trim()))throw new Error(tr('已保留回答，請在上方補上主題。','Answers saved here. Add a topic above.'));
    const brief=empty?tr(...examples):readBrief();
    if(sheet){
