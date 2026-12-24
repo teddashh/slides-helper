@@ -36,3 +36,17 @@ test('static project exports editable slides and notes locally, including native
  expect(await single.file('ppt/notesSlides/notesSlide1.xml').async('string')).not.toContain('Only for me');
  expect(requests.filter(([method,url])=>method!=='GET'||(!url.startsWith(demo)&&!url.startsWith('data:'))||url.includes('/api/'))).toEqual([]);
 });
+
+test('an interrupted dependency releases the export worker and lets the user retry on the same draft',async({page,context})=>{
+ await page.goto(demo);
+ await page.locator('#new-deck').click();
+ await page.locator('#slide-title').fill('Restart without losing this');
+ await context.route('**/pptxgen.min.js',route=>route.abort('failed'),{times:1});
+ await page.locator('#export-pptx').click();
+ await expect(page.locator('#toast')).toContainText(/重試|retry/i);
+ await expect.poll(()=>page.workers().length).toBe(0);
+ await expect(page.locator('#export-pptx')).toBeEnabled();
+ const deck=await importPptx(await save(page,'#export-pptx'));
+ expect(deck.slides[0].title).toBe('Restart without losing this');
+ await expect.poll(()=>page.workers().length).toBe(0);
+});
