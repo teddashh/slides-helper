@@ -22,7 +22,11 @@ async function body(request,limit){
 }
 async function readJson(request){
   if(!request.headers['content-type']?.startsWith('application/json'))throw new StoreError('Content-Type must be application/json',415);
-  try{return JSON.parse((await body(request,20*1024*1024)).toString('utf8'));}catch(error){if(error.statusCode)throw error;throw new StoreError('Invalid JSON body',400);}
+  const raw=await body(request,20*1024*1024);
+  let value;
+  try{value=JSON.parse(raw.toString('utf8'));}catch{throw new StoreError('Invalid JSON body',400);}
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new StoreError('Expected a JSON object',400);
+  return value;
 }
 
 export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,externalServices=true,allowFreeAI=false,storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={}}={}){
@@ -69,7 +73,9 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       if(!embedded&&!hosts.has(request.headers.host))throw new StoreError('This service accepts localhost requests only',403);
       if(request.headers.origin&&request.headers.origin!==`${embedded&&request.protocol==='https'?'https':'http'}://${request.headers.host}`)throw new StoreError('Cross-origin requests are not allowed',403);
       if(request.headers['sec-fetch-site']==='cross-site')throw new StoreError('Cross-site requests are not allowed',403);
-      const url=new URL(request.url,`http://${request.headers.host}`),method=request.method;
+      const method=request.method;
+      let url;
+      try{url=new URL(request.url,`http://${request.headers.host}`);}catch{throw new StoreError('Invalid request URL',400);}
       if(externalServices!==true && (/^\/api\/notebooks(?:\/|$)/.test(url.pathname) ||
           (allowFreeAI!==true && /^\/api\/(?:generate|generation)(?:\/|$)/.test(url.pathname)))){
         throw new StoreError('External services are disabled by the administrator.',403);
@@ -118,7 +124,9 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       }
       if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
       if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
-      const pathname=decodeURIComponent(url.pathname);
+      let pathname;
+      try{pathname=decodeURIComponent(url.pathname);}catch{throw new StoreError('Invalid path encoding',400);}
+      if(pathname.includes('\0'))throw new StoreError('Invalid path',400);
       let directory=publicDirectory,relative=pathname==='/'?'index.html':pathname.slice(1);
       if(pathname.startsWith('/core/')){directory=path.join(root,'core');relative=pathname.slice(6);}
       if(pathname.startsWith('/templates/')){directory=path.join(root,'templates');relative=pathname.slice(11);}
