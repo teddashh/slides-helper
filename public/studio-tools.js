@@ -1,3 +1,4 @@
+import {parsePageRange,selectExport} from './core/export-selection.js';
 import {renderSlide} from './render.js';
 export async function captureSlide(slide,theme,index=0,total=1,title=''){
  const host=document.createElement('div');host.className='render-audit';const frame=document.createElement('div');frame.className='slide-frame';host.append(frame);document.body.append(host);
@@ -22,18 +23,74 @@ export async function captureSlide(slide,theme,index=0,total=1,title=''){
   return canvas.toDataURL('image/png');
  }finally{if(url)URL.revokeObjectURL(url);host.remove();}
 }
-export function setupSlideExport({getDeck,getSelected,powerPointBlob,download,available,notify,getLanguage}){
- let exporting=false;
- const button=document.createElement('button');button.id='export-slide-pptx';button.textContent=getLanguage()==='zh'?'匯出此頁 PPTX':'Export this slide';document.querySelector('.preview-top>div').append(button);
+export function setupSlideExport({getDeck,getSelected,powerPointBlob,download,filename,available,notify,getLanguage}){
+ const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
+ const button=document.createElement('button'),audience=document.createElement('button');
+ button.id='export-slide-pptx';audience.id='export-audience-pptx';
+ document.querySelector('.preview-top>div').append(button,audience);
+ const dialog=/** @type {HTMLDialogElement} */(document.getElementById('export-options'));
+ const range=/** @type {HTMLInputElement} */(document.getElementById('export-range'));
+ const notes=/** @type {HTMLInputElement} */(document.getElementById('export-include-notes'));
+ const confirm=/** @type {HTMLButtonElement} */(document.getElementById('export-selected'));
+ const status=document.getElementById('export-status');
+ let exporting=false,source;
+ function render(){
+  button.textContent=tr('匯出此頁 PPTX','Export this slide');
+  audience.textContent=tr('觀眾版與選頁…','Audience copy…');
+  const hint=tr('包含講者筆記','Includes speaker notes');
+  button.title=hint;document.getElementById('export-pptx').title=hint;
+  button.disabled=audience.disabled=exporting||!available();
+ }
  button.addEventListener('click',async()=>{
-  if(!available())return notify(getLanguage()==='zh'?'此功能需要啟動本機版。':'Start the local app to export PowerPoint.');
-  const original=getDeck(),index=getSelected(),slide=original?.slides[index];if(!slide||exporting)return;
-  exporting=true;button.disabled=true;
+  if(exporting||!available())return;
+  const original=getDeck(),page=getSelected()+1;
+  exporting=true;render();
   try{
-   const deck={schemaVersion:1,id:crypto.randomUUID(),title:slide.title,theme:original.theme,revision:0,slides:[slide]};
-   download(await powerPointBlob(deck),`slide-${index+1}.pptx`);
-  }catch(error){notify(error.message);}finally{exporting=false;button.disabled=!available();}
- });return {render:()=>{button.textContent=getLanguage()==='zh'?'匯出此頁 PPTX':'Export this slide';button.disabled=exporting||!available();}};
+   const copy=selectExport(original,String(page),{includeNotes:true});
+   download(await powerPointBlob(copy),`slide-${page}.pptx`);
+  }catch(error){notify(error.message);}finally{exporting=false;render();}
+ });
+ function preview(){
+  const total=source.slides.length;
+  let count=0;
+  try{count=parsePageRange(range.value,total).length;}catch{ /* Explain the range in the active language below. */ }
+  range.setAttribute('aria-invalid',String(!count));
+  confirm.disabled=!count||exporting;
+  confirm.textContent=notes.checked?tr('下載講者版','Download speaker copy'):tr('下載觀眾版','Download audience copy');
+  status.textContent=!count?tr(`請輸入 1 到 ${total} 之間的有效頁碼或範圍。`,`Enter valid slide numbers or ranges from 1 to ${total}.`):
+   tr(`共選取 ${count} / ${total} 頁，保留原頁碼。`,`${count} of ${total} slides selected. Original page numbers are kept.`);
+ }
+ audience.addEventListener('click',()=>{
+  if(exporting||!available())return;
+  source=getDeck();
+  const total=source.slides.length;
+  document.getElementById('export-heading').textContent=tr('選頁匯出 PowerPoint','Export selected slides');
+  document.getElementById('export-range-label').textContent=tr('頁碼','Slide numbers');
+  document.getElementById('export-range-hint').textContent=tr('例如 1, 3-5。依原簡報順序匯出，重複頁只保留一次。','Use 1, 3-5 for individual slides and ranges. Each slide appears once in deck order.');
+  document.getElementById('export-notes-label').textContent=tr('包含所選頁面的講者筆記','Include speaker notes for selected slides');
+  document.getElementById('export-privacy').textContent=tr('觀眾版不含筆記。兩種版本均不含演練分段講稿。一般匯出與單頁匯出會保留筆記。','The audience copy omits notes. Both copies exclude rehearsal scripts. The regular and single-slide exports keep notes.');
+  document.getElementById('export-cancel').textContent=tr('取消','Cancel');
+  range.value=total===1?'1':'1-'+total;notes.checked=false;
+  preview();dialog.showModal();range.select();
+ });
+ range.addEventListener('input',preview);notes.addEventListener('change',preview);
+ document.getElementById('export-cancel').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{source=undefined;});
+ dialog.querySelector('form').onsubmit=async event=>{
+  event.preventDefault();
+  if(exporting||confirm.disabled)return;
+  exporting=true;render();
+  confirm.disabled=range.disabled=notes.disabled=true;
+  status.textContent=tr('正在準備 PowerPoint…','Preparing PowerPoint…');
+  try{
+   const copy=selectExport(source,range.value,{includeNotes:notes.checked});
+   const name=filename(notes.checked?'speaker.pptx':'audience.pptx');
+   const blob=await powerPointBlob(copy);
+   if(dialog.open){download(blob,name);dialog.close();}
+  }catch(error){status.textContent=error.message;}
+  finally{exporting=false;confirm.disabled=range.disabled=notes.disabled=false;render();}
+ };
+ return {render};
 }
 
 export async function captureStoryboard(deck,theme,pages,signal){

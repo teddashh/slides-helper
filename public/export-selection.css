@@ -1,0 +1,15 @@
+.preview-top>div:has(#export-audience-pptx){display:flex;gap:var(--s1);flex-wrap:wrap}
+#export-options{max-width:510px}
+#export-options h2{margin:0 0 var(--s4)}
+#export-options label{margin-bottom:var(--s1);font-weight:600}
+#export-options p{margin:var(--s1) 0}
+#export-range{font-variant-numeric:tabular-nums}
+#export-range[aria-invalid=true]{border-color:var(--accent)}
+#export-options #export-status{padding-bottom:var(--s4);border-bottom:1px solid var(--line);margin-bottom:var(--s4);color:var(--ink)}
+#export-options:has([aria-invalid=true]) #export-status{color:var(--accent)}
+#export-include-notes{accent-color:var(--accent)}
+@media(max-width:560px){
+ #export-options{padding:var(--s4)}
+ #export-options .dialog-actions{flex-wrap:wrap}
+ #export-options button{min-height:44px}
+}

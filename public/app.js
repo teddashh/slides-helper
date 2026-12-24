@@ -425,6 +425,7 @@ async function probeServer() {
       visualImport = serverAvailable && health.visualImport === true;
     } catch { serverAvailable = false; visualImport = false; }
     $('connection').textContent = t(serverAvailable ? 'server' : 'local');
+    slideExportUI?.render();
   })();
   try { await serverProbe; } finally { serverProbe = null; }
 }
@@ -850,7 +851,7 @@ async function init() {
   themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
   addHistoryControls();
-  slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,powerPointBlob,download,available:()=>STATIC_MODE||serverAvailable,notify:toast,getLanguage:()=>language});
+  slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,powerPointBlob,download,filename,available:()=>STATIC_MODE||serverAvailable,notify:toast,getLanguage:()=>language});
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');

@@ -1,4 +1,5 @@
 import {validateDeck} from './deck.js';
+import {readExportPages} from './export-selection.js';
 import {composeSlide} from './design.js';
 import {addNativeTable,addNativeChart,finishNativeChart} from './native-pptx.js';
 import {iconSVG} from './icons.js';
@@ -26,13 +27,14 @@ async function linkImages(zip,page,images){
 // Node and Pages render the same DrawingML. Only dependency loading and image IO vary.
 export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadImage,themes}){
   const deck=validateDeck(value),theme=themes.find(t=>t.id===deck.theme)||fallback;
+  const source=readExportPages(value.exportPages,deck.slides.length);
   const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='';pptx.subject='Presentation';pptx.title=deck.title;pptx.company='';
   pptx.theme={headFontFace:theme.font||'Georgia',bodyFontFace:'Arial'};
   // Repeating legends use identical DrawingML. Keep just the latest entry per
   // icon slot so shape IDs remain valid and the cache cannot grow per slide.
   const replacements=[],lastIcons=[],media=new Map();
   for(const [index,item]of deck.slides.entries()){
-    const slide=pptx.addSlide(),scene=composeSlide(item,theme,index,deck.slides.length,deck.title);
+    const slide=pptx.addSlide(),scene=composeSlide(item,theme,source?source.pages[index]-1:index,source?.total??deck.slides.length,deck.title);
     slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false,chart,tableId;const icons=[],images=[];
     for(const node of scene.nodes){
       const box={x:node.x/96,y:node.y/96,w:node.w/96,h:node.h/96};

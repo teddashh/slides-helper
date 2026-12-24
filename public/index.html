@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="簡報小幫手：素材、大綱、逐頁設計、圖示、審查與演練。核心流程免 GPU、免 API 金鑰。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./regions.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="簡報小幫手：素材、大綱、逐頁設計、圖示、審查與演練。核心流程免 GPU、免 API 金鑰。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./regions.css"><link rel="stylesheet" href="./export-selection.css"></head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">跳到主要內容</a>
 <header class="masthead"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">簡</span><span data-i18n="brand">簡報小幫手</span><small>SLIDES HELPER</small></a><div class="header-actions"><span id="connection" class="connection"></span><button id="language" disabled class="quiet" lang="en">English</button><a class="quiet" href="https://github.com/teddashh/slides-helper" target="_blank" rel="noopener">GitHub ↗</a></div></header>
@@ -34,6 +34,17 @@
 </main>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <input id="file-input" type="file" accept=".json,.md,.markdown,.txt,.pptx" hidden>
+<dialog id="export-options" aria-labelledby="export-heading">
+<form>
+<h2 id="export-heading"></h2>
+<label><span id="export-range-label"></span><input id="export-range" autofocus autocomplete="off" maxlength="1200" aria-describedby="export-range-hint export-status"></label>
+<p id="export-range-hint"></p>
+<p id="export-status" role="status"></p>
+<label class="inline-label"><input type="checkbox" id="export-include-notes" aria-describedby="export-privacy"><span id="export-notes-label"></span></label>
+<p id="export-privacy"></p>
+<div class="dialog-actions"><button type="button" id="export-cancel"></button><button type="submit" class="primary" id="export-selected"></button></div>
+</form>
+</dialog>
 <dialog id="markdown-dialog"><form method="dialog"><div class="section-head"><h2 data-i18n="markdown">貼上 Markdown</h2><button value="cancel" class="quiet" aria-label="Close">×</button></div><p data-i18n="markdownHint">用 # 表示標題、--- 分頁。用 ??? 分隔講稿。</p><textarea id="markdown-text" rows="12" aria-label="Markdown"># 一個值得分享的想法
 
 讓觀眾記住一件事。
