@@ -177,7 +177,10 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
  function aiControls(stage,payload,label){
   if(!externalServices)return;
   const box=make('details','','ai-stage');box.append(make('summary',label));
-  box.append(make('p',tr('送出後，本階段素材與簡報內容將傳至 OpenRouter 免費模型；視覺審查與改稿會傳送目前投影片截圖、相關修改指示及審查意見，參考設計會傳送選取的圖片。金鑰只留在頁面記憶體。','This stage sends source and slide content to OpenRouter free models. Review and redesign include the rendered slide, recent instructions and review notes; reference redesign includes your selected image. The key stays in page memory.'),'small'));
+  const disclosure=stage==='review'||stage==='proof'
+   ?tr('伺服器會收到整份專案。送往 OpenRouter 免費模型的內容限於選取頁面的畫面、頁碼和本次指示。修正時會附上本輪問題及版面類型。請檢查畫面上的敏感資訊。','The server receives the project. OpenRouter free models receive the selected page images, page numbers and these instructions. Repairs add current findings and layout type. Check for sensitive information visible on the page.')
+   :tr('本階段的素材與簡報內容可能包含講稿。送出後會交給 OpenRouter 免費模型。改稿會附上目前頁面、相關指示和審查意見，參考設計會附上所選圖片。','OpenRouter free models receive source and slide content for this stage, which can include speaker notes. Redesign includes the current slide, relevant instructions and findings, plus any reference image you select.');
+  box.append(make('p',disclosure+tr(' 金鑰隨請求送出，頁面只暫存在記憶體。',' Your key is sent with the request and held in page memory.'),'small'));
   const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{
    key=credential.input.value;
    for(const input of panel.querySelectorAll('.ai-stage input[type=password]'))if(input!==credential.input)input.value=key;
