@@ -196,7 +196,7 @@ export function revisePlannedSlide(slide,previous,plan,input){
    plan.imageSourceId!==previous.imageSourceId;
  if(slide.image&&(pointsChanged||layoutChanged))throw new WorkflowError('Convert the image slide to an editable slide first.');
  let next={...slide,title:plan.title};
- if(slide.regions?.length && slide.title!==plan.title)next.regions=mapAreaText(slide,next);
+ if(slide.regions?.length && slide.title!==plan.title)next.regions=mapAreaText(slide,next,false);
  if(previous.intent!==plan.intent&&slide.notes===previous.intent)next.notes=plan.intent;
  if(layoutChanged){
   const generated=designFromPlan(plan,input);
@@ -402,7 +402,7 @@ function numericEvidence(slide){
 }
 // A line boundary in the extracted text may separate two unrelated cells.
 // Refuse ambiguous remapping rather than shifting translated numbers across columns.
-function mapAreaText(slide,copy){
+function mapAreaText(slide,copy,protectData=true){
  const lines=copy.body.split('\n');
  let used=0;
  const areas=slide.regions.map(region=>{
@@ -414,6 +414,10 @@ function mapAreaText(slide,copy){
   return {...region,text};
  });
  if((used||copy.body)&&used!==lines.length)throw new WorkflowError('Keep the original line breaks for imported PowerPoint areas.');
+ if(protectData){
+  const numbers=value=>(value.match(/[+−-]?\d+(?:[.,]\d+)*[%％]?/g)||[]).map(token=>token.replaceAll(',','').replace('−','-').replace('％','%')).join('|');
+  if(areas.some((area,i)=>numbers(area.text)!==numbers(slide.regions[i].text)))throw new WorkflowError('Keep numeric evidence in its original PowerPoint area.');
+ }
  return areas;
 }
 export function setLanguageVariant(value,variant){
@@ -450,7 +454,6 @@ export function applyAIDesign(value,answer,index,options={}){
  if(old.image){
   if(!old.regions?.length){deck.slides[target]=old;continue;}
   const next=deck.slides[target];
-  if(numericEvidence({...old,title:next.title,body:next.body})!==numericEvidence(old))throw new WorkflowError('Keep numeric evidence intact in imported pages.');
   deck.slides[target]={...old,title:next.title,body:next.body,notes:next.notes,regions:mapAreaText(old,next)};
   continue;
  }

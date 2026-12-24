@@ -37,6 +37,8 @@ test('translations and outline titles change visible areas without sending super
  assert.equal(slide.regions[0].text,'Survey');
  const renamed=revisePlannedSlide(slide,plan,{...plan,title:'Poll'},deck.workflow.input);
  assert.equal(renamed.regions[0].text,'Poll');
+ variant.slides[0].body='42\n訪客';
+ assert.throws(()=>setLanguageVariant(deck,variant),/numeric evidence/);
  variant.slides[0].body='訪客 42';
  assert.throws(()=>setLanguageVariant(deck,variant),/line breaks/);
  assert.throws(()=>redesignSlide(deck,0),/reflow/i);
