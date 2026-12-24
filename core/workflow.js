@@ -1,7 +1,7 @@
 import {availableLayouts,planReferences,DIRECTIONS} from './direction.js';
 export {availableLayouts} from './direction.js';
 import {createDeck,createSlide,validateDeck} from './deck.js';
-import {dataBody,supportsNativeData,compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
+import {lineMarker,dataBody,supportsNativeData,compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
 const clone=value=>structuredClone(value);
@@ -91,7 +91,7 @@ export function syncItemText(slide,before){
  const body=lines.map((line,i)=>{
   const item=items[i];
   if(itemText(item)===itemText(previous[i]))return line;
-  const prefix=line.match(/^\s*(?:[-*•]\s*)?/)?.[0]||'';
+  const prefix=line.match(lineMarker)?.[0]||'';
   const separator=line.includes('：')?'：':': ';
   return prefix+item.label+(item.detail?separator+item.detail:'');
  }).join('\n');
@@ -267,7 +267,7 @@ function coverage(deck){
  const fact=part=>normalize(String(part).replace(/[:：]/g,' '));
  const visible=fact(scenes.flatMap(scene=>scene.nodes.filter(node=>node.type==='text').map(node=>node.text)).join(' '));
  return deck.workflow.input.sources.filter(source=>source.priority==='must').map(source=>{
-  const missing=units(source.text).filter(part=>!visible.includes(fact(part)));
+  const missing=units(source.text).filter(part=>!visible.includes(fact(part.replace(lineMarker,''))));
   if(source.image&&!scenes.some(scene=>scene.nodes.some(node=>node.type==='image'&&node.image===source.image)))missing.push('Required source image is missing');
   return {sourceId:source.id,covered:missing.length===0,missing};
  });

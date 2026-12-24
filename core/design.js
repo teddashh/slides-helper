@@ -100,9 +100,11 @@ export function editMetric(item,field,text){
   if(next)item.value=Number(next[1]);else if(source)delete item.value;
  }
 }
+// A minus belongs to a number. Only strip an actual list or heading marker.
+export const lineMarker=/^\s*(?:(?:[-*]|#{1,6})\s+|•\s*)?/;
 export function designSlide(slide,composition='editorial'){
  const body=String(slide.body||'');
- let lines=body.split('\n').map(s=>s.replace(/^[-*•]\s*/, '').trim()).filter(Boolean);
+ let lines=body.split('\n').map(s=>s.replace(lineMarker, '').trim()).filter(Boolean);
  if(lines.length>24||lines.some(line=>line.length>1000))lines=body.match(/[\s\S]{1,900}/g)||[];
  const items=lines.map(line=>{const parsed=line.match(/^([^：:]{1,120})(?:：\s*|:\s+)([\s\S]*)$/);const match=parsed&&!( /\d$/.test(parsed[1])&&/^\d/.test(parsed[2]) )?parsed:null;return {label:match?match[1]:line.slice(0,120),detail:match?match[2]:line.slice(120)};});
  const result=/** @type {any} */({composition,eyebrow:'',summary:'',items:items.slice(0,24)});
