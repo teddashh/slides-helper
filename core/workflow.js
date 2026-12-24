@@ -17,14 +17,63 @@ function suggestLayout(text,index){
  if(/roadmap|timeline|時程|里程碑|季度|月份/i.test(text))return 'timeline';
  return ['editorial','icon-grid','comparison'][index%3];
 }
-function makeOutline(input,ordered){
+// Preserve the author's sections when the page count is automatic. Keep each
+// heading with its evidence when comparing different narrative orders.
+function noteGroups(input){
+ if(input.lengthMode!=='auto'||input.sources.length)return;
+ const [first,...lines]=input.brief.trim().split(/\r?\n/).map(line=>line.trim());
+ if(!lines.length||first.length>180||/^([-*]\s|•)/.test(first))return;
+ const title=first.replace(/^#{1,6}\s+/,'');
+ const groups=[];
+ let heading='',points=[],weight=0;
+ function flush(){
+  if(points.length)groups.push({heading,points});
+  points=[];weight=0;
+ }
+ for(const line of lines){
+  const section=line.match(/^#{1,6}\s+(.{1,180})$/)||line.match(/^([^：:]{1,45})[：:]$/);
+  if(section){
+   if(heading&&!points.length)return;
+   flush();heading=section[1];continue;
+  }
+  if(!line){flush();continue;}
+  const clean=line.replace(lineMarker,'');
+  if(!clean||clean.length>1500)return;
+  const entries=clean.length>160?units(clean):[clean];
+  for(const point of entries){
+   if(points.length===4||weight+point.length>280)flush();
+   points.push(point);weight+=point.length;
+  }
+ }
+ if(heading&&!points.length)return;
+ flush();
+ if(!groups.length||groups.length>=WORKFLOW_LIMITS.slides)return;
+ return {title,groups};
+}
+
+function noteLayout(heading,points,purpose){
+ if(points.every(point=>/^[^:：]{1,120}(?:：\s*|:\s+)-?\d+(?:\.\d+)?\s*[%％]?$/.test(point)))return 'metrics';
+ if(points.length===1||points.some(point=>point.length>70))return 'editorial';
+ if(/時程|季度|里程碑|timeline|roadmap/i.test(heading))return 'timeline';
+ if(/下一步|流程|步驟|next steps|process/i.test(heading)||purpose==='training')return 'process';
+ if(points.length===2&&/對照|比較|選擇|方案|compare|options/i.test(heading))return 'comparison';
+ return 'icon-grid';
+}
+
+function makeOutline(input,ordered,notes=null,strategy='narrative'){
  const cover=input.targetLength>1,count=input.targetLength-(cover?1:0);
- const topic=units(input.brief)[0];
+ const topic=notes?.title||units(input.brief)[0];
  const title=(topic||input.sources[0]?.title||'Untitled presentation').slice(0,180);
  const zh=input.language==='zh'||(input.language!=='en'&&/\p{Script=Han}/u.test(input.brief||ordered[0]?.text||title));
  const useOriginal=name=>zh?`保留「${name}」原圖與原始數據。`:`Use the supplied image unchanged: ${name}`;
  // A short opening topic already occupies the cover. Keep numbers, source
  // evidence and anything needed to fill the requested page count in the body.
+ const sections=notes?.groups.slice();
+ if(sections&&strategy!=='narrative'){
+  const lead=strategy==='action'?/next|action|should|決策|行動|下一步|做法|試行/i:/\d/;
+  const rank=section=>Number(lead.test([section.heading,...section.points].join(' ')));
+  sections.sort((a,b)=>rank(b)-rank(a));
+ }
  const groups=Array.from({length:count},()=>[]);
  ordered.forEach((unit,index)=>groups[Math.floor(index*count/ordered.length)].push(unit));
  if(cover&&topic&&topic.length<=64&&!/[\d%％]/.test(topic)){
@@ -43,11 +92,12 @@ function makeOutline(input,ordered){
   layout:'cover',pinned:true,sourceIds:[]
  });
  for(let i=0;i<count;i++){
-  const group=groups[i],points=group.map(unit=>unit.text);
-  const heading=(points[0]||title).replace(/^#+\s*/,'').slice(0,120);
+  const group=groups[i],section=sections?.[i];
+  const points=section?.points??group.map(unit=>unit.text);
+  const heading=section?(section.heading||(zh?'重點整理':'Key points')+(count>1?' · '+(i+1):'')):(points[0]||title).replace(/^#+\s*/,'').slice(0,120);
   const sourceIds=[...new Set(group.map(unit=>unit.sourceId).filter(Boolean))];
   const imageSource=input.sources.find(source=>source.image&&sourceIds.includes(source.id));
-  const layout=imageSource?'image':suggestLayout(points.join(' '),i);
+  const layout=imageSource?'image':section?noteLayout(heading,points,input.purpose):suggestLayout(points.join(' '),i);
   const diagram=compositionLabel(imageSource?'editorial':layout,zh?'zh':'en');
   result.push({
    id:globalThis.crypto.randomUUID(),title:heading,intent:points.join(' ').slice(0,1000),
@@ -68,11 +118,13 @@ function makeOutline(input,ordered){
 }
 export function startWorkflow(value,theme='editorial'){
  const input=validateInput(value);if(!input.brief.trim()&&!input.sources.some(source=>source.text.trim()||source.image))throw new WorkflowError('Add a brief or source material');
- const all=materialUnits(input),pages=input.targetLength-(input.targetLength>1?1:0);
- if(all.length<pages){const phrases=all.flatMap(unit=>unit.text.split(/(?<=[,，;；:：])\s*/u).filter(Boolean).map(text=>({...unit,text})));if(phrases.length>=pages)all.splice(0,all.length,...phrases);}
- if(all.length<pages)throw new WorkflowError(`The source supports ${Math.max(1,all.length)} content pages. Add material or choose at most ${Math.max(1,all.length)+(input.targetLength>1?1:0)} slides.`);
+ const notes=noteGroups(input);
+ if(notes)input.targetLength=notes.groups.length+1;
+ const all=notes?[]:materialUnits(input),pages=input.targetLength-(input.targetLength>1?1:0);
+ if(!notes&&all.length<pages){const phrases=all.flatMap(unit=>unit.text.split(/(?<=[,，;；:：])\s*/u).filter(Boolean).map(text=>({...unit,text})));if(phrases.length>=pages)all.splice(0,all.length,...phrases);}
+ if(!notes&&all.length<pages)throw new WorkflowError(`The source supports ${Math.max(1,all.length)} content pages. Add material or choose at most ${Math.max(1,all.length)+(input.targetLength>1?1:0)} slides.`);
  const strategies=[{id:'narrative',label:'Narrative',summary:'Follow the supplied material in its original order.',ordered:all},{id:'evidence',label:'Evidence first',summary:'Lead with mandatory evidence and numeric facts, then supporting context.',ordered:[...all].sort((a,b)=>Number(Boolean(b.sourceId&&input.sources.find(s=>s.id===b.sourceId)?.priority==='must'))-Number(Boolean(a.sourceId&&input.sources.find(s=>s.id===a.sourceId)?.priority==='must'))||Number(/\d/.test(b.text))-Number(/\d/.test(a.text)))},{id:'action',label:'Action first',summary:'Lead with decisions and actions, keeping all source content.',ordered:[...all].sort((a,b)=>Number(/next|action|should|must|plan|應|必須|建議|下一步|計畫/i.test(b.text))-Number(/next|action|should|must|plan|應|必須|建議|下一步|計畫/i.test(a.text)))}];
- const proposals=strategies.map(strategy=>({id:strategy.id,label:strategy.label,summary:strategy.summary,slides:makeOutline(input,strategy.ordered)})),deck=createDeck(proposals[0].slides[0].title,theme);
+ const proposals=strategies.map(strategy=>({id:strategy.id,label:strategy.label,summary:strategy.summary,slides:makeOutline(input,strategy.ordered,notes,strategy.id)})),deck=createDeck(proposals[0].slides[0].title,theme);
  deck.workflow={version:1,stage:'outline',engine:'local',input,proposals,selectedProposal:0,outline:clone(proposals[0].slides),reports:[],sourceCoverage:[],versions:{},variants:[],log:[]};
  log(deck.workflow,'outline','Created three rules-based proposals from the supplied material.');return validateDeck(deck);
 }

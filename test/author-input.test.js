@@ -20,3 +20,37 @@ test('a negative plain-text value stays visible and an edit does not reattach a 
  const changed=structuredClone(deck.slides);changed[1].design.items[0].label='10% readers';
  assert.equal(replaceWorkflowSlides(deck,changed).slides[1].body,'10% readers\n+50% visitors');
 });
+test('automatic notes keep headings and bullets together even when a proposal changes the order',()=>{
+ const brief='# 2026 書站改造\n## 問題\n- 動線不清\n- 燈光太暗\n## 下一步\n- 增設指標\n- 新增閱讀燈\n## 本週數據\n來客數：42\n回訪率：-20%';
+ const source=startWorkflow({brief,targetLength:0});
+ assert.equal(source.title,'2026 書站改造');
+ assert.equal(source.workflow.input.brief,brief);
+ assert.equal(source.workflow.input.targetLength,4);
+ for(const {slides} of source.workflow.proposals){
+  assert.equal(slides.length,4);
+  assert.deepEqual(slides.find(s=>s.title==='問題').keyPoints,['動線不清','燈光太暗']);
+  assert.equal(slides.find(s=>s.title==='下一步').layout,'process');
+ }
+ assert.equal(source.workflow.proposals[1].slides[1].title,'本週數據');
+ assert.equal(source.workflow.proposals[2].slides[1].title,'下一步');
+ const deck=approveOutline(source);
+ assert.deepEqual(deck.slides[3].design.items.map(i=>i.value),[42,-20]);
+ assert.equal(deck.slides[3].design.composition,'metrics');
+ assert.ok(deck.workflow.reports.every(r=>r.passed));
+});
+test('paste a title and short notes without duplicating the title or splitting timestamps',()=>{
+ const brief='2026 年書站計畫\n現況：早上 09:30 開門\n做法：改善公告\n目標：提升 10%\n下一步：試行一個月';
+ const deck=approveOutline(startWorkflow({brief,targetLength:0}));
+ assert.equal(deck.slides[0].design.composition,'cover');
+ assert.equal(deck.slides[0].title,'2026 年書站計畫');
+ assert.ok(deck.slides.length>=2);
+ assert.equal(deck.slides.slice(1).map(s=>s.body).join('\n'),brief.split('\n').slice(1).join('\n'));
+ assert.equal(startWorkflow({brief,targetLength:1}).workflow.outline.length,1);
+});
+test('a report with paragraphs or many points keeps the entire submitted text in the editable body',()=>{
+ for(const points of [['Day one.','Day two.','Day three.'],Array.from({length:15},(_,i)=>'Update '+(i+1))]){
+  const deck=approveOutline(startWorkflow({brief:'Team update\n'+points.join('\n'),targetLength:'auto'}));
+  assert.equal(deck.slides.slice(1).map(s=>s.body).join('\n'),points.join('\n'));
+  assert.ok(deck.slides.slice(1).every(s=>s.design.items.length<=4));
+ }
+});
