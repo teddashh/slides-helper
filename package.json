@@ -1,6 +1,6 @@
 {
   "name": "slides-helper",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "簡報小幫手: create, rehearse, and present without a GPU",
   "type": "module",
   "engines": {
