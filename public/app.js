@@ -1,3 +1,4 @@
+import {chooseImportMode,regionEditor} from './regions.js';
 import {updateSlideBody} from './core/design.js';
 import {isFinalized, reopenWorkflow, replaceWorkflowSlides, updateSpeaker} from './core/workflow.js';
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
@@ -378,7 +379,28 @@ function renderEditor() {
   $('sync-deck').title = serverAvailable ? '' : t('serverNeeded');
   renderPreview(); updateUndo(); renderHistory();
   $('slide-title').disabled = Boolean(slide.image); $('slide-body').disabled = Boolean(slide.image); $('layout').disabled = Boolean(slide.image);
-  if ($('convert-slide')) $('convert-slide').hidden = !slide.image;
+  const regions = slide.regions && !isFinalized(deck);
+  const preview = $('preview');
+  preview.onclick = null;
+  $('author-fields').querySelector('.region-editor')?.remove();
+  for (const id of ['slide-title','slide-body']) $(id).closest('label').hidden = Boolean(regions);
+  if (regions) {
+    clearTimeout(inputUndoTimer); inputUndoTimer = 0;
+    const panel = regionEditor(preview, currentSlide, next => {
+      if (!inputUndoTimer) remember();
+      clearTimeout(inputUndoTimer);
+      inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700);
+      if (deck.workflow && !pendingSlideBase) pendingSlideBase = clone(deck);
+      deck.slides[selected] = next;
+      scheduleSave();
+      renderPreview();
+    }, language === 'zh');
+    $('author-fields').prepend(panel);
+  }
+  if ($('convert-slide')) {
+    $('convert-slide').hidden = !slide.image;
+    $('convert-slide').textContent = language === 'zh' ? '抽取文字重新排版' : 'Reflow as text';
+  }
   stageUI();
   if (!isFinalized(deck) && $('workflow')?.hidden) iconUI?.render();
   slideExportUI?.render();
@@ -445,7 +467,10 @@ async function importFile(file) {
   try {
     let candidate;
     if (/\.pptx$/i.test(file.name)) {
+      if (!serverAvailable) await probeServer();
       if (!serverAvailable) return toast(t('serverNeeded'));
+      const mode = visualImport ? await chooseImportMode(language === 'zh') : 'text';
+      if (!mode) return;
       if (!visualImport && !await confirmAction(language === 'zh' ? '以可編輯文字匯入？' : 'Import editable text?', language === 'zh' ? '本機未安裝 LibreOffice。文字模式會保留標題、文字與講稿，但不保留原有圖片、圖表與版面。' : 'LibreOffice is not installed. Text mode preserves titles, text, and notes, but not original images, charts, or layout.', language === 'zh' ? '匯入文字' : 'Import text')) return;
       const progress = element('dialog'); progress.id = 'import-progress';
       const message = element('p', t('importWorking')); message.setAttribute('role', 'status');
@@ -453,7 +478,7 @@ async function importFile(file) {
       const controller = new AbortController();
       cancel.addEventListener('click', () => controller.abort()); progress.addEventListener('cancel', () => controller.abort());
       progress.append(message, cancel); document.body.append(progress); progress.showModal();
-      try { candidate = await (await api(`import/pptx?mode=${visualImport ? 'visual' : 'text'}`, { method: 'POST', headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }, body: file, signal: controller.signal }, visualImport ? 130000 : 20000)).json(); }
+      try { candidate = await (await api(`import/pptx?mode=${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }, body: file, signal: controller.signal }, visualImport ? 130000 : 20000)).json(); }
       finally { progress.close(); progress.remove(); }
       if (!visualImport) toast(language === 'zh' ? '已匯入標題、文字與講稿，並套用可編輯版型。' : 'Titles, text, and notes imported into editable layouts.');
     } else if (/\.(?:md|markdown|txt)$/i.test(file.name)) candidate = fromMarkdown(await file.text());
@@ -564,6 +589,7 @@ function broadcast(extra = {}) {
   if (extra.ended) { channel.postMessage({type:'slide',ended:true}); return; }
   const slide = {...currentSlide(), notes:''};
   delete slide.sections;
+  if (slide.regions) slide.regions = slide.regions.map(region => ({ ...region, original: region.text }));
   channel.postMessage({ type: 'slide', slide, theme: currentTheme(), index: selected, total: deck.slides.length, title: deck.title, ...extra });
 }
 function openAudience() {
@@ -599,7 +625,7 @@ function addHistoryControls() {
   const suggest = element('button', t('suggest')); suggest.id = 'suggest-layout'; suggest.dataset.i18n = 'suggest';
   suggest.addEventListener('click', () => { const layouts = ['bullets','split','quote','title','section']; const index = layouts.indexOf(currentSlide().layout); changeSlide({ layout: layouts[(index + 1) % layouts.length] }, { full: true }); toast(t('suggested')); });
   const convert = element('button', language === 'zh' ? '轉為可編輯排版' : 'Convert to editable layout'); convert.id = 'convert-slide'; convert.hidden = true;
-  convert.addEventListener('click', () => { const slide = { ...currentSlide() }; delete slide.image; commitSlides(deck.slides.map((item, index) => index === selected ? slide : item), selected, { full: true }); });
+  convert.addEventListener('click', () => { const slide = { ...currentSlide() }; delete slide.image; delete slide.regions; delete slide.lockedRegions; commitSlides(deck.slides.map((item, index) => index === selected ? slide : item), selected, { full: true }); });
   const remoteLabel = element('label'), remoteText = element('span', t('serverVersion')); remoteText.dataset.i18n = 'serverVersion';
   const remoteSelect = element('select'); remoteSelect.id = 'server-versions'; remoteLabel.append(remoteText, remoteSelect);
   const load = element('button', t('loadVersions')); load.id = 'load-versions'; load.dataset.i18n = 'loadVersions';

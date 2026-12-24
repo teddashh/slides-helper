@@ -165,7 +165,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
     const mid=(lo+hi)/2;
     if(fits(mid))lo=mid;else hi=mid;
    }
-   text(content,x,y,w,h,lo,{regionIndex,font,color,bold,align,min:lo});
+   text(content,x,y,w,h,lo,{regionIndex,role:region.role,font,color,bold,align,min:lo});
   }
  }
  else if(['cover','section'].includes(composition)){

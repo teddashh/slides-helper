@@ -1,0 +1,12 @@
+#pptx-mode{width:min(540px,94vw)}
+#pptx-mode [data-import-mode]{display:block;width:100%;text-align:left;white-space:normal;margin:12px 0;padding:16px 20px}
+#pptx-mode [data-import-mode=editable]{background:var(--accent-soft);border-color:var(--accent)}
+#pptx-mode span{display:block;color:var(--muted);margin-top:4px;font-size:14px}
+.region-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-block:16px}
+.region-editor p{margin:0;font-size:14px}
+.region-editor button{justify-self:start}
+.region-editor :is(select,textarea){max-width:100%;width:100%;min-width:0}
+.region-editor [role=alert]{color:var(--accent)}
+.region-editor [role=alert]:empty{display:none}
+#editor[data-stage=design] #preview [data-region],#workflow-preview [data-region]{cursor:text;pointer-events:all}
+#editor[data-stage=design] #preview [data-region]:hover,#workflow-preview [data-region]:hover{outline:2px dashed var(--accent);outline-offset:4px}

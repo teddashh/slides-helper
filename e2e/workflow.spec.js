@@ -88,6 +88,7 @@ test('PPTX visual import keeps the slide image and editable notes',async({page})
  const downloaded=page.waitForEvent('download');await page.locator('#export-pptx').click();
  const file=await(await downloaded).path();await page.locator('#back').click();
  await page.locator('#file-input').setInputFiles({name:'import.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:await readFile(file)});
+ await page.locator('[data-import-mode=visual]').click();
  await expect(page.locator('#editor')).toBeVisible({timeout:125000});
  await expect(page.locator('#preview img')).toBeVisible();
  await expect(page.locator('#slide-title')).toBeDisabled();
