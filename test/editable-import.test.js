@@ -77,3 +77,27 @@ test('import does not flatten rich text, transparent runs or rotated content int
   assert.doesNotMatch(background,/Budget/);
   for(const content of ['Revenue','Faint','Rotated'])assert.ok(background.includes(content));
 });
+
+test('hidden tables and obscured text stay out of editable layers, metadata and re-export',async()=>{
+  const pptx=new PowerPoint();
+  const page=pptx.addSlide();
+  const box={x:1,y:1,w:4,h:1};
+  page.addText('Concealed title',{...box,objectName:'slide-title'});
+  page.addShape(pptx.ShapeType.rect,{...box,fill:{color:'FFFFFF'}});
+  page.addText('Visible label',{...box,y:2});
+  page.addTable([['Hidden table']],{...box,y:4});
+  const other=pptx.addSlide();
+  other.addText('Private value',{...box});
+  other.addShape(pptx.ShapeType.rect,{...box,fill:{color:'222222'}});
+  const zip=await JSZip.loadAsync(await pptx.write({outputType:'nodebuffer'}));
+  const path='ppt/slides/slide1.xml';
+  const xml=await zip.file(path).async('string');
+  zip.file(path,xml.replace(/(<p:nvGraphicFramePr>\s*<p:cNvPr) /,'$1 hidden="1" '));
+  const {deck,layers,zip:render}=await readPowerPoint(await zip.generateAsync({type:'nodebuffer'}),true);
+  assert.deepEqual(layers[0].regions.map(r=>r.text),['Visible label']);
+  assert.deepEqual(layers[1].regions,[]);
+  assert.doesNotMatch(JSON.stringify(deck),/Concealed title|Private value|Hidden table/);
+  assert.match(await render.file(path).async('string'),/Concealed title/);
+  const out=await JSZip.loadAsync(await exportPptx(deck));
+  for(const file of out.file(/^ppt\/slides\/slide\d+.xml$/))assert.doesNotMatch(await file.async('string'),/Concealed title|Private value|Hidden table/);
+});
