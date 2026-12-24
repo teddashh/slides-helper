@@ -7,6 +7,12 @@
 <p lang="en">One deck, from source material through design and review to presentation.</p>
 <p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、配音及選用雲端連接器由本機伺服器執行。</p>
 <p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
+<h2>從一段筆記開始 / Start with a note</h2>
+<p><a href="./">回到首頁</a>，按「試用範例」或貼入筆記，第一行寫主題，分段用 <code>## 小標</code>。只有主題時，用工作進度、提案或教學提示補充。貼上 Excel 範圍可改選圖表、表格或文字。</p>
+<p lang="en"><a href="./">Open the app</a> and try the example or paste notes with a title and <code>## Headings</code>. Choose prompts for a progress report, proposal or lesson. For copied spreadsheet cells, choose a chart, table or text.</p>
+<figure><img src="./notes-preview.jpg" width="1440" height="900" alt="筆記、風格和數字頁預覽 / Notes, theme and live preview" style="width:100%;height:auto"></figure>
+<p>翻到第二頁，選風格，按「編輯簡報」。點投影片上的文字或數值修改。按「下載 PPTX」可直接交付草稿，預設移除講者筆記。要加入附件時，選「加入素材與設定」，沿用筆記和風格。若頁數超過素材量，可一鍵改用自動分頁。</p>
+<p lang="en">Go to slide two, select a theme and choose Edit slides. Click text or a value to change it. Download PPTX exports a draft without notes by default. Add sources &amp; settings carries your notes and theme into planning. Switch to automatic length if the content cannot fill the requested count.</p>
 <figure style="margin:2rem 0"><img src="./design-gallery.png" width="1440" alt="十二種主題的可編輯內容頁：比較、時間軸、指標、圖解與圖示 / Editable content slides across twelve themes" style="display:block;width:100%;height:auto;border-radius:12px"><figcaption>12 種風格 · 72 張範例 · 14 種構圖 · 6,870 個通用圖示<br><span lang="en">Actual editable slides, rendered by the app.</span></figcaption></figure>
 <hr><h2>試做一張投影片 / Try one slide</h2>
 <p><a href="./">開啟範例</a>，改標題、貼上圖示，匯出單頁或整份 PPTX。第一次匯出會下載同站元件，檔案在你的瀏覽器中產生。分享前請檢查講稿。</p>
@@ -67,11 +73,13 @@
 <p>JSON 備份保留完整設計流程、來源與版本。文字 PPTX 匯入會重新排版；原版面匯入保留影像與講稿。動畫與嵌入影音不會轉入。瀏覽器清除網站資料會刪除草稿；SQLite 保留最近 50 個伺服器版本。設計流程最多 30 頁，一般簡報最多 200 頁。</p>
 <p lang="en">JSON preserves workflow artifacts, sources, and versions. Text PPTX import reflows content; visual import retains images and notes. Animations and embedded media are not imported. Clearing browser site data removes drafts; SQLite keeps 50 server revisions. Workflows support 30 slides; legacy decks support 200.</p>
 <p>正式放映時，在同一瀏覽器開啟觀眾視窗。觀眾可以看到投影片與畫記，講稿和示範段落只留在講者端。裝置朗讀只用本機語音。</p><p lang="en">During a live presentation, open the audience window in the same browser. It receives the slides and drawings. Scripts and demo sections stay on the speaker’s screen. Device speech uses local voices.</p>
-<p>素材尚未整理完就離開，可再按「開始設計流程」接續，從清單開啟其他草稿，或按「清除這份素材草稿」。已建立的簡報請從簡報庫開啟。重新整理時，超過分頁暫存容量的圖片編輯會改用獨立的 IndexedDB 暫存。離開前請確認已儲存，重要檔案另存 JSON。</p>
-<p lang="en">Select Design a presentation to resume an unfinished brief, choose another saved brief or discard the draft. Open existing decks from the library. Pending image edits that exceed session storage use a separate IndexedDB recovery store. Wait for the saved indicator and keep a JSON backup.</p>
+<p>素材尚未整理完就離開，可再按「加入素材與設定」接續，從清單開啟其他草稿，或按「清除這份素材草稿」。已建立的簡報請從簡報庫開啟。重新整理時，超過分頁暫存容量的圖片編輯會改用獨立的 IndexedDB 暫存。離開前請確認已儲存，重要檔案另存 JSON。</p>
+<p lang="en">Select Add sources &amp; settings to resume an unfinished brief, choose another saved brief or discard the draft. Open existing decks from the library. Pending image edits that exceed session storage use a separate IndexedDB recovery store. Wait for the saved indicator and keep a JSON backup.</p>
 <hr><h2>已驗證 / Verified</h2>
-<p>30 頁視覺審查的模型文字從 923,072 降至 1,281 位元組，不含截圖或送到伺服器的專案。189 項單元／API、89 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
-<p lang="en">For 30 visual checks, model-bound text fell from 923,072 to 1,281 bytes, excluding images and the server-bound project. 189 unit/API and 89 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>390 × 844 手機版素材頁高度由 2,248 降至 1,624 像素，首屏即可建立大綱。中斷第一次寫入後，重整仍能找回原文。</p>
+<p lang="en">At 390 × 844 the material page shrank from 2,248 to 1,624 CSS pixels. Create outline is visible before scrolling. Notes survived a failed first database write and a reload.</p>
+<p>30 頁視覺審查的模型文字從 923,072 降至 1,281 位元組，不含截圖或送到伺服器的專案。197 項單元／API、113 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
+<p lang="en">For 30 visual checks, model-bound text fell from 923,072 to 1,281 bytes, excluding images and the server-bound project. 197 unit/API and 113 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
 <p>30 頁含 480 個圖示的簡報，匯出中位數從 176.85 降至 149.04 毫秒。三頁 Atlas 範例共用一份原圖，檔案縮小 66.5%，逐頁轉圖相同。</p>
 <p lang="en">Median export time for 480 icons across 30 slides fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas file by 66.5% with identical page renders.</p>
 <p>30 頁成品審查重用版面範例後，資料準備與模擬回覆中位數由 221.48 降至 101.92 毫秒。暖機後交錯量測七組，排除轉檔、網路與推論時間。</p>

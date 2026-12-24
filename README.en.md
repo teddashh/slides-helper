@@ -1,8 +1,20 @@
 # Slides Helper · 簡報小幫手
 
-Outline, design and preview a deck before finalizing it. Present the finished deck directly or open a private rehearsal first. No GPU or API key is required for the core workflow.
+Paste notes or spreadsheet cells, preview the slides and click the text to edit it. Download a draft immediately. Present or rehearse after approval. The core workflow needs no GPU or API key.
 
 [Try the demo](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
+
+## Make a three-slide draft
+
+1. On the home screen select **Try an example**, then the right arrow to see slide two. Or paste your own title and notes. Mark sections with `## Heading` to keep each claim with its evidence.
+2. Pick a theme and select **Edit slides**. Click a title, cell or number in the preview to change it. You can undo a change or use the larger text picker on a phone. To reorder first, choose **Review outline**.
+3. Select **Download PPTX**. Choose individual slides or the whole draft. The studio excludes speaker notes by default.
+
+![Home screen with a live preview of the second slide](public/notes-preview.jpg)
+
+**Starting from a topic?** Choose writing prompts for a progress report, proposal or lesson. Unanswered prompts stay out of the slides. Local rules organize the source without sending it to a model. Choose **Add sources & settings** to bring your notes and theme into planning with attachments and a slide count. Review links missing evidence to a slide when possible, otherwise it takes you to the outline.
+
+**Changing layouts?** Compare alternatives using the actual slide on the canvas. Apply or undo a choice. Native spreadsheets, photos and imported page backgrounds keep their dedicated controls.
 
 ![Editable content slides in twelve styles](public/design-gallery.png)
 
@@ -43,7 +55,7 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 
 ![Design studio with the botanical cover, page thumbnails and icon picker](public/design-studio.png)
 
-1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Design a presentation** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
+1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Add sources & settings** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
 2. **Plan the outline.** Compare the three local proposals. Select a page in the sidebar to insert, reorder or remove slides. Link an original image, edit the image and diagram plans and compare layouts with your own content. Pin a composition and choose **Approve outline and design**.
 3. **Design each slide.** Open the [theme picker](docs/theme-picker.png) to compare twelve styles on your cover and a content page. Apply a theme to the whole deck when ready. Edit text, labels, tables and values, replace a component or specify which parts of a reference image to adopt. Going back to reorder the outline retains designs, scripts and versions on unaffected slides.
 4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional free-model screenshot reviews.
@@ -133,7 +145,9 @@ Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface 
 
 Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas deck from 8,060,477 to 2,700,515 bytes. Each rendered page was byte-identical.
 
-All 189 unit/API tests and 89 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+At 390 × 844, the material page shrank from 2,248 to 1,624 CSS pixels. Create outline fits in the first viewport. Median range detection on an 8,008-character input dropped from 101.55 to 0.012 ms. See [verification](docs/VERIFICATION.md).
+
+All 197 unit/API tests and 113 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

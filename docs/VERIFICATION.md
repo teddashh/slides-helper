@@ -2,16 +2,24 @@
 
 Verified 2026-12-24 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
 
-- **189 unit/API tests and 89 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
+- **197 unit/API tests and 113 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
 - All twelve static templates completed review, approval and private practice at 390, 768 and 1440 px. A two-tab test blocks an IndexedDB write during an immediate reload and verifies the recovered draft. Tests also cover silent draft preview, direct page correction, approval after reload, private practice isolation and the omission of scripts from audience messages.
 - Acceptance covers material → competing outlines → editable plans → design → review → versions → bilingual editions → finalization → presentation. Additional paths cover existing rich-deck adoption, structural edit reconciliation, required sources, component replacement, icon copy/paste, all AI stages, single-slide export, talk/demo scripts, and WAV playback/download.
 - CPU tests exercise actual LibreOffice/Poppler conversions, disconnect cancellation and child reaping, malformed archives, input/output limits, and three consecutive cancelled PDF subprocesses. SQLite tests cover conflicts, revision history, and isolation. Browser tests cover cross-tab drafts, oversized edits followed by reload, audience privacy, and drawing replay.
 - NotebookLM tests cover owner-scoped credentials, imports, task generation/polling/resumption/cancellation, global process admission and transient retry. The installed `notebooklm-py` 0.8.7 API and CLI were inspected; a real Python adapter ran against an offline fake package. No real Google session was used.
 - All 6,870 catalog icons passed native-vector conversion validation. All 72 example slides passed layout-bounds checks. A real LibreOffice-rendered PPTX, twelve-theme content contact sheet, icon picker, workflow editor, and mobile NotebookLM panel were inspected.
 - Browser/server rendering shares scene geometry. A screenshot regression verifies that local theme artwork survives the actual PNG capture used by visual review.
-- The final static artifact is 20676013 bytes, below the 20 MiB limit, with 88 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
+- The final static artifact is 20,842,160 bytes, below the 20 MiB limit, with 102 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
 - CodeGraph was refreshed after functional changes and checked for circular imports and affected callers. One independent adversarial review found a HIGH history-list memory issue: full snapshots were loaded merely to return titles. A covering summary index and projection fix it without changing stored decks or API responses. A red-to-green allocation test also verifies pre-upgrade databases, history order, restore, and delete.
 - Public tracked text and reachable commit history are scanned for known private identifiers and credential patterns. This release check does not establish coverage of every possible secret format.
+
+## Authoring and recovery
+
+- With the same Chromium viewport (390 × 844, Chinese UI, fresh profile), the material page measured 2,248 CSS pixels tall at `465774a` and 1,624 after the changes. The primary outline action is in the first viewport. The app and guide fit at 375, 390, 768 and 1440 px.
+- The range detector took 101.55 ms at `57b21a6` and 0.012 ms after the bounded scan. This measures just the detection step on Node 24. Input was `',x'.repeat(4000) + '\nheading'`. Both detectors returned false. Warm each once, then alternate order for nine pairs and compare medians. A browser test also pastes 32,008 characters, reloads and replaces the text.
+- Aborting the first IndexedDB deck write left both the home and material drafts recoverable after reload. A new brief did not overwrite an earlier attachment draft. No API key was needed.
+- In a browser on a static build, open the example, go to page two, edit the title in the preview, and download the draft. Re-import confirmed three pages, the new title, −10% and no speaker notes. LibreOffice also rendered a three-page PDF.
+- Independent review identified blocking CSV detection and clearing notes before persistence. Both have regression tests.
 
 ## Editing, delivery and review audit
 
