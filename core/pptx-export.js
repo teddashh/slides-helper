@@ -9,7 +9,9 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
   const deck=validateDeck(value),theme=themes.find(t=>t.id===deck.theme)||fallback;
   const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='';pptx.subject='Presentation';pptx.title=deck.title;pptx.company='';
   pptx.theme={headFontFace:theme.font||'Georgia',bodyFontFace:'Arial'};
-  const replacements=[];
+  // Repeating legends use identical DrawingML. Keep just the latest entry per
+  // icon slot so shape IDs remain valid and the cache cannot grow per slide.
+  const replacements=[],lastIcons=[];
   for(const [index,item]of deck.slides.entries()){
     const slide=pptx.addSlide(),scene=composeSlide(item,theme,index,deck.slides.length,deck.title);
     slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false;const icons=[];
@@ -30,7 +32,12 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
       }else if(node.type==='icon'){
         const name='vector-icon-'+icons.length;
         slide.addShape(pptx.ShapeType.rect,{...box,objectName:name,fill:{color:'FFFFFF',transparency:100},line:{transparency:100}});
-        icons.push({name,xml:iconDrawing(await iconSVG(node.icon,node.color),node,1000+icons.length*1000)});
+        const slot=icons.length,key=[node.icon,node.color,node.x,node.y,node.w,node.h,node.rotation].join(':');
+        if(lastIcons[slot]?.key!==key){
+          const xml=iconDrawing(await iconSVG(node.icon,node.color),node,1000+slot*1000);
+          lastIcons[slot]={key,xml};
+        }
+        icons.push(lastIcons[slot].xml);
       }
     }
     slide.addNotes(item.notes);replacements.push(icons);
@@ -41,7 +48,8 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
   for(const [index,icons]of replacements.entries()){
     const name=`ppt/slides/slide${index+1}.xml`;let xml=await zip.file(name).async('string');
     xml=xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,shape=>{
-      const icon=icons.find(item=>shape.includes(`name="${item.name}"`));if(icon)return icon.xml;
+      const icon=/<p:cNvPr [^>]*\bname="vector-icon-(\d+)"/.exec(shape);
+      if(icon)return icons[Number(icon[1])];
       if(shape.includes('name="slide-title"'))return shape.replace(/<p:nvPr(?:\s*\/>|>\s*<\/p:nvPr>)/,'<p:nvPr><p:ph type="title"/></p:nvPr>');
       return shape;
     });zip.file(name,xml);
