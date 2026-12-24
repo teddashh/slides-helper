@@ -71,6 +71,20 @@ test('an editorial lead repeated as the headline appears once, preserving the ed
  assert.equal(short.nodes.filter(node=>node.text===base.title).length,1);
 });
 
+test('editorial supporting text uses the full column without orphan ordinals or losing source numbers',()=>{
+ const request='Please approve the pilot by Friday so we can print the first copies.';
+ for(const extra of [[],[{label:'02',detail:'A reader supplied this label'}]]){
+  const items=[{label:base.title},{label:'借書流程'},...extra,{label:request}];
+  const scene=composeSlide({...base,design:{composition:'editorial',items}}, {}, 1, 3);
+  assert.deepEqual(scene.nodes.filter(n=>n.decoration).map(n=>n.text),['02 / 03']);
+  assert.equal(scene.nodes.filter(n=>n.text==='02').length,extra.length);
+  const action=scene.nodes.find(n=>n.text===request);
+  assert.equal(action.edit,'item.'+(items.length-1)+'.label');
+  assert.ok(action.size>=26);
+  assert.ok(reviewDesign(scene).pass);
+ }
+});
+
 test('numeric scenes retain printed units, trailing zeros and negatives with no duplicate or stale metrics',()=>{
  const slide={...base,body:'回訪：24.00%\n成長：-3.5％\n減少：0'};
  for(const composition of ['bar-chart','metrics']){

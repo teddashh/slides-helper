@@ -238,7 +238,14 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
    }else if(!repeat||leads.length){
    const first=leads[0];rect(64,244,4,350,accent);const lead=text(first?.label||design.summary||'',91,244,390,205,37,{edit:first?.label?part(first,'label'):'summary',font,bold:true,min:24});const detailY=244+Math.min(205,wrapText(lead.text,390,lead.size).length*lead.size*1.25)+28;text(first?.detail||'',91,detailY,390,610-detailY,23,{edit:part(first,'detail'),color:muted});
    const rest=leads.slice(1),rh=Math.min(125,360/Math.max(1,rest.length));
-   rest.forEach((item,i)=>{const y=244+i*rh;line(550,y,666);decoration(String(i+2).padStart(2,'0'),550,y+15,48,30,18,{color:accent});text(item.label,618,y+14,596,rh*.44,26,{edit:part(item,'label'),bold:true,min:18});if(item.detail)text(item.detail,618,y+rh*.48,596,rh*.45,21,{edit:part(item,'detail'),color:muted,min:16});});
+   rest.forEach((item,i)=>{
+    const y=244+i*rh,gap=Math.min(14,rh*.1);
+    line(550,y,666);
+    // The lead is unnumbered. Let supporting copy use its full column and
+    // reclaim the second line when there is no separate detail.
+    text(item.label,550,y+gap,666,item.detail?rh*.5-gap:rh-2*gap,item.detail?26:30,{edit:part(item,'label'),bold:true,min:18});
+    if(item.detail)text(item.detail,550,y+rh*.5,666,rh*.45,21,{edit:part(item,'detail'),color:muted,min:16});
+   });
    }
   }else if(['comparison','icon-grid','metrics'].includes(composition)){
    if(paired){
