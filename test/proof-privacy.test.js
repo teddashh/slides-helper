@@ -113,3 +113,49 @@ test('all-page proof sends each page in isolation even when the combined script 
  calls.forEach((payload,index)=>checkPayload(payload,{page:index+1,instructions:prompt},rendered(1,index+1)));
  assert.deepEqual(result.slides,deck.slides);
 });
+
+async function rejectRepair(t,design,composition,fields={}){
+ const {deck,calls,run}=fixture(t,n=>n===2?{slides:[{design:{composition}}]}:review(n===3));
+ const page=deck.slides[1];
+ Object.assign(page,fields,{design:{eyebrow:'',summary:'',...design}});
+ const result=await run({stage:'proof'});
+ assert.equal(calls.length,2,`${design.composition} → ${composition} must not submit a changed page`);
+ assert.deepEqual(result.slides,deck.slides);
+ assert.deepEqual(result.workflow.versions,deck.workflow.versions);
+ assert.equal(result.workflow.reports.find(r=>r.slideId===page.id).passed,false);
+}
+
+test('a layout repair cannot suppress separately rendered metric values, even when step numbers match',async t=>{
+ const items=[{label:'Books',detail:'English only',value:42},{label:'Readers',detail:'Members',value:18}];
+ await rejectRepair(t,{composition:'metrics',items},'editorial');
+ await rejectRepair(t,{composition:'metrics',items:items.map((item,i)=>({...item,value:i+1}))},'process');
+});
+
+test('generated ordinals and quote marks never authorize disclosure or loss of real text',async t=>{
+ const items=Array.from({length:24},(_,i)=>({label:'Data '+i,detail:'Count',value:i+1}));
+ await rejectRepair(t,{composition:'comparison',items},'metrics');
+ const quote={caption:'“',items:[{label:'Read',detail:''}]};
+ await rejectRepair(t,{...quote,composition:'editorial'},'quote',{body:'Read'});
+ await rejectRepair(t,{...quote,composition:'quote'},'editorial',{body:'Read'});
+});
+
+test('a proposed layout cannot remove a photo or one occurrence of a visible icon or number',async t=>{
+ const icon='tabler-outline/briefcase';
+ await rejectRepair(t,{composition:'image',image:preview,summary:'Read',items:[]},'quote',{body:'Read'});
+ await rejectRepair(t,{composition:'comparison',items:[{label:'Read',detail:'',icon}]},'editorial',{
+  icons:[{id:'copy',icon,x:5,y:5,w:6,h:6,color:'#123456',rotation:0}]
+ });
+ await rejectRepair(t,{composition:'metrics',items:[{label:'18',detail:'Books',value:18}]},'editorial');
+});
+
+test('layout repairs may remove generated numbering and keep the same visible data',async t=>{
+ const {deck,calls,run}=fixture(t,n=>n===2?{slides:[{design:{composition:'timeline'}}]}:review(n===3));
+ const page=deck.slides[1];
+ page.design.composition='process';
+ page.design.items=[{label:'1',detail:'24'},{label:'02',detail:'“'}];
+ const result=await run({stage:'proof'});
+ assert.equal(calls.length,3);
+ assert.equal(result.slides[1].design.composition,'timeline');
+ assert.deepEqual(result.slides[1].design.items,page.design.items);
+ assert.equal(result.workflow.reports.find(r=>r.slideId===page.id).passed,true);
+});
