@@ -21,7 +21,10 @@ function suggestLayout(text,index){
 // heading with its evidence when comparing different narrative orders.
 function noteGroups(input){
  if(input.lengthMode!=='auto'||input.sources.length)return;
- const [first,...lines]=input.brief.trim().split(/\r?\n/).map(line=>line.trim());
+ const raw=input.brief.trim();
+ const prose=!raw.includes('\n')&&units(raw).length>=3;
+ const [first,...lines]=prose?units(raw):raw.split(/\r?\n/).map(line=>line.trim());
+ if(prose&&first.length>105)return;
  if(!lines.length||first.length>180||/^([-*]\s|•)/.test(first))return;
  const title=first.replace(/^#{1,6}\s+/,'');
  const groups=[];
@@ -30,7 +33,13 @@ function noteGroups(input){
   if(points.length)groups.push({heading,points});
   points=[];weight=0;
  }
- for(const line of lines){
+ const zh=input.language==='zh'||(input.language!=='en'&&/\p{Script=Han}/u.test(raw));
+ for(const [i,line] of lines.entries()){
+  // Promote only a direct request at the end of prose. Preserve its entire
+  // sentence, including qualifiers and dates, on a dedicated decision page.
+  if(prose&&i===lines.length-1&&/(?:^|[，,；;]\s*)(?:請(?:主管|大家|各位|您|團隊|董事會)?(?:同意|批准|決定|核准|確認|核定)|please (?:approve|confirm|decide|authorize|sign off)\b)/iu.test(line)){
+   flush();heading=zh?'需要的決定':'Decision requested';
+  }
   const section=line.match(/^#{1,6}\s+(.{1,180})$/)||line.match(/^([^：:]{1,45})[：:]$/);
   if(section){
    if(heading&&!points.length)return;
@@ -70,8 +79,8 @@ function makeOutline(input,ordered,notes=null,strategy='narrative'){
  // evidence and anything needed to fill the requested page count in the body.
  const sections=notes?.groups.slice();
  if(sections&&strategy!=='narrative'){
-  const lead=strategy==='action'?/next|action|should|決策|行動|下一步|做法|試行/i:/\d/;
-  const rank=section=>Number(lead.test([section.heading,...section.points].join(' ')));
+  const lead=strategy==='action'?/next|action|should|decision|決定|決策|行動|下一步|做法|試行/i:/\d/;
+  const rank=section=>strategy==='action'&&/決定|decision/i.test(section.heading)?2:Number(lead.test([section.heading,...section.points].join(' ')));
   sections.sort((a,b)=>rank(b)-rank(a));
  }
  const groups=Array.from({length:count},()=>[]);

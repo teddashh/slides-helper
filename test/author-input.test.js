@@ -54,3 +54,23 @@ test('a report with paragraphs or many points keeps the entire submitted text in
   assert.ok(deck.slides.slice(1).every(s=>s.design.items.length<=4));
  }
 });
+test('ordinary prose keeps requests, evidence and problems readable as separate claims',()=>{
+ for(const [brief,request] of [
+  ['這週完成新版報名表，已有 32 位讀者試用。手機上傳仍會失敗。下週三前會修好，請主管同意延後一週開放報名。','請主管同意延後一週開放報名。'],
+  ['New volunteers spend their first shift searching for instructions. I propose a one-page guide. We can test it for $300. Please approve the pilot by Friday.','Please approve the pilot by Friday.']
+ ]){
+  const planned=startWorkflow({brief,targetLength:'auto'});
+  const deck=approveOutline(planned);
+  assert.ok(deck.slides.length>=3);
+  assert.ok(deck.slides.at(-1).body.endsWith(request));
+  assert.match(deck.slides.at(-1).title,/決定|Decision/);
+  assert.equal(planned.workflow.proposals[2].slides[1].title,deck.slides.at(-1).title);
+  assert.equal([deck.slides[0].title,...deck.slides.slice(1).map(s=>s.body)].join('').replace(/\s/g,''),brief.replace(/\s/g,''));
+  assert.equal(approveOutline(startWorkflow({brief,targetLength:1})).slides.length,1);
+ }
+});
+test('explicit labels and line breaks win over prose detection',()=>{
+ const brief='Pilot\n## Notes\nWe need support. Please approve the budget.\n## Dates\nFriday';
+ const deck=approveOutline(startWorkflow({brief,targetLength:0}));
+ assert.deepEqual(deck.slides.map(s=>s.title),['Pilot','Notes','Dates']);
+});
