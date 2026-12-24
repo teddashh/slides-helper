@@ -13,7 +13,7 @@ import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
+export function setupWorkflow({openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -520,6 +520,12 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  }
  function showDraft(){flushEdits();preview(designIndex);}
+ function downloadDraft(currentPage=undefined){
+  const action=button(tr('下載 PPTX','Download PPTX'),()=>{flushEdits();openExport(currentPage);});
+  action.id=currentPage===undefined?'review-download':'design-download';
+  action.title=tr('選擇頁碼與是否包含講稿。下載不會定稿。','Choose slides and notes. Downloading does not finalize the draft.');
+  return action;
+ }
  function designView(){
   const d=getDeck(),w=d.workflow;designIndex=Math.min(designIndex,d.slides.length-1);const slide=d.slides[designIndex];
   if(w.stage==='ready'){panel.append(button(tr('重新開啟設計','Reopen design'),()=>apply(reopenWorkflow(getDeck()))));return;}
@@ -527,7 +533,9 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   const choose=button(tr('風格 · ','Theme · ')+themeName(getTheme(),getLanguage()),styleGallery);choose.id='studio-theme';
   const zoom=button(tr('預覽簡報','Preview slides'),showDraft);zoom.id='design-preview';
   const review=button(tr('檢查品質並準備交付','Review and prepare delivery'),()=>{flushEdits();view='review';render();window.scrollTo(0,0);},'primary');
-  heading.append(make('h2',tr('逐頁設計','Slide design')+' · '+(designIndex+1)+' / '+d.slides.length),toolbar);
+  const lead=make('div','','design-lead');
+  lead.append(make('h2',tr('逐頁設計','Slide design')+' · '+(designIndex+1)+' / '+d.slides.length),downloadDraft(designIndex));
+  heading.append(lead,toolbar);
   panel.append(heading);
   const layout=make('div','','design-workbench'),rail=make('aside','','design-rail');
   rail.ariaLabel=tr('投影片縮圖','Slide thumbnails');
@@ -781,20 +789,59 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   show(index);dialog.showModal();
  }
  function reviewView(){
-  const d=getDeck(),w=d.workflow,results=deliveryReports(d);
-  const blockers=results.filter(row=>!row.passed).length;
+  const d=getDeck(),w=d.workflow?reviewDeck(d).workflow:null,results=w?.reports??deliveryReports(d);
   const title=make('h2',tr('檢查與定稿','Review & finalize'));
   const status=make('p','','review-summary');status.id='review-summary';status.role='status';
-  status.textContent=!d.title.trim()?tr('請先填寫簡報名稱。','Name your deck before finalizing.'):
-    blockers?tr(`有 ${blockers} 頁需要修改。請從下方選擇頁面。`,`${blockers} slides need changes. Select a page below.`):
-    tr(`共 ${d.slides.length} 頁。請確認順序和內容，定稿前會再檢查文字是否溢位。`,`Check the order and content of all ${d.slides.length} slides. Finalizing also checks for text overflow.`);
+  const blockers=make('div','','review-blockers');blockers.id='review-blockers';
+  const issueText=issue=>({
+   'missing-title':tr('需要投影片標題','Add a slide title.'),
+   'dense-content':tr('可將細節移到講者筆記，或分成幾頁。',issue.message),
+   'image-missing':tr('加入原圖或改用文字版面。',issue.message),
+   'text-overflow':tr('請縮短文字或改用較寬的版面。',issue.message),
+   'bounds':tr('請更換版面，部分內容超出投影片。',issue.message),
+   'placeholder':tr('請替換範例中的提示文字。',issue.message),
+   'chart-data':tr('請為每個項目填入數值。',issue.message)
+  })[issue.code]||issue.message;
+  function repairLink(index,message,focusTitle=false){
+   const link=button(tr(`修改第 ${index+1} 頁 · ${message}`,`Edit slide ${index+1} · ${message}`),()=>{
+    editPage(index);
+    if(focusTitle)document.getElementById(active?'design-title':'slide-title')?.focus();
+   });
+   link.dataset.repairSlide=String(index);
+   return link;
+  }
+  if(!d.title.trim())blockers.append(button(tr('填寫簡報名稱','Name this deck'),()=>{
+   close();document.getElementById('deck-title').focus();
+  }));
+  for(const [index,report] of results.entries()){
+   const error=report.issues.find(i=>i.severity==='error'&&i.code!=='missing-source');
+   if(error)blockers.append(repairLink(index,issueText(error),error.code==='missing-title'));
+  }
+  // Coverage is a deck-level check. Its report lives on page one, but the
+  // correct repair location is the page that cited the material.
+  for(const source of w?.sourceCoverage||[]){
+   if(source.covered)continue;
+   const name=w.input.sources.find(s=>s.id===source.sourceId)?.title||source.sourceId;
+   const linked=w.outline.filter(plan=>plan.sourceIds.includes(source.sourceId));
+   const message=tr(`缺少必用素材「${name}」`,`Missing required material “${name}”`)+(source.missing.length?' · '+source.missing[0].slice(0,120):'');
+   if(linked.length===0)blockers.append(button(message+tr(' · 檢查大綱',' · Check outline'),()=>{view='outline';render();window.scrollTo(0,0);}));
+   for(const plan of linked){
+    const page=d.slides.findIndex(s=>s.id===plan.id);
+    if(page>=0)blockers.append(repairLink(page,message));
+   }
+  }
+  const blocked=!d.title.trim()||results.some(row=>!row.passed);
+  blockers.hidden=!blockers.childElementCount;
+  const summary=blocked?tr('定稿前請先處理以下問題。仍可下載草稿。','Resolve these issues before finalizing. You can still download a draft.'):
+   tr(`共 ${d.slides.length} 頁。下載不會定稿，確認定稿後可放映或演練。`,`Review all ${d.slides.length} slides. Download a draft anytime or finalize to present or rehearse.`);
+  status.textContent=summary;
   const actions=make('div','','review-actions'),grid=make('div','','review-grid');
   const visual=make('div');visual.id='rendered-report';
   const check=button(tr('檢查實際渲染','Check rendered slides'),()=>runCheck(false));check.id='review-render';
   const finalize=button(tr('確認定稿','Finalize deck'),()=>runCheck(true),'primary');finalize.id='workflow-finalize';
-  const blocked=Boolean(blockers||!d.title.trim()||w?.stage==='ready');
-  finalize.disabled=blocked;actions.append(check,finalize);
-  const bar=make('div','','review-bar');bar.append(title,actions);panel.append(bar,status,visual,grid);
+  const locked=blocked||w?.stage==='ready';
+  finalize.disabled=locked;actions.append(check,downloadDraft(),finalize);
+  const bar=make('div','','review-bar');bar.append(title,actions);panel.append(bar,status,blockers,visual,grid);
   for(const [index,report] of results.entries()){
     const slide=d.slides[index],row=make('article','','review-card'),frame=make('div','','slide-frame review-preview');
     renderSlide(frame,slide,getTheme(),index,d.slides.length,d.title);
@@ -814,7 +861,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
     }else if(report.issues.some(issue=>issue.manualProof)){
      row.append(make('p',tr('已由人工核對此頁 PPTX。原審查意見保留如下。','PowerPoint page verified manually. Original findings are retained below.'),'small'));
     }
-    for(const issue of report.issues)row.append(make('p',issue.code==='missing-title'?tr('需要投影片標題','Add a slide title.'):issue.message,issue.severity==='error'?'danger':'small'));
+    for(const issue of report.issues)if(issue.code!=='missing-source')row.append(make('p',issueText(issue),issue.severity==='error'?'danger':'small'));
     grid.append(row);
   }
   async function runCheck(finish){
@@ -823,14 +870,14 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
    try{
     const issues=await inspectRendered(d,grid);
     if(!issues||!active||!grid.isConnected||getDeck()!==d)return;
-    visual.replaceChildren(...issues.map(i=>make('p',`${i.slide}. ${i.message}`,'danger')));
-    status.textContent=issues.length?tr('有文字溢位，請修改標示的頁面。','Text overflow found. Edit the indicated slides.'):tr('實際渲染檢查通過。','Rendered text checks passed.');
-    if(finish&&!issues.length&&!blocked){commit(finalizeWorkflow(d));close();onFinalized();}
+    visual.replaceChildren(...issues.map(i=>repairLink(i.slide-1,i.message)));
+    status.textContent=issues.length?tr('有文字溢位，請修改標示的頁面。','Text overflow found. Edit the indicated slides.'):tr('實際渲染檢查通過。','Rendered text checks passed. ')+(blocked?summary:'');
+    if(finish&&!issues.length&&!locked){commit(finalizeWorkflow(d));close();onFinalized();}
    }catch(error){status.textContent=error.message;}
-   finally{check.disabled=false;finalize.disabled=blocked;}
+   finally{check.disabled=false;finalize.disabled=locked;}
   }
   const proof=button(tr('檢視 PPTX 成品','Inspect PowerPoint output'),()=>localExport('proof'));
-  proof.id='pptx-proof';proof.disabled=!available()||!canRender();actions.prepend(proof);
+  proof.id='pptx-proof';proof.disabled=!available()||!canRender();if(available()&&canRender())actions.prepend(proof);
   const proofPages=make('div','','review-grid');proofPages.id='proof-pages';grid.before(proofPages);
   const bundle=button(tr('下載 AI 接手專案','Download agent project'),()=>localExport('handoff'));
   bundle.id='agent-project';bundle.disabled=!available()||!canRender();
@@ -913,7 +960,7 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   if(!w)return;
   const compare=button(tr('比較 AI 改稿','Compare agent revision'),()=>openRevisionDialog({make,tr,getDeck,getTheme,apply}));
   compare.id='compare-revision';
-  actions.insertBefore(compare,finalize);
+  actions.insertBefore(compare,check);
   panel.append(bundle,make('p',tr('本機版需 LibreOffice 與 Poppler。壓縮檔含原始素材、講稿、版本、指示、PPTX、逐頁預覽與離線編輯工具。分享前請檢查內容，改稿後按「比較 AI 改稿」逐頁採用 JSON 或 ZIP 的內容。','Local app with LibreOffice and Poppler. Review before sharing. Includes sources, notes, history, instructions, PowerPoint, previews and an offline editor. Choose Compare agent revision to accept individual pages from JSON or ZIP.'),'small'));
   for(const source of w.sourceCoverage||[]){
    const name=w.input.sources.find(s=>s.id===source.sourceId)?.title||source.sourceId;

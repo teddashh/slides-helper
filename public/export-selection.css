@@ -13,3 +13,14 @@
  #export-options .dialog-actions{flex-wrap:wrap}
  #export-options button{min-height:44px}
 }
+.export-quick,.design-lead{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2)}
+.design-lead{gap:var(--s4)}
+.export-quick button{font-size:14px;padding:var(--s1) var(--s3)}
+.review-blockers,#rendered-report:not(:empty){display:grid;justify-items:start;gap:var(--s2);margin-bottom:var(--s5)}
+.review-blockers button,#rendered-report button{color:var(--accent);font-size:14px;text-align:left;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:700px){
+ .design-lead{width:100%;justify-content:space-between}
+ .review-actions button,.design-lead button,.review-blockers button,#rendered-report button{min-height:44px}
+ .review-bar .review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .review-bar .review-actions button{white-space:normal}
+}
