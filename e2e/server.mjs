@@ -32,6 +32,7 @@ const app=createApp({database:':memory:',generationFetch:(url,options)=>{
 // Fixture diagnostics exist only in this test server, never in the production app.
 const handlers=app.listeners('request');app.removeAllListeners('request');
 app.on('request',(request,response)=>{
+ if(request.url==='/__fixture__/provider'){response.end('loopback-generation-v1');return;}
  if(request.url==='/__fixture__/calls'){if(request.method==='DELETE')calls.length=0;response.setHeader('Content-Type','application/json');response.end(JSON.stringify(calls));return;}
  for(const handler of handlers)handler.call(app,request,response);
 });

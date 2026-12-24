@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import {requireFixture} from './require-fixture.js';
+test.beforeEach(requireFixture);
 import {readFile} from 'node:fs/promises';
 import {validateDeck} from '../core/deck.js';
 
