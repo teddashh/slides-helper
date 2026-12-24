@@ -1,14 +1,39 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="簡報小幫手：素材、大綱、逐頁設計、圖示、審查與演練。核心流程免 GPU、免 API 金鑰。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./regions.css"><link rel="stylesheet" href="./export-selection.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="簡報小幫手：素材、大綱、逐頁設計、圖示、審查與演練。核心流程免 GPU、免 API 金鑰。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./regions.css"><link rel="stylesheet" href="./export-selection.css"><link rel="stylesheet" href="./start.css"></head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">跳到主要內容</a>
 <header class="masthead"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">簡</span><span data-i18n="brand">簡報小幫手</span><small>SLIDES HELPER</small></a><div class="header-actions"><span id="connection" class="connection"></span><button id="language" disabled class="quiet" lang="en">English</button><a class="quiet" href="https://github.com/teddashh/slides-helper" target="_blank" rel="noopener">GitHub ↗</a></div></header>
 <main id="main">
 <section id="library" aria-busy="true" inert>
-<div class="intro"><div><p class="eyebrow" data-i18n="eyebrow">一份簡報，一段清楚的故事</p><h1 data-i18n="headline">把想法，講得漂亮。</h1><p class="intro-copy" data-i18n="intro">整理素材與大綱，逐頁安排版面、圖表和圖示。預覽整份簡報，確認後再定稿。</p></div><div class="intro-actions"><button id="new-deck" disabled class="quiet" data-i18n="new">建立簡報 ＋</button><button id="import-deck" disabled data-i18n="import">匯入檔案</button><button id="markdown-open" disabled class="quiet" data-i18n="markdown">貼上 Markdown</button></div></div>
-<div class="section-head"><h2 data-i18n="templates">從經典開始</h2><span data-i18n="templatesHint">每個風格，都能繼續編輯。</span></div><div id="templates" class="template-grid" aria-label="Templates"></div>
+<div class="intro">
+ <div class="quick-compose">
+  <h1 data-i18n="headline">貼上筆記，排成簡報</h1>
+  <p class="intro-copy" data-i18n="intro">第一行寫主題，接著貼上重點或試算表。可逐頁修改。</p>
+  <textarea id="quick-text" rows="5" aria-describedby="quick-status"></textarea>
+  <div class="quick-tools">
+   <select id="quick-purpose"></select>
+   <select id="quick-format" hidden></select>
+   <button id="quick-example" class="quiet"></button>
+   <button id="quick-clear" class="quiet" hidden></button>
+  </div>
+  <div id="quick-points"></div>
+  <div id="quick-status" role="status"></div>
+  <div class="quick-submit"><button class="primary" id="quick-create" disabled></button><button id="quick-outline" disabled></button></div>
+ </div>
+ <div class="quick-study">
+  <div id="quick-preview" class="slide-frame"></div>
+  <div class="quick-navigation">
+   <select id="quick-theme"></select>
+   <button id="quick-prev" class="quiet">←</button>
+   <output id="quick-counter"></output>
+   <button id="quick-next" class="quiet">→</button>
+  </div>
+ </div>
+</div>
+<div class="intro-actions"><button id="new-deck" disabled class="quiet" data-i18n="new">從空白開始</button><button id="import-deck" disabled data-i18n="import">匯入檔案</button><button id="markdown-open" disabled class="quiet" data-i18n="markdown">貼上 Markdown</button></div>
 <div class="section-head library-head"><h2 data-i18n="work">我的簡報</h2><button id="refresh-server" class="quiet" data-i18n="refresh">讀取伺服器簡報</button></div><div id="deck-list" class="deck-list"></div>
+<div class="section-head"><h2 data-i18n="templates">從經典開始</h2><span data-i18n="templatesHint">每個風格，都能繼續編輯。</span></div><div id="templates" class="template-grid" aria-label="Templates"></div>
 <footer><a href="./guide.html" target="_blank" rel="noopener">使用指南 / Guide</a> · <span data-i18n="footer">可在瀏覽器直接匯出 PowerPoint。本機伺服器另支援 SQLite 儲存與 PowerPoint 匯入。</span><span>CREATE · REHEARSE · PRESENT</span></footer>
 </section>
 <section id="editor" data-stage="design" hidden>

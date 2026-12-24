@@ -1,0 +1,42 @@
+#library .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:var(--s7);align-items:center;margin:0;border:0;padding:var(--s4) 0 var(--s6)}
+#library .intro h1{font-size:32px;line-height:1.25;margin-bottom:var(--s2);text-wrap:balance}
+.quick-compose,.quick-study{min-width:0}
+.quick-compose .intro-copy{line-height:1.6;margin-bottom:var(--s4)}
+#quick-text{font-size:16px;line-height:1.55;resize:vertical;padding:var(--s4);width:100%;margin:0;display:block}
+#quick-text::placeholder{color:var(--muted)}
+.quick-tools,.quick-navigation,.quick-submit,#library .intro-actions{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.quick-tools,.quick-navigation{margin-top:var(--s2)}
+.quick-tools select,.quick-navigation select{width:auto;max-width:100%;margin:0;background-color:transparent}
+.quick-tools button,.quick-navigation button{min-width:44px}
+.quick-tools button{margin-left:auto}
+#quick-status{margin:var(--s2) 0 var(--s4);color:var(--muted);font-size:14px}
+#quick-status[data-error]{color:var(--accent)}
+#quick-points label{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center;gap:var(--s3);margin:var(--s2) 0}
+#quick-points input{margin:0}
+.quick-submit button{min-height:44px}
+#quick-preview{width:100%;aspect-ratio:16/9;box-shadow:0 var(--s2) var(--s5) color-mix(in srgb,var(--ink) 9%,transparent)}
+#quick-preview:empty{background:var(--white)}
+.quick-navigation select{margin-right:auto;max-width:50%}
+#quick-counter{font-variant-numeric:tabular-nums;font-size:14px}
+#library .intro-actions{max-width:none;justify-content:flex-start;padding:var(--s3) 0;border-block:1px solid var(--line);margin:0 0 var(--s6)}
+#library .intro-actions button{font-size:14px;min-height:44px}
+#library .intro-actions #ai-create:disabled{display:none}
+#library .library-head{margin-top:0}
+#library #deck-list{margin-bottom:var(--s6)}
+#library:has(#deck-list .empty) :is(.library-head,#deck-list){display:none}
+#library:has(#deck-list .empty) .library-head:has(#refresh-server:enabled){display:flex}
+#library .intro-actions #workflow-start{background:transparent;color:var(--ink);border-color:var(--line)}
+#library .intro-actions #workflow-start:hover{border-color:var(--ink)}
+@media(max-width:990px){
+ #library .intro{gap:var(--s5)}
+ #quick-points label{display:block}
+}
+@media(max-width:760px){
+ #library .intro{grid-template-columns:minmax(0,1fr);gap:var(--s5);padding:0 0 var(--s4)}
+ #library .intro h1{font-size:28px}
+ .quick-compose .intro-copy{font-size:14px;margin:0 0 var(--s3)}
+ .quick-compose :is(button,select),.quick-navigation :is(button,select){min-height:44px;padding:var(--s2) var(--s3);font-size:16px}
+ .quick-submit button{flex:1;padding-inline:var(--s2)}
+ #library .intro-actions{gap:var(--s2);margin-bottom:var(--s5)}
+ #library .intro-actions button{padding-inline:var(--s2);white-space:normal}
+}

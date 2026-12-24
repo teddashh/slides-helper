@@ -1,3 +1,4 @@
+import {setupQuickStart} from './quick-start.js';
 import {chooseImportMode,regionEditor} from './regions.js';
 import {canvasLayouts,compareCanvasLayouts,fillLayoutSelect,fixedLayout} from './editor-layouts.js';
 import {updateSlideBody} from './core/design.js';
@@ -98,6 +99,7 @@ import { renderSlide, drawTracks, safeTheme, themeName } from './render.js';
  * }} Elements */
 /** @template {string} K @param {K} id @returns {K extends keyof Elements ? Elements[K] : HTMLElement} */
 const $ = id => /** @type {K extends keyof Elements ? Elements[K] : HTMLElement} */ (document.getElementById(id));
+let quickStart;
 const NAMESPACE = document.querySelector('meta[name="storage-namespace"]')?.getAttribute('content') || 'slides-helper';
 const STORAGE = `${NAMESPACE}.library.v1`;
 const HISTORY = `${NAMESPACE}.history.v1`;
@@ -249,6 +251,7 @@ function applyLanguage() {
   renderTemplates(); renderLibrary(); populateThemes();
   if (deck) renderEditor();
   workflowUI?.render();
+  quickStart?.translate();
 }
 function renderTemplates() {
   $('templates').replaceChildren(...themes.map(candidate => {
@@ -886,6 +889,17 @@ async function init() {
     },
     onFinalized: () => { selected = 0; renderEditor(); window.scrollTo(0,0); $('rehearse').focus({preventScroll:true}); }, getDeck: currentDeck, getSelected: () => selected, getTheme: currentTheme, getLanguage: () => language, available: () => serverAvailable, iconUI,
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
+  });
+  quickStart=setupQuickStart({
+    themes, namespace:NAMESPACE, getLanguage:()=>language, notify:toast,
+    start:(draft,index)=>{
+      openDeck(draft);
+      selected=index;
+      if(!saveLocal())return false;
+      workflowUI.open();
+      window.scrollTo(0,0);
+      return true;
+    }
   });
   if (freeAI) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
   else {
