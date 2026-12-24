@@ -37,11 +37,11 @@ test('rolling quota persists across instances and expired attempts are released'
   api.close();api=new GenerationService({database,fetchImpl:async()=>response(answer),now:()=>now});
   assert.equal(api.status().used,20);now+=24*60*60*1000+1;assert.equal(api.status().remaining,20);api.close();
 });
-test('revision sends only text and notes, keeps deck identity, and strips image data',async t=>{
+test('revision excludes image bytes from remote context while preserving the original visual slide',async t=>{
   const deck=createDeck('Original');deck.revision=3;deck.slides[0].image='data:image/jpeg;base64,/9j/AA==';
   let payload;const api=service(t,async(_url,options)=>{payload=JSON.parse(options.body);return response(answer);});
   const changed=await api.begin({...input,deck}).run();assert.equal(changed.id,deck.id);assert.equal(changed.revision,3);
-  assert.ok(!payload.messages[1].content.includes('base64'));assert.equal(changed.slides[0].image,undefined);
+  assert.ok(!payload.messages[1].content.includes('base64'));assert.deepEqual(changed.slides[0],deck.slides[0]);
 });
 test('direct revision adopts rich templates and preserves design icons sections and slide identity',async t=>{
   const example=JSON.parse(await readFile(new URL('../templates/examples.json',import.meta.url),'utf8'))[0];

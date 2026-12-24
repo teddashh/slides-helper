@@ -65,7 +65,10 @@ export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onCo
   let revise = false, controller = null, busy = false;
   const quotaText = value => `${t('aiQuota')} ${value.remaining} / ${value.limit}`;
   const open = async editing => {
-    if(editing && (getDeck()?.workflow||getDeck()?.slides.some(slide=>slide.design||slide.icons?.length))) return onWorkflow();
+    const current=editing?getDeck():null;
+    if(current?.workflow||current?.slides.some(slide=>slide.image||slide.regions||slide.design||slide.icons||slide.sections)){
+      try{return onWorkflow();}catch(error){return notify(error.message);}
+    }
     if (!available()) return notify(t('serverNeeded'));
     revise = editing; heading.textContent = t(editing ? 'aiRevise' : 'aiCreate'); status.textContent = ''; prompt.value = '';
     dialog.showModal(); prompt.focus();
