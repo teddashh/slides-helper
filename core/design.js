@@ -309,3 +309,22 @@ export function reviewDesign(value){
  if(scene.composition==='image'&&!scene.source.image)report('image-missing','Add an actual source image before finalizing this image composition');
  return {pass:issues.every(i=>i.severity!=='error'),issues};
 }
+
+// Compare occurrences in both directions. A repeated label, asset or figure
+// elsewhere on the page must not stand in for one that the new layout lost.
+export function sameProofContent(before,after){
+ const balance=new Map();
+ function count(scene,delta){
+  const add=key=>balance.set(key,(balance.get(key)||0)+delta);
+  const text=value=>{for(const line of value.split('\n'))if(line)add('text:'+line);};
+  // Some layouts show a title and an identical first item as one headline.
+  if(scene.foldedTitle)text(scene.foldedTitle);
+  for(const node of scene.nodes){
+   if(node.type==='text'&&!node.decoration)text(node.text);
+   if(node.type==='image')add('image:'+node.image);
+   if(node.type==='icon')add('icon:'+node.icon);
+  }
+ }
+ count(before,1);count(after,-1);
+ return [...balance.values()].every(n=>n===0);
+}

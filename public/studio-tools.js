@@ -27,7 +27,7 @@ export function setupSlideExport({getDeck,getSelected,powerPointBlob,download,fi
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  const button=document.createElement('button'),audience=document.createElement('button');
  button.id='export-slide-pptx';audience.id='export-audience-pptx';
- document.querySelector('.preview-top>div').append(button,audience);
+ document.getElementById('editor-downloads').prepend(button,audience);
  const dialog=/** @type {HTMLDialogElement} */(document.getElementById('export-options'));
  const range=/** @type {HTMLInputElement} */(document.getElementById('export-range'));
  const notes=/** @type {HTMLInputElement} */(document.getElementById('export-include-notes'));
