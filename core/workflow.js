@@ -134,7 +134,8 @@ function itemText(item){return item.detail?item.label+': '+item.detail:item.labe
 export function syncItemText(slide,before){
  if(slide.design?.nativeData){slide.body=dataBody(slide.design);return;}
  if(!before?.design||!slide.design||before.body!==slide.body||before.design.composition!==slide.design.composition)return;
- if(['table','cover','quote','image','section'].includes(slide.design.composition))return;
+ if(['cover','quote','image','section'].includes(slide.design.composition))return;
+ if(slide.design.composition==='table'&&(slide.design.columns?.length||slide.design.rows?.length))return;
  const previous=before.design.items,items=slide.design.items;
  if(previous.length!==items.length||items.every((item,i)=>itemText(item)===itemText(previous[i])))return;
  const lines=before.body.split('\n');

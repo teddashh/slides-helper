@@ -577,15 +577,19 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
     }
     placement.input.value=patch.design.pictureLayout||'left';
     placement.input.oninput=()=>{patch.design.pictureLayout=placement.input.value;};
-    const caption=field(tr('圖片說明','Picture caption'),patch.design.caption||'');
-    caption.input.id='picture-caption';caption.input.maxLength=1000;
-    caption.input.oninput=()=>{patch.design.caption=caption.input.value;};
-    inputs.set('caption',caption.input);body.append(placement.wrap,caption.wrap);
+    body.append(placement.wrap);
     const image=make('input');image.id='component-image';image.type='file';image.accept='image/png,image/jpeg';image.ariaLabel=tr('替換圖片元件','Replace image component');
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
    }else if(!patch.design.nativeData&&(patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
     const diagram=field(tr('圖解元件版型','Diagram component layout'),patch.design.composition,'select');diagram.input.id='component-layout';for(const id of ['editorial','comparison','process','timeline','metrics','bar-chart','icon-grid','cycle','hub']){const o=make('option',compositionLabel(id,getLanguage()));o.value=id;diagram.input.append(o);}diagram.input.value=patch.design.composition;
     const replace=button(tr('替換圖解，保留內容','Replace diagram, retain content'),()=>{setComposition(patch.design,diagram.input.value);apply(saveSlideVersion(save(),designIndex,'Diagram component update'));});replace.id='component-replace';body.append(diagram.wrap,replace);
+   }
+   if(['image','quote'].includes(patch.design.composition)){
+    const quote=patch.design.composition==='quote';
+    const caption=field(quote?tr('引言出處','Quote source'):tr('圖片說明','Picture caption'),patch.design.caption||'');
+    caption.input.id=quote?'quote-source':'picture-caption';caption.input.maxLength=1000;
+    caption.input.oninput=()=>{patch.design.caption=caption.input.value;};
+    inputs.set('caption',caption.input);body.append(caption.wrap);
    }
    const fields=make('div');body.append(fields);
    refreshFields=()=>{
@@ -614,7 +618,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    });fields.append(items);
    if(patch.design.composition==='table'){
     const table=make('div','','table-editor');
-    table.addEventListener('input',()=>{patch.body=text.input.value=dataBody(patch.design);});
+    table.addEventListener('input',()=>{if(patch.design.columns?.length&&patch.design.rows?.length)patch.body=text.input.value=dataBody(patch.design);});
     (patch.design.columns||[]).forEach((value,c)=>{const f=field(tr(`欄 ${c+1}`,`Column ${c+1}`),value);f.input.oninput=()=>{patch.design.columns[c]=f.input.value;};inputs.set('column.'+c,f.input);table.append(f.wrap);});
     (patch.design.rows||[]).forEach((row,r)=>row.forEach((value,c)=>{const f=field(`${r+1} / ${c+1}`,value);f.input.oninput=()=>{patch.design.rows[r][c]=f.input.value;};inputs.set('cell.'+r+'.'+c,f.input);table.append(f.wrap);}));fields.append(table);
    }

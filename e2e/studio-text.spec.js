@@ -92,3 +92,18 @@ test('an editorial headline folded with its first label edits both copies but ne
  await page.locator('.design-items textarea').nth(1).fill('學生');
  await expect(page.locator('#slide-text-undo')).toBeHidden();
 });
+
+test('quote sources and plain two-column tables retain their own editable fields',async({page})=>{
+ const deck=structuredClone(example);
+ deck.slides[0].design={composition:'quote',caption:'編輯團隊'};
+ deck.slides[1].body='公園：週日\n書店：週日';
+ deck.slides[1].design={composition:'table',items:[{label:'公園',detail:'週日'},{label:'書店',detail:'週日'}]};
+ await open(page,deck);
+ await edit(page,'caption','圖書館員');
+ await expect(target(page,'caption')).toHaveText('圖書館員');
+ await page.locator('[data-design-slide="1"]').click();
+ await edit(page,'item.1.detail','週一');
+ await expect(page.locator('#design-body')).toHaveValue('公園：週日\n書店：週一');
+ await page.locator('[data-design-slide="0"]').click();
+ await expect(target(page,'caption')).toHaveText('圖書館員');
+});

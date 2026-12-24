@@ -273,7 +273,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
    }else text('請輸入有來源的數值／Add source values',64,280,1100,100,28,{color:muted});
   }else if(composition==='table'){
    const columns=design.columns?.length?design.columns:['項目 / Item','說明 / Detail'],rows=design.rows?.length?design.rows:items.map(item=>[item.label,item.detail]),cw=1152/columns.length,rh=Math.min(62,380/(rows.length+1));
-   rect(64,238,1152,rh,fg);columns.forEach((label,i)=>text(label,78+i*cw,246,cw-28,rh-12,23,{edit:design.columns?.length?'column.'+i:undefined,color:bg,bold:true,min:15}));rows.forEach((row,r)=>{const y=238+(r+1)*rh;if(r%2===0)rect(64,y,1152,rh,panel);line(64,y+rh,1152);row.forEach((cell,c)=>text(cell,78+c*cw,y+8,cw-28,rh-12,21,{edit:'cell.'+r+'.'+c,min:14}));});
+   rect(64,238,1152,rh,fg);columns.forEach((label,i)=>text(label,78+i*cw,246,cw-28,rh-12,23,{edit:design.columns?.length?'column.'+i:undefined,color:bg,bold:true,min:15}));rows.forEach((row,r)=>{const y=238+(r+1)*rh;if(r%2===0)rect(64,y,1152,rh,panel);line(64,y+rh,1152);row.forEach((cell,c)=>text(cell,78+c*cw,y+8,cw-28,rh-12,21,{edit:design.rows?.length?'cell.'+r+'.'+c:part(items[r],c===0?'label':'detail'),min:14}));});
   }else if(composition==='image'){
    const {x,y,w,h,copyX,copyY,copyW,copyH}=pictureLayouts[design.pictureLayout||'left'];
    if(design.image)add({type:'image',image:design.image,x,y,w,h,fit:'contain'});
