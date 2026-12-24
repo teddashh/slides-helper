@@ -46,3 +46,27 @@ test('pasted source is included in local planning and an infeasible length offer
  expect(deck.workflow.input.sources).toMatchObject([{text:'參加人數共 342 人',priority:'must'}]);
  expect(deck.slides.some(s=>s.body.includes('342'))).toBe(true);
 });
+for(const guided of [false,true]){
+ test('a failed first deck transaction retains the '+(guided?'material draft':'home notes')+' after reload',async({page})=>{
+  await page.goto('/');
+  const notes='四月進度\n新增週末服務\n追蹤借閱人次';
+  await page.fill('#quick-text',notes);
+  if(guided)await page.click('#workflow-start');
+  await page.evaluate(()=>{
+   const put=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(value,key){
+    const request=put.call(this,value,key);
+    if(String(key).startsWith('deck:')){
+     this.transaction.addEventListener('abort',()=>document.body.dataset.interrupted='yes');
+     this.transaction.abort();
+    }
+    return request;
+   };
+  });
+  await page.click(guided?'#outline-create':'#quick-create');
+  await expect(page.locator('body')).toHaveAttribute('data-interrupted','yes');
+  await page.reload();
+  if(guided)await page.click('#workflow-start');
+  await expect(page.locator(guided?'#brief-text':'#quick-text')).toHaveValue(notes);
+ });
+}

@@ -143,7 +143,11 @@ async function persistDeckEntry(id) {
         pendingDecks.delete(key); pendingDecks.add(newId);
         if (deck?.id === key) { deck = clone(library[newId].deck); $('deck-title').value = deck.title; }
         toast(t('tabConflict')); renderLibrary();
-      } else if (library[key]) library[key].storageRevision = result.entry.storageRevision;
+      } else if (library[key]) {
+        library[key].storageRevision = result.entry.storageRevision;
+        quickStart?.saved(key);
+        workflowUI?.saved(key);
+      }
     }
     if (!pendingSlideBase) $('save-state').textContent = t('saved');
   } catch {

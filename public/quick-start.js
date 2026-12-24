@@ -26,8 +26,11 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
  try{restored=JSON.parse(sessionStorage.getItem(storage)||'null');}catch{/* The composer also works without storage. */}
  input.value=typeof restored?.text==='string'?restored.text:'';
  let answers=Array.from({length:3},(_,i)=>typeof restored?.answers?.[i]==='string'?restored.answers[i]:'');
+ // A later input invalidates the earlier write's right to clear these notes.
+ let submitted=null;
  let formatPinned=restored?.formatPinned===true;
  function remember(){
+  submitted=null;
   try{
    if(!input.value&&!answers.some(Boolean))sessionStorage.removeItem(storage);
    else sessionStorage.setItem(storage,JSON.stringify({text:input.value,answers,theme:theme.value,purpose:purpose.value,format:format.value,formatPinned}));
@@ -119,7 +122,7 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
   if(timer)refresh(true);
   if(!input.value.trim()){input.focus();return;}
   const target=outlineOnly?plan:draft;
-  if(target&&start(target,outlineOnly?0:page))reset();
+  if(target&&start(target,outlineOnly?0:page))submitted=target.id;
  }
  input.oninput=()=>{page=0;queue();};
  input.onkeydown=event=>{
@@ -167,5 +170,8 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
   if(brief.length>20000)throw new Error(tr('一次最多匯入 20,000 字，請先分段。','Split notes into sources of up to 20,000 characters.'));
   return {...value,brief:'',sources:[{id:crypto.randomUUID(),title:brief.split('\n')[0].slice(0,80),priority:'must',text:brief}]};
  }
- return {translate,material,reset};
+ function saved(id){
+  if(submitted===id)reset();
+ }
+ return {translate,material,reset,saved};
 }

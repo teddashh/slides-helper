@@ -29,9 +29,15 @@ export function setupWorkflow({quickStart,openExport,getLibrary,download,getExam
  let sources=[],busy=false,controller=null,view='material',active=false,referenceImage='',key='';
  const field=(label,value='',kind='input')=>{const wrap=make('label'),input=make(kind);wrap.append(make('span',label),input);input.value=value;if(kind==='textarea')input.rows=4;return {wrap,input};};
  const button=(label,fn,className='')=>{const b=make('button',label,className);b.type='button';b.addEventListener('click',()=>{try{const r=fn();if(r?.catch)r.catch(e=>notify(e.message));}catch(e){notify(e.message);}});return b;};
+ let submitted=null;
+ function saved(id){
+  if(submitted?.id!==id)return;
+  if(!creating&&submitted.material===briefStore.read())briefStore.write(null);
+  submitted=null;
+ }
  function accept(next){
   commit(next);
-  if(creating)briefStore.write(null);
+  if(creating)submitted={id:next.id,material:briefStore.read()};
   creating=false;
  }
  function apply(next){accept(next);render();}
@@ -204,6 +210,7 @@ export function setupWorkflow({quickStart,openExport,getLibrary,download,getExam
   const fit=button(tr('改為自動並建立','Use automatic length'),()=>{length.input.value='0';updatePresets();createOutline();});
   fit.id='brief-fit';fit.hidden=true;
   function createOutline(){
+   flushEdits();
    const data=readyInput(true);
    fit.hidden=true;problem.textContent='';
    if(!data.brief.trim()&&!data.sources.length){
@@ -1066,5 +1073,5 @@ export function setupWorkflow({quickStart,openExport,getLibrary,download,getExam
   if(!active)return;
   if(view!=='design'||getDeck()?.workflow?.stage!=='design')iconUI.mount();
   clearTimeout(draftTimer);saveDraft=null;notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();panel.replaceChildren();header();if(view==='material')materialView();else if(view==='outline')outlineView();else if(view==='design')designView();else reviewView();const log=panel.querySelector('.workflow-log');if(log)panel.append(log);}
- return {open,preview,flushEdits,review:()=>{open(false,true);window.scrollTo(0,0);},render:()=>{flushEdits();render();},close};
+ return {open,preview,flushEdits,saved,review:()=>{open(false,true);window.scrollTo(0,0);},render:()=>{flushEdits();render();},close};
 }
