@@ -8,8 +8,18 @@ Verified 2026-12-24 using GitHub repository metadata and remote default-branch S
 | [icip-cas/PPTAgent](https://github.com/icip-cas/PPTAgent) | `beadb5eca515` | `beadb5eca515` | MIT | Active |
 | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design) | `6ac2c1cd578d` | `7dbb8799f0ef` | MIT | Active |
 | [veasion/aippt](https://github.com/veasion/AiPPT) | `219c794ea5e4` | `219c794ea5e4` | GPL-3.0 | Active |
-| [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `080a7fcf280f` | `404268cfaa47` | MIT | Active |
+| [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `404268cfaa47` | `f771f6e931d8` | MIT | Active |
 | [teng-lin/notebooklm-py](https://github.com/teng-lin/notebooklm-py) | `7ea1676d4bae` | `7ea1676d4bae` | MIT | Active |
+
+## Workflow comparison, 2026-12-24
+
+The six tracked references above remain active. [The latest ppt-master change](https://github.com/hugohe3/ppt-master/compare/404268cfaa47...f771f6e931d8) preserves text reflow widths and explicit breaks in its converter. Our renderer keeps its own line fitting and imported region checks. The comparison informed product behavior. No upstream application code or templates were copied.
+
+| Project reviewed | Behavior studied | Slides Helper decision |
+|---|---|---|
+| [PPTist exporter](https://github.com/pipipi-pikachu/PPTist/blob/65eae0196b7c4e33f35372cabf9f0e3a2647ef37/src/hooks/useExport.ts#L912) (AGPL-3.0) and [PPT Master](https://github.com/hugohe3/ppt-master/tree/f771f6e931d8d5fd3477a1eec5bab2b51f6d1522) | Native chart and table output | Use the existing PptxGenJS writer for opt-in spreadsheet objects. Test the embedded workbook, PowerPoint cache, exported table and reimport. |
+| [Presenton](https://github.com/presenton/presenton/tree/051f4f452cabec653754ab600e9c5994026c4b78) (Apache-2.0) and [Huashu Design](https://github.com/alchaincyf/huashu-design/tree/7dbb8799f0efe46c97f0845505eef3ec6baee3ec) | Reusing prior designs and evaluating alternatives on real content | Compare the author's own outline with saved layouts. Share only the theme and layout sequence. |
+| [Slidev range export](https://sli.dev/guide/exporting#export-with-range) (`d6246eaf5087`, MIT) and [Marp CLI notes](https://github.com/marp-team/marp-cli#export-presenter-notes---notes) (`ffc4128626cb`, MIT) | Selected pages and separate presenter materials | Build a notes-free audience copy before sending any export request. Preserve original page numbers. |
 
 ## Changes relevant to this project
 

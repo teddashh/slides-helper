@@ -12,6 +12,14 @@ Outline, design and preview a deck before finalizing it. Present the finished de
 - **Correct a number in place.** Install LibreOffice and Poppler locally. Import the PPTX and choose **Edit content in place**. Select a label or table value on the canvas or in the studio. Edit, undo or restore that area. The app works on a copy. Table rules and complex artwork stay in a background image. Supported areas export as editable text boxes. Save a version before switching to a new layout.
 - **Accept selected revisions.** On the original project, choose **Compare agent revision** in review. Open the returned JSON or ZIP, compare both previews, select pages and confirm conflicts individually. The app saves the previous version. Approve the draft again before presenting or rehearsing.
 
+## From a spreadsheet to an audience copy
+
+[Download the four-slide library example](public/reading-room.json) and import the JSON on the home screen. Slide two has a bar chart and slide three has a table. Each uses independent fictional data.
+
+1. **Reuse a layout** on a new outline. Preview your own text with layouts from the library, examples or a file. In the studio theme picker, **Download layout only** saves a format identifier, built-in theme and composition sequence. Pinned pages, assigned photos and incompatible layouts stay in place.
+2. **Paste spreadsheet data** in slide design. Paste Excel cells or CSV with column names, up to 10 rows and 6 columns. For bars, use labels and one numeric series with consistent percentage or number units. Preview, then insert a slide or replace it with a saved version. Edit fields directly. Translations keep numbers in their original cells.
+3. **Edit data in PowerPoint** exports a native table or a single-series bar chart with an embedded workbook. Choose **Audience copy** and enter `1,3-4` to keep original page numbers and omit notes by default. Check visible content and the workbook before sharing. Regular full and single-slide exports retain speaker notes.
+
 ## Run locally
 
 Install Node.js 24 or later:
@@ -56,7 +64,7 @@ In the outline, select **Compare three visual directions** and choose an interio
 
 **Continue with AI.** A redesign can include the current slide, a chosen reference, the visual direction, unresolved issues, instructions and recent version summaries. You can turn off cover and neighboring previews. Enable icon search for a tool-capable model to pick local vectors. Keyword matching is also available.
 
-**Inspect the exported file.** With LibreOffice and Poppler on the local server, choose **Inspect PowerPoint output** to see the slides rendered from the PPTX. **Review and repair PowerPoint with AI** can check one page or the full deck. Each page gets up to two repairs with a fresh export and review after changes. A failed output review requires a passing output review of that page. You decide when to finalize and whether to rehearse.
+**Inspect the exported file.** With LibreOffice and Poppler on the local server, choose **Inspect PowerPoint output** to see the slides rendered from the PPTX. **Review and repair PowerPoint with AI** can check one page or the full deck. Each page gets up to two repairs with a fresh export and review after changes. For a flagged page, rerun the review or inspect the latest rendering and record a reason for manual sign-off. Visual edits or reordering invalidate the sign-off. Other pages and source checks still apply. You decide when to finalize and whether to rehearse.
 
 **Hand off a project.** Choose **Download agent project** for an editable PPTX, slide previews, design decisions, sources, versions and [agent instructions](skills/slides-helper/SKILL.md). Review the archive before sharing it, including speaker notes and earlier instructions. After extraction, run `node resume.mjs --icons book` and use the [single-slide example](docs/API.md#agent-handoff) to write a new revision.
 
@@ -76,9 +84,9 @@ Add `allowFreeAI: true` to the settings above to allow the free model with a use
 
 ## Optional free AI
 
-Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The key stays in page memory.
+Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The page keeps the key in memory and sends it with each request.
 
-Outline generation runs two independent proposals, two cross-critiques, and one synthesis. Later stages revise outlines, design slides, redesign selected pages, translate, and review screenshots. SSE progress, cancellation, retries, saved progress, and a durable limit of 20 attempts per rolling 24 hours are included. Depending on the stage, source text, design text, selected references, and review screenshots are sent; NotebookLM login files are never sent to the model.
+Outline generation runs two independent proposals, two cross-critiques, and one synthesis. Later stages revise outlines, design slides, redesign selected pages, translate, and review screenshots. SSE progress, cancellation, retries, saved progress, and a durable limit of 20 attempts per rolling 24 hours are included. Design and translation can include sources, notes and selected references. During visual checks the server receives the project. The model receives selected page images, page numbers and your current instructions. Repair adds current findings and layout type. Inspect the images for sensitive material first.
 
 Provider capacity varies. Failures preserve the draft. Without a key, rule-based outlines, manual design, and local review remain available. Verification uses local mock providers without spending API credits. [Official free router](https://openrouter.ai/openrouter/free).
 
@@ -125,7 +133,7 @@ Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface 
 
 Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas deck from 8,060,477 to 2,700,515 bytes. Each rendered page was byte-identical.
 
-All 151 unit/API tests and 75 browser tests passed. Preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+All 189 unit/API tests and 89 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

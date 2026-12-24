@@ -145,6 +145,26 @@ Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableL
 
 `setLanguageVariant(deck,variant)` accepts a complete translated edition with matching slide/section IDs, design labels, tables and numeric evidence. `getLanguageVariant(deck,'en'|'zh')` creates a separate deck with a new deck ID and preserved images, icons and geometry. Selecting `language: "both"` does not itself create translations: request/import each edition explicitly.
 
+## Spreadsheet data, layouts and selected export
+
+```js
+import { adoptWorkflow } from '../core/workflow.js'
+import { sheetDesign, placeDataSlide } from '../core/sheet.js'
+import { selectExport } from '../core/export-selection.js'
+
+const data = sheetDesign('Site,Change\nEast,12.5%\nWest,-4%\nSouth,0%', 'bar-chart')
+const draft = placeDataSlide(adoptWorkflow(deck), 0, 'Weekly change', data, false)
+const copy = selectExport(draft, '1-2')
+```
+
+Use an editable deck. The last argument of `placeDataSlide` selects replacement with a version snapshot (`true`) or insertion after the zero-based index (`false`). Paste tab-separated values or CSV with a header, 1–10 rows, 2–6 columns and one line per record. For a single-series bar chart use exactly two columns. In `sheetDesign`, pass `false` as the third argument to use shapes. Structured editing keeps `design.nativeData` values authoritative. The body is derived. To change layouts, use the sheet editor.
+
+Send `copy` as JSON to `POST /api/export/pptx` or pass it to the browser worker. `selectExport(deck, '1,3-5', {includeNotes:true})` retains selected speaker notes. By default the copy omits notes, scripts, unrelated pages and workflow history. Images and embedded data can still disclose information. The inclusive range is one-based and sorted in document order, with overlaps removed. Export-only `exportPages: {pages, total}` preserves original page numbering. The writer validates it and normal storage discards it.
+
+Text import restores a compatible marked table or bar chart when it is the only graphic frame and reconstruction preserves surrounding text. Otherwise it can recover supported text and cached values. It does not follow external links or evaluate workbook formulas. Visual and region-edit modes keep their existing behavior.
+
+`core/personal-layouts.js` exports `layoutTemplate(deck, themes)`, `readTemplate(text, themes)` and `planWithTemplate(outlineDeck, template)`. A `slides-helper/layouts-v1` JSON file contains only `format`, `theme` and `layouts`. It reuses built-in compositions rather than importing a PowerPoint master.
+
 ## Persistence and PowerPoint
 
 | Method | Route | Result |
@@ -219,9 +239,11 @@ For `design` and `redesign`, use these optional fields in `options`.
 - `iconTools: true` offers `search_icons` to compatible models for up to two rounds of tool calls. The server resolves catalog IDs locally. The model can also suggest an `iconQuery` for keyword matching.
 - `verifyOutput: true` follows the edit with the exported slide check below. The studio offers this when CPU conversion is available.
 
-For example, send `{stage:'proof',deck,slideIndex:1,prompt:'Check clipping on page two',apiKey}` to the generation route. The server exports the deck, sends the selected page renders and context to the model, and retries changed problem pages after a new export. It stops after two repairs per page or an unchanged proposal. A remaining `powerpoint-review` issue blocks finalization until a fresh output check passes on that page. Updating notes or passing browser review cannot clear it.
+For example, send `{stage:'proof',deck,slideIndex:1,prompt:'Check clipping on page two',apiKey}` to the generation route. The server exports the deck, sends the selected page renders and context to the model, and retries changed problem pages after a new export. It stops after two repairs per page or an unchanged proposal. A remaining `powerpoint-review` issue blocks finalization until a fresh check passes or the author inspects that rendered page and signs off. The studio calls `signOffPowerPoint(deck, index, renderedSource, reason)` with the JSON used to render the inspected output and a reason of 1–500 characters. A warning and activity entry remain. Visual edits, deck title, theme and page order changes invalidate the sign-off. This is an author workflow, not an authentication mechanism. Updating notes or passing browser review cannot clear it.
 
-Single-page redesign and review include the brief, source text, outline, page sequence and target details. Neighboring outline intents that can contain speaker notes are omitted. Prior findings, up to five relevant instructions or direction choices and the last three version summaries supply revision context. Check source material and slide content before sending.
+Visual checks send only the selected page image, number and current instructions to the provider. Repair adds current findings and layout type. The server still receives the project. Proposed layouts that add or drop visible content are rejected.
+
+Single-page redesign includes the brief, source text, outline, page sequence and target details. Neighboring outline intents that can contain speaker notes are omitted. Prior findings, up to five relevant instructions or direction choices and the last three version summaries supply revision context. Check source material and slide content before sending.
 
 Redesign options are `composition`, `comment` (1,000 characters maximum), `directives`, `referenceImage`, `takeFrom`, and `keepFrom`. Aspects are `layout`, `concept`, `content`, `images`, `style`; `keepFrom` wins conflicts. Legacy `keepLayout` / `keepContent` flags remain accepted. Directives are `icons`, `less-text`, `flowchart`, `image`, `infographic`, `change-layout` (underscore spellings remain accepted). Borrowing reference aspects requires an image. Local redesign can place supplied images; semantic reference interpretation requires the optional vision-capable provider.
 
