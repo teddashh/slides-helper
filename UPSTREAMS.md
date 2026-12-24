@@ -1,6 +1,6 @@
 # Upstream review
 
-Verified 2026-12-23 using GitHub repository metadata and remote default-branch SHA. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
+Verified 2026-12-24 using GitHub repository metadata and remote default-branch SHA. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
 
 | Reference | Previous reference SHA | Current SHA | License | Status |
 |---|---|---|---|---|
@@ -8,10 +8,12 @@ Verified 2026-12-23 using GitHub repository metadata and remote default-branch S
 | [icip-cas/PPTAgent](https://github.com/icip-cas/PPTAgent) | `beadb5eca515` | `beadb5eca515` | MIT | Active |
 | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design) | `6ac2c1cd578d` | `7dbb8799f0ef` | MIT | Active |
 | [veasion/aippt](https://github.com/veasion/AiPPT) | `219c794ea5e4` | `219c794ea5e4` | GPL-3.0 | Active |
-| [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `55c6df11c0f2` | `080a7fcf280f` | MIT | Active |
+| [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `080a7fcf280f` | `404268cfaa47` | MIT | Active |
 | [teng-lin/notebooklm-py](https://github.com/teng-lin/notebooklm-py) | `7ea1676d4bae` | `7ea1676d4bae` | MIT | Active |
 
 ## Changes relevant to this project
+
+- [Seven newer ppt-master commits](https://github.com/hugohe3/ppt-master/compare/080a7fcf280f...404268cfaa47) update a research template, math extraction, theme color overrides and chart labels. Slides Helper uses the local office renderer for complex artwork and preserves editable text separately. It does not bundle the upstream converter or template.
 
 - PPTAgent now documents DeepPresenter v1.1.39 and provides a skill for coding agents. Its agent/model runtime is not required for local slide editing or presentation.
 - [ppt-master 8.1.0 and subsequent changes](https://github.com/hugohe3/ppt-master/compare/55c6df11c0f2...080a7fcf280f) span 13 commits covering editable photos, study selection, reading order and render verification. Slides Helper independently matches six layouts per page from 72 examples, supports four editable photo arrangements with captions and checks the exported PPTX using LibreOffice and Poppler.

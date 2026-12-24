@@ -10,6 +10,8 @@ JSON writes require `Content-Type: application/json`. Most routes accept bodies 
 
 Set `externalServices: false` in `createApp` to block generation, quota and NotebookLM routes with HTTP 403 before credential handling or network access. The browser removes provider controls and retains local design and manual imports. This is a server option, never a request parameter. Standalone use defaults to enabled with separate user-provided credentials. Setting the option does not migrate or erase previously saved connections.
 
+For free generation alone, set `createApp({embedded:true, externalServices:false, allowFreeAI:true})`. This opens generation and quota endpoints with the existing zero-price policy and user-supplied key. NotebookLM remains blocked. The host must authenticate and isolate accounts.
+
 ## Deck and slide schema
 
 Existing `schemaVersion: 1` decks remain supported. Optional fields add design, icons, speaker sections and workflow state without changing the original required fields.
@@ -159,9 +161,14 @@ Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableL
 | POST | `/api/export/pptx?mode=proof` | Deck JSON → array of JPEG data URLs in slide order, rendered from an actual export |
 | POST | `/api/export/pptx?mode=handoff` | Designed or ready workflow deck JSON → `slides-project.zip` |
 | POST | `/api/import/pptx?mode=text` | Raw PPTX → editable text deck |
+| POST | `/api/import/pptx?mode=editable` | Raw PPTX → a new deck with rendered backgrounds, editable text and table cells, and speaker notes. Requires LibreOffice and Poppler. |
 | POST | `/api/import/pptx?mode=visual` | Raw PPTX → CPU-rendered slide images and notes; requires LibreOffice and Poppler |
 
 Deck CRUD validates schema and revision conflicts. Use the workflow helpers to apply approval/finalization rules; merely storing JSON is not a design review. Single-slide export uses the same export endpoint with a validated one-slide deck. Visual import preserves appearance as images; it does not make image contents editable.
+
+An editable import stores the rendered background in `image`, a count in `lockedRegions` and up to 120 editable `regions` per slide. Each region stores `role` (title, text or cell), `text`, `original`, `x,y,w,h` on a 1280 × 720 canvas, `size`, `font`, `color`, `bold` and `align`. Titles allow 300 characters and other areas allow 2,000 each, within the slide body limit. Supported text becomes a separate text box on export. Complex styling, rotations, merged cells and uncertain stacking stay in the render. Hidden frames never become editable labels. Keep a source copy for animations or native table editing.
+
+The static app exports the same DrawingML via a browser worker. The first export needs access to the site's local assets. Source uploads, rendering and creating a handoff bundle use the local server.
 
 ## Agent handoff
 
@@ -179,7 +186,7 @@ node resume.mjs "$page" edit.json revised.json
 node resume.mjs --render revised.json checked.zip 4173
 ```
 
-A patch can contain `title`, `body`, `notes` or a complete `design`. Use a fourth argument after the new JSON filename to select an earlier revision as input. Both commands require fresh output paths. The editor reopens approved projects for review. Rendering sends the deck to the selected loopback port. For an authenticated installation, import the revised JSON using the signed-in app and export a new bundle there. Compare the changed page and neighbors, then approve manually.
+A layout patch can contain `title`, `body`, `notes` or a complete `design`. On imported region slides, patch by zero-based index, e.g. `{"regions":[{"index":2,"text":"300"}]}`. A plain `body` edit cannot identify a cell. Use a fourth argument after the new JSON filename to select an earlier revision as input. Both commands require fresh output paths. The editor reopens approved projects for review. Rendering sends the deck to the selected loopback port. Open the original in **Review & deliver → Compare agent revision** and select the returned JSON or ZIP. Deck and slide IDs must match. The original slide order and locked areas are retained. Compare previews and explicitly resolve conflicts before applying selected slides. The comparison reads project data and never runs scripts inside an archive. Compare the changed page and neighbors, then approve manually.
 
 ## Optional free AI and SSE
 
@@ -240,7 +247,7 @@ The browser reads both generation entry points with `generationEvents(response.b
 
 Errors after streaming begins use `event: error` with `{error,status,quota}`. This is stage/progress streaming, not token streaming. Use a POST `fetch()` and read its response stream. Abort the fetch or close the response to cancel. A completed deck is returned to the caller and is not automatically written to `/api/decks`.
 
-Without `stage`, an existing workflow routes to outline revision or design. A deck with `design`, `icons` or `sections` is adopted automatically so those fields and IDs survive. The original plain-deck API remains a 1–20-slide text-generation contract: it sends text/notes, creates new slide IDs and does not retain legacy image fields. Use `adoptWorkflow()` first when those images must be retained. Reopen a `ready` workflow before design/redesign; review and translation remain available.
+Without `stage`, an existing workflow routes to outline revision or design. Decks with images, imported regions, designs, icons or sections enter the design workflow automatically (up to 30 slides). This preserves artwork, geometry and slide IDs. The original text-only API accepts 1–20 slides and creates new slide IDs. Reopen a `ready` workflow before design or redesign. Review and translation remain available.
 
 ## Material extraction and local narration
 

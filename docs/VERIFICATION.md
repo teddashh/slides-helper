@@ -1,17 +1,24 @@
 # Verification record
 
-Verified 2026-12-23 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
+Verified 2026-12-24 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
 
-- **132 unit/API tests and 68 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
+- **151 unit/API tests and 75 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
 - All twelve static templates completed review, approval and private practice at 390, 768 and 1440 px. A two-tab test blocks an IndexedDB write during an immediate reload and verifies the recovered draft. Tests also cover silent draft preview, direct page correction, approval after reload, private practice isolation and the omission of scripts from audience messages.
 - Acceptance covers material → competing outlines → editable plans → design → review → versions → bilingual editions → finalization → presentation. Additional paths cover existing rich-deck adoption, structural edit reconciliation, required sources, component replacement, icon copy/paste, all AI stages, single-slide export, talk/demo scripts, and WAV playback/download.
 - CPU tests exercise actual LibreOffice/Poppler conversions, disconnect cancellation and child reaping, malformed archives, input/output limits, and three consecutive cancelled PDF subprocesses. SQLite tests cover conflicts, revision history, and isolation. Browser tests cover cross-tab drafts, oversized edits followed by reload, audience privacy, and drawing replay.
 - NotebookLM tests cover owner-scoped credentials, imports, task generation/polling/resumption/cancellation, global process admission and transient retry. The installed `notebooklm-py` 0.8.7 API and CLI were inspected; a real Python adapter ran against an offline fake package. No real Google session was used.
 - All 6,870 catalog icons passed native-vector conversion validation. All 72 example slides passed layout-bounds checks. A real LibreOffice-rendered PPTX, twelve-theme content contact sheet, icon picker, workflow editor, and mobile NotebookLM panel were inspected.
 - Browser/server rendering shares scene geometry. A screenshot regression verifies that local theme artwork survives the actual PNG capture used by visual review.
-- The final static artifact is 20,107,347 bytes, below the 20 MiB limit, with 50 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
+- The final static artifact is 20,622,239 bytes, below the 20 MiB limit, with 67 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
 - CodeGraph was refreshed after functional changes and checked for circular imports and affected callers. One independent adversarial review found a HIGH history-list memory issue: full snapshots were loaded merely to return titles. A covering summary index and projection fix it without changing stored decks or API responses. A red-to-green allocation test also verifies pre-upgrade databases, history order, restore, and delete.
 - Public tracked text and reachable commit history are scanned for known private identifiers and credential patterns. This release check does not establish coverage of every possible secret format.
+
+## PowerPoint round trips
+
+- The static browser worker and server produced matching slide XML and media on all 72 example pages. Interrupted exports release the worker and can be retried. Imported table edits survive SQLite, export and a second CPU render. Hidden tables and covered labels remain outside the editable layers. Design and translation tests preserve numeric signs in individual areas.
+- The 30-slide, 480-icon workload in `node scripts/benchmark-pptx.mjs` compared the writer before icon reuse with the updated writer. Each of three runs used two warm-ups and nine alternating pairs. The median of the run medians fell from 176.85 to 149.04 ms. All 136 archive parts matched after normalizing timestamps.
+- A cover and two Atlas sections shrank from 8,060,477 to 2,700,515 bytes after sharing repeated artwork. All three LibreOffice/Poppler renders were byte-identical. A separate 200-slide export used one original PNG and produced 3,255,989 bytes with a 180 MiB Node old-space limit.
+- Two eight-way write races each returned one success and seven conflicts. A 200-slide deck survived a forced process stop and SQLite integrity checks. A separate shutdown during an active proof released the converter and exited in 1.38 seconds.
 
 ## Design, handoff and PowerPoint review
 

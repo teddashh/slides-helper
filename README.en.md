@@ -6,6 +6,12 @@ Outline, design and preview a deck before finalizing it. Present the finished de
 
 ![Editable content slides in twelve styles](public/design-gallery.png)
 
+## Start from a deck
+
+- **Download a PowerPoint file.** Open an example in the [online app](https://teddashh.github.io/slides-helper/), change the title, paste an icon and export the current slide or the whole deck. The browser loads same-site resources on first export and creates the file on your device. Check speaker notes before sharing.
+- **Correct a number in place.** Install LibreOffice and Poppler locally. Import the PPTX and choose **Edit content in place**. Select a label or table value on the canvas or in the studio. Edit, undo or restore that area. The app works on a copy. Table rules and complex artwork stay in a background image. Supported areas export as editable text boxes. Save a version before switching to a new layout.
+- **Accept selected revisions.** On the original project, choose **Compare agent revision** in review. Open the returned JSON or ZIP, compare both previews, select pages and confirm conflicts individually. The app saves the previous version. Approve the draft again before presenting or rehearsing.
+
 ## Run locally
 
 Install Node.js 24 or later:
@@ -66,6 +72,8 @@ Browser previews and PPTX share layout geometry. Text, diagrams, and icons expor
 
 Hosts can set `createApp({ embedded: true, externalServices: false })` to disable cloud AI and NotebookLM before reading credentials or sending material. The interface keeps local planning, manual imports, editing, review, export and rehearsal available. The host must authenticate requests and isolate each account. See the [API reference](docs/API.md).
 
+Add `allowFreeAI: true` to the settings above to allow the free model with a user-supplied key while keeping NotebookLM disabled.
+
 ## Optional free AI
 
 Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The key stays in page memory.
@@ -86,7 +94,8 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 | --- | --- | --- |
 | Source text, rule-based outlines, design/review, icons, manual language editions | Yes | Yes |
 | Markdown/JSON, browser versions, rehearsal, drawings, audience window, print PDF | Yes | Yes |
-| SQLite, PPTX import/export, PDF text extraction, optional free AI | Requires local server | Yes |
+| Export PPTX slides or decks, compare returned JSON or ZIP | Yes | Yes |
+| SQLite, PPTX import, PDF text extraction, optional free AI | Requires local server | Yes |
 | PowerPoint previews, agent projects, visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
 The browser keeps drafts in IndexedDB and loads local history when you open a deck. On reload it checks pending edits against saved revisions. Image-heavy edits that exceed session storage use a separate IndexedDB recovery store. Wait for **Saved in browser** before leaving. Clearing site data removes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration uses local voices.
@@ -114,7 +123,9 @@ node --expose-gc scripts/benchmark-history.mjs
 
 Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface tests, static build/link checks, and Chromium end-to-end tests. Install the CPU tools above for conversion and narration tests.
 
-All 132 unit/API tests and 68 browser tests passed. Preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas deck from 8,060,477 to 2,700,515 bytes. Each rendered page was byte-identical.
+
+All 151 unit/API tests and 75 browser tests passed. Preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

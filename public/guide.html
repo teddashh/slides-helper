@@ -8,6 +8,11 @@
 <p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、配音及選用雲端連接器由本機伺服器執行。</p>
 <p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
 <figure style="margin:2rem 0"><img src="./design-gallery.png" width="1440" alt="十二種主題的可編輯內容頁：比較、時間軸、指標、圖解與圖示 / Editable content slides across twelve themes" style="display:block;width:100%;height:auto;border-radius:12px"><figcaption>12 種風格 · 72 張範例 · 14 種構圖 · 6,870 個通用圖示<br><span lang="en">Actual editable slides, rendered by the app.</span></figcaption></figure>
+<hr><h2>試做一張投影片 / Try one slide</h2>
+<p><a href="./">開啟範例</a>，改標題、貼上圖示，匯出單頁或整份 PPTX。第一次匯出會下載同站元件，檔案在你的瀏覽器中產生。分享前請檢查講稿。</p>
+<p lang="en"><a href="./">Open an example</a>, change the title, paste an icon and export a single slide or the full deck. Your browser downloads same-site tools on first use and builds the PPTX on your device. Check the notes before sharing.</p>
+<p>已有簡報時，在本機版匯入 PPTX，選「保留版面，分區編輯」。點標題或表格數字，可修改或還原原文。支援的文字會匯出為獨立文字方塊，表格線與複雜圖像保留在底圖。</p>
+<p lang="en">To reuse a PPTX, import it locally with Edit content in place. Select a title or table value to edit or restore it. Supported text exports as separate text boxes. Rules and complex artwork remain in the background.</p>
 <hr><h2>完整流程 / The full workflow</h2>
 <ol>
 <li><strong>素材與目標 / Material and brief</strong><p>加入必用資料與參考資料，設定聽眾、語言、用途、頁數及封面。支援貼上文字、文件與圖片；NotebookLM 匯出內容也能直接加入。</p><p lang="en">Add required sources and references; set audience, language, purpose, page count, and cover details. Paste text or add documents and images, including exported NotebookLM material.</p></li>
@@ -35,6 +40,8 @@
 <details><summary>試改第二頁 / Revise the second slide</summary>
 <p>解壓縮自己匯出的專案，讓接手者先讀 <code>SKILL.md</code>，對照第二頁與相鄰頁面。可用 <code>node resume.mjs --icons book</code> 找圖示，再依指引輸出 <code>revised.json</code>。匯入後檢查改動，由你決定是否定稿。</p>
 <p lang="en">Extract your own project. Read <code>SKILL.md</code> and compare slide two with its neighbors. Run <code>node resume.mjs --icons book</code> to find icons. Follow the instructions to write <code>revised.json</code>. Import it, inspect the changes and approve when ready.</p></details>
+<p>收到 JSON 或 ZIP 改稿後，在原專案的審查畫面按「比較 AI 改稿」。左右對照、選擇頁面、確認衝突，再由你定稿。可以從版本紀錄還原修改前的頁面。</p>
+<p lang="en">In the original project, select Compare agent revision during review. Open the returned JSON or ZIP, compare both versions, select slides and resolve conflicts before approval. Slide history keeps the previous version.</p>
 <p>啟用免費 AI 後，改稿可沿用歷次指示與審查意見。可以關閉封面和相鄰頁縮圖，或允許模型搜尋本機圖庫。選「讓 AI 逐頁審查並修正 PPTX」會傳送所選頁面的成品圖，可檢查單頁或整份。每頁最多兩次修正，修改後重新匯出。成品問題要由同頁成品複審通過才能解除。</p>
 <p lang="en">Optional AI redesign uses prior instructions and review findings. You can switch off cover and neighboring thumbnails or allow local icon searches. Review and repair PowerPoint with AI sends renders of the chosen slide or deck. It allows two repairs per page and re-exports after changes. A flagged page must pass a new output check.</p>
 <hr><h2>免費 AI 與 NotebookLM / Optional connected tools</h2>
@@ -53,8 +60,10 @@
 <p>素材尚未整理完就離開，可再按「開始設計流程」接續，從清單開啟其他草稿，或按「清除這份素材草稿」。已建立的簡報請從簡報庫開啟。重新整理時，超過分頁暫存容量的圖片編輯會改用獨立的 IndexedDB 暫存。離開前請確認已儲存，重要檔案另存 JSON。</p>
 <p lang="en">Select Design a presentation to resume an unfinished brief, choose another saved brief or discard the draft. Open existing decks from the library. Pending image edits that exceed session storage use a separate IndexedDB recovery store. Wait for the saved indicator and keep a JSON backup.</p>
 <hr><h2>已驗證 / Verified</h2>
-<p>132 項單元／API、68 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
-<p lang="en">132 unit/API and 68 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>151 項單元／API、75 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
+<p lang="en">151 unit/API and 75 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>30 頁含 480 個圖示的簡報，匯出中位數從 176.85 降至 149.04 毫秒。三頁 Atlas 範例共用一份原圖，檔案縮小 66.5%，逐頁轉圖相同。</p>
+<p lang="en">Median export time for 480 icons across 30 slides fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas file by 66.5% with identical page renders.</p>
 <p>30 頁成品審查重用版面範例後，資料準備與模擬回覆中位數由 221.48 降至 101.92 毫秒。暖機後交錯量測七組，排除轉檔、網路與推論時間。</p>
 <p lang="en">Reusing examples across 30 page checks reduced median review preparation and simulated replies from 221.48 to 101.92 ms. Seven interleaved pairs after warm-up excluded conversion, network and inference.</p>
 <p>30 頁大綱切頁中位數由 18.2 降至 6.5 毫秒。64 份簡報各有 10 個歷史版本時，本機資料讀取階段由 123.8 降至 6.8 毫秒。測試在暖機後交錯量測 11 組，僅涵蓋指定操作。雲端測試使用本機模擬，未消耗付費額度。</p>
