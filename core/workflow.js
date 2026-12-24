@@ -361,11 +361,49 @@ export function resumeWorkflow(value){const deck=editable(value,['outline','desi
 export function isFinalized(deck){
  return deck?.workflow ? deck.workflow.stage==='ready' : deck?.finalized===true;
 }
+// A small change detector for saved manual reviews. Include the running
+// title, theme and complete page order. Presenter-only edits do not affect PPTX visuals.
+function proofStamp(deck,index){
+ const visual={...deck.slides[index]};
+ for(const field of ['notes','duration','sections','drawings'])delete visual[field];
+ const source=JSON.stringify([deck.theme,deck.title,deck.slides.map(s=>s.id),index,visual]);
+ let a=2166136261,b=5381;
+ for(let i=0;i<source.length;i++){
+  const c=source.charCodeAt(i);
+  a=Math.imul(a^c,16777619);
+  b=Math.imul(b,33)^c;
+ }
+ return [source.length,a>>>0,b>>>0].join('-');
+}
+
+/** The review UI supplies the exact request body whose rendered page the author inspected. */
+export function signOffPowerPoint(value,index,renderedSource,reason){
+ if(JSON.stringify(value)!==renderedSource)throw new WorkflowError('The deck changed. Inspect the exported PowerPoint again.');
+ if(typeof reason!=='string'||!reason.trim()||reason.trim().length>500)throw new WorkflowError('Enter a review reason of up to 500 characters.');
+ const deck=reviewDeck(editable(value,['design']));
+ const report=Number.isInteger(index)&&deck.workflow.reports[index];
+ const failures=report&&report.issues.filter(issue=>issue.code==='powerpoint-review'&&issue.severity==='error');
+ if(!failures?.length)throw new WorkflowError('Choose a failed PowerPoint page.');
+ const stamp=proofStamp(deck,index);
+ for(const issue of failures){issue.severity='warning';issue.manualProof=stamp;}
+ report.passed=!report.issues.some(issue=>issue.severity==='error');
+ log(deck.workflow,'manual-proof',`PPTX · ${index+1} / ${deck.slides.length} · ${deck.slides[index].title} — ${reason.trim()}`);
+ return validateDeck(deck);
+}
+
 function pageReports(deck){
  const previous=new Map(deck.workflow?.reports.map(report=>[report.slideId,report.issues]));
- return deck.slides.map(slide=>{
+ return deck.slides.map((slide,index)=>{
   const issues=slide.image&&!slide.regions?.length?[]:reviewDesign(slide).issues.map(normalizeIssue);
-  issues.push(...(previous.get(slide.id)||[]).filter(issue=>issue.code==='visual-review'||issue.code==='powerpoint-review'));
+  let stamp;
+  for(const issue of previous.get(slide.id)||[]){
+   if(issue.code!=='visual-review'&&issue.code!=='powerpoint-review')continue;
+   if(issue.manualProof&&issue.manualProof!==(stamp??=proofStamp(deck,index))){
+    delete issue.manualProof;
+    issue.severity='error';
+   }
+   issues.push(issue);
+  }
   if(!slide.image&&!slide.title.trim())issues.push({code:'missing-title',severity:'error',message:'Add a slide title.'});
   if(slide.body.length>5000)issues.push({code:'dense-content',severity:'warning',message:'Split dense content across additional slides or move detail into speaker notes.'});
   return {slideId:slide.id,passed:!issues.some(issue=>issue.severity==='error'),issues};

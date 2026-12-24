@@ -71,7 +71,14 @@ export function validateWorkflow(value,validateSlide,compositions){
     id(slideId);if(Object.keys(versions).length>=200)throw new WorkflowError('Too many slide histories');
     versions[slideId]=list(entries,'Slide history',10).map(entry=>{object(entry,'Slide version');const slide=validateSlide(entry.slide);if(slide.id!==slideId)throw new WorkflowError('Version belongs to another slide');return {id:id(entry.id),label:text(entry.label,'Version label',100),savedAt:text(entry.savedAt,'Saved date',40),slide};});
   }
-  const reports=list(value.reports??[],'Quality reports',201).map(report=>({slideId:id(report.slideId),passed:Boolean(report.passed),issues:list(report.issues??[],'Quality issues',100).map(issue=>({code:text(issue.code,'Issue code',100),severity:issue.severity==='error'?'error':'warning',message:text(issue.message,'Issue message',2000)}))}));
+  const reports=list(value.reports??[],'Quality reports',201).map(report=>({
+    slideId:id(report.slideId),passed:Boolean(report.passed),
+    issues:list(report.issues??[],'Quality issues',100).map(issue=>({
+      code:text(issue.code,'Issue code',100),severity:issue.severity==='error'?'error':'warning',
+      message:text(issue.message,'Issue message',2000),
+      ...(issue.code==='powerpoint-review'&&issue.manualProof!==undefined?{manualProof:text(issue.manualProof,'Manual proof',40)}:{})
+    }))
+  }));
   const result={version:1,stage:value.stage,engine:value.engine==='free-ai'?'free-ai':'local',input,proposals:list(value.proposals??[],'Outline proposals',5).map(p=>({id:id(p.id),label:text(p.label,'Proposal label',100),summary:text(p.summary,'Proposal summary',1000),slides:checkOutline(p.slides)})),selectedProposal:Number.isInteger(value.selectedProposal)?value.selectedProposal:0,outline:checkOutline(value.outline),reports,sourceCoverage:list(value.sourceCoverage??[],'Source coverage',24).map(c=>({sourceId:id(c.sourceId),covered:Boolean(c.covered),missing:list(c.missing??[],'Missing content',200).map(s=>text(s,'Missing content',2000))})),versions,variants:list(value.variants??[],'Language editions',2).map(validateVariant),log:list(value.log??[],'Workflow log',50).map(e=>({stage:text(e.stage,'Log stage',80),message:text(e.message,'Log message',1000),at:text(e.at,'Log date',40)}))};
   if(value.direction!==undefined){
    if(!DIRECTIONS.includes(value.direction))throw new WorkflowError('Unknown visual direction');

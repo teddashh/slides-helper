@@ -785,7 +785,9 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
     thumbnail.append(frame,zoom);
     row.append(thumbnail,label);
     if(report.issues.some(issue=>issue.code==='powerpoint-review'&&issue.severity==='error')){
-     row.append(make('p',tr('請使用「讓 AI 逐頁審查並修正 PPTX」重新檢查此頁成品。','Use Review and repair PowerPoint with AI to recheck this exported page.'),'danger'));
+     row.append(make('p',canRender()?tr('選擇「檢視 PPTX 成品」，即可在本機逐頁核對並記錄判斷。','Choose Inspect PowerPoint output to review this page locally and record your decision.'):tr('請在本機版檢視此頁 PPTX 成品。','Inspect this PowerPoint page in the local app.'),'danger'));
+    }else if(report.issues.some(issue=>issue.manualProof)){
+     row.append(make('p',tr('已由人工核對此頁 PPTX。原審查意見保留如下。','PowerPoint page verified manually. Original findings are retained below.'),'small'));
     }
     for(const issue of report.issues)row.append(make('p',issue.code==='missing-title'?tr('需要投影片標題','Add a slide title.'):issue.message,issue.severity==='error'?'danger':'small'));
     grid.append(row);
@@ -807,6 +809,42 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
   const proofPages=make('div','','review-grid');proofPages.id='proof-pages';grid.before(proofPages);
   const bundle=button(tr('下載 AI 接手專案','Download agent project'),()=>localExport('handoff'));
   bundle.id='agent-project';bundle.disabled=!available()||!canRender();
+  function manualReview(index,url,source){
+   const dialog=make('dialog','','data-dialog'),head=make('div','','studio-head');
+   dialog.id='manual-proof';
+   dialog.ariaLabel=tr(`人工核對 PPTX 第 ${index+1} 頁`,`Review PowerPoint page ${index+1}`);
+   head.append(make('h2',dialog.ariaLabel),button(tr('取消','Cancel'),()=>dialog.close(),'quiet'));
+   const image=make('img');image.alt=d.slides[index].title;image.src=url;
+   dialog.append(head,image);
+   for(const issue of results[index].issues){
+    if(issue.code==='powerpoint-review'&&issue.severity==='error')dialog.append(make('p',issue.message,'danger'));
+   }
+   const reason=field(tr('接受目前排版的理由','Why is this layout acceptable?'),'','textarea');
+   reason.input.rows=2;reason.input.maxLength=500;reason.input.required=true;
+   const label=make('label','','inline-label'),checked=make('input');checked.type='checkbox';
+   label.append(checked,make('span',tr('我已檢查上方的 PPTX 成品，確認這一頁可用。','I checked the exported slide above and accept this page as shown.')));
+   const error=make('p','','danger');error.role='alert';
+   const save=button(tr('記錄此頁核對結果','Record page review'),async()=>{
+    if(save.disabled)return;
+    save.disabled=true;
+    try{
+     const {signOffPowerPoint}=await import('./core/workflow.js');
+     if(!active||!dialog.open||!dialog.isConnected||getDeck()!==d||busy||exportController||JSON.stringify(d)!==source){
+      error.textContent=tr('簡報已變動，請重新檢視成品。','The deck changed. Inspect the PowerPoint output again.');return;
+     }
+     if(!checked.checked||!image.complete||!image.naturalWidth||image.src!==url)return;
+     const next=signOffPowerPoint(d,index,source,reason.input.value);
+     dialog.close();apply(next);
+    }catch(e){error.textContent=e.message;update();}
+   },'primary');
+   let ready=false;
+   function update(){save.disabled=!ready||!checked.checked||!reason.input.value.trim();}
+   checked.onchange=reason.input.oninput=update;update();
+   dialog.append(reason.wrap,label,make('p',tr('只處理此頁的 PPTX 審查意見。其餘檢查和整份簡報定稿仍需完成。','Only this page’s PowerPoint finding is resolved. Other checks and deck finalization still apply.')),error,save);
+   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+   proofPages.append(dialog);dialog.showModal();
+   image.decode().then(()=>{ready=true;update();},()=>{error.textContent=tr('圖片載入失敗，請重新檢視成品。','Could not load the slide. Inspect the output again.');});
+  }
   async function localExport(mode){
    if(exportController)return;
    const stop=new AbortController();exportController=stop;
@@ -816,15 +854,25 @@ export function setupWorkflow({getLibrary,download,getExamples,canRender,briefSt
    proof.disabled=bundle.disabled=true;
    const cancel=button(tr('取消輸出','Cancel export'),()=>stop.abort());trigger.after(cancel);
    try{
-    const response=await fetch('./api/export/pptx?mode='+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),signal:AbortSignal.any([stop.signal,AbortSignal.timeout(125000)])});
+    const source=JSON.stringify(d);
+    if(mode==='proof')proofPages.replaceChildren();
+    const response=await fetch('./api/export/pptx?mode='+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:source,signal:AbortSignal.any([stop.signal,AbortSignal.timeout(125000)])});
     if(!response.ok)throw new Error((await response.json()).error);
     if(mode==='proof'){
      const images=await response.json();
-     if(!proof.isConnected||getDeck().id!==d.id||stop.signal.aborted)return;
+     if(!active||!proof.isConnected||getDeck()!==d||stop.signal.aborted)return;
+     if(JSON.stringify(d)!==source||!Array.isArray(images)||images.length!==d.slides.length||
+       images.some(url=>typeof url!=='string'||!url.startsWith('data:image/jpeg;base64,'))){
+      throw new Error(tr('成品與目前簡報不符，請重新檢視。','The output does not match this deck. Inspect it again.'));
+     }
      proofPages.replaceChildren(...images.map((url,i)=>{
       const figure=make('figure','','review-card'),image=make('img');
       image.alt=d.slides[i].title;image.src=url;
       figure.append(image,make('figcaption','PPTX · '+(i+1)+' / '+images.length),button(tr('修改此頁','Edit slide'),()=>editPage(i),'quiet'));
+      if(w?.stage==='design'&&results[i].issues.some(issue=>issue.code==='powerpoint-review'&&issue.severity==='error')){
+       const inspect=button(tr('人工核對此頁','Review this page manually'),()=>manualReview(i,url,source));
+       inspect.dataset.manualProof=String(i);figure.append(inspect);
+      }
       return figure;
      }));
      proofPages.scrollIntoView({block:'nearest'});

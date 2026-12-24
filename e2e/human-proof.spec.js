@@ -1,0 +1,77 @@
+import {test,expect} from '@playwright/test';
+import {approveOutline,startWorkflow} from '../core/workflow.js';
+
+test('a human can resolve a failed exported page with a real local render and no cloud access',async({page})=>{
+ const deck=approveOutline(startWorkflow({brief:'Books. Read a book. Make time for reading.',targetLength:2}));
+ const failed=deck.workflow.reports[1];
+ failed.passed=false;
+ failed.issues.push({code:'powerpoint-review',severity:'error',message:'Check that the heading is readable.'});
+ const requests=[];
+ page.on('request',request=>{if(request.method()==='POST')requests.push(request.url());});
+ await page.route('**/',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('<head>','<head><meta name="external-services" content="disabled">')});
+ });
+ await page.goto('/');
+ await page.locator('#file-input').setInputFiles({name:'failed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});
+ await page.locator('#review-deck').click();
+ const finalize=page.locator('#workflow-finalize');
+ await expect(finalize).toBeDisabled();
+ await expect(page.locator('.ai-stage')).toHaveCount(0);
+ await expect(page.locator('[data-manual-proof]')).toHaveCount(0);
+ await page.locator('#pptx-proof').click();
+ await expect(page.locator('#proof-pages img')).toHaveCount(2,{timeout:18000});
+ await expect(page.locator('[data-manual-proof]')).toHaveCount(1);
+ const review=page.locator('[data-manual-proof="1"]');
+ await review.click();
+ const dialog=page.locator('#manual-proof');
+ await expect(dialog).toContainText('the heading is readable');
+ await expect.poll(()=>dialog.locator('img').evaluate(node=>node.naturalWidth)).toBe(1280);
+ const save=dialog.locator('button.primary');
+ await expect(save).toBeDisabled();
+ await dialog.locator('textarea').fill('Title fits in the exported page.');
+ await expect(save).toBeDisabled();
+ await dialog.locator('input[type=checkbox]').check();
+ await expect(save).toBeEnabled();
+ await page.keyboard.press('Escape');
+ await expect(finalize).toBeDisabled();
+ await review.click();
+ await dialog.locator('textarea').fill('Title fits in the exported page.');
+ await dialog.locator('input[type=checkbox]').check();
+ await save.click();
+ await expect(finalize).toBeEnabled();
+ await expect(page.locator('.workflow-log')).toContainText('Title fits in the exported page.');
+ await expect(page.locator('#present')).toBeHidden();
+ await page.reload();
+ await page.locator('#deck-list button').first().click();
+ await page.locator('#review-deck').click();
+ await expect(finalize).toBeEnabled();
+ await expect(page.locator('.workflow-log')).toContainText('Title fits in the exported page.');
+ await finalize.click();
+ await expect(page.locator('#present')).toBeVisible();
+ expect(requests.filter(url=>url.includes('api/export/pptx?mode=proof'))).toHaveLength(1);
+ expect(requests.some(url=>url.includes('api/generate'))).toBe(false);
+});
+
+test('a changed running title invalidates an open review even when the deck ID stays the same',async({page})=>{
+ const deck=approveOutline(startWorkflow({brief:'Read more. Read every evening.',targetLength:2}));
+ deck.workflow.reports[0].passed=false;
+ deck.workflow.reports[0].issues.push({code:'powerpoint-review',severity:'error',message:'Check heading'});
+ await page.goto('/');
+ await page.locator('#file-input').setInputFiles({name:'changed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});
+ await page.locator('#review-deck').click();
+ await page.locator('#pptx-proof').click();
+ await page.locator('[data-manual-proof="0"]').click({timeout:18000});
+ const dialog=page.locator('#manual-proof');
+ await dialog.locator('textarea').fill('Heading is fully visible.');
+ await dialog.locator('input[type=checkbox]').check();
+ await page.locator('#deck-title').evaluate(input=>{
+  input.value='A more recent title';
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await dialog.locator('button.primary').click();
+ await expect(dialog.getByRole('alert')).toContainText(/變動|changed/i);
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#workflow-finalize')).toBeDisabled();
+ await expect(page.locator('.workflow-log')).not.toContainText('Heading is fully visible.');
+});
