@@ -227,3 +227,18 @@ dialog.data-dialog{max-width:1080px;width:min(1080px,96vw);padding:var(--s5)}
 #layout-dialog>p:first-of-type{padding-top:var(--s4)}
 .layout-sources :is(select,input){margin:0}
 @media(max-width:700px){#layout-dialog>:is(p,.layout-sources){padding-inline:var(--s3)}}
+
+#workflow-preview [data-edit]{cursor:text;pointer-events:bounding-box}
+#workflow-preview [data-edit]:is(:hover,:focus-visible){outline:2px dashed var(--accent);outline-offset:2px}
+.studio-text-tools{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);font-size:14px;color:var(--muted);min-height:44px}
+#slide-text-editor{width:min(480px,calc(100% - var(--s6)));border-radius:var(--radius)}
+#slide-text-editor h2{margin:0 0 var(--s4);font-size:24px}
+#slide-text-editor :is(input,textarea,button){font-size:16px;min-height:44px}
+
+.design-body>#workflow-preview:has([data-edit]){margin-bottom:var(--s2)}
+.studio-text-tools>span{flex:1;min-width:min(100%,8em)}
+.studio-text-tools button,#slide-text-list button{min-height:44px}
+#slide-text-list{padding:0}
+#slide-text-list .section-head{position:sticky;top:0;background:var(--paper);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);margin:0}
+#slide-text-list h2{font-size:24px;margin:0}
+#slide-text-list>button{display:flex;flex-direction:column;text-align:left;width:100%;gap:var(--s1);overflow-wrap:anywhere;font-size:16px;border:0;border-bottom:1px solid var(--line);border-radius:0}

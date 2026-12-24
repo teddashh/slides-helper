@@ -1,6 +1,7 @@
 import {compareLayouts} from './layout-dialog.js';
 import {layoutTemplate} from './core/personal-layouts.js';
 import {editData} from './sheet-dialog.js';
+import {studioText} from './studio-text.js';
 import {regionEditor} from './regions.js';
 import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
@@ -547,7 +548,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    renderSlide(thumb,s,getTheme(),i,d.slides.length,d.title);
    b.append(thumb,make('span',railTitle(i,s.title),'rail-title'));rail.append(b);
   });
-  const body=make('div','','design-body'),preview=make('div','','slide-frame');preview.id='workflow-preview';renderSlide(preview,slide,getTheme(),designIndex,d.slides.length,d.title);body.append(preview);
+  const body=make('div','','design-body'),preview=make('div','','slide-frame');preview.id='workflow-preview';body.append(preview);
   let refreshFields=()=>{};
   const patch=clone(slide),title=field(tr('標題','Title'),slide.title);title.input.id='design-title';title.input.maxLength=300;title.input.oninput=()=>{patch.title=title.input.value;};
   const text=field(tr('完整內容','Complete text'),slide.body,'textarea');text.input.id='design-body';text.input.readOnly=Boolean(slide.design?.nativeData);text.input.maxLength=8000;text.input.oninput=()=>{
@@ -556,13 +557,18 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
      refreshFields();
     }catch(error){notify(error.message);}
   };
+  const inputs=new Map([['title',title.input],['body',text.input]]);
   const notes=field(tr('講者筆記','Speaker notes'),slide.notes,'textarea');notes.input.maxLength=20000;notes.input.oninput=()=>{patch.notes=notes.input.value;};
   if(slide.regions){
    body.append(regionEditor(preview,()=>patch,next=>{Object.assign(patch,next);edited();},getLanguage()==='zh',true));
   }else if(!slide.image)body.append(title.wrap,text.wrap);
   if(patch.design&&!slide.image){
    const eyebrow=field(tr('眉題','Eyebrow'),patch.design.eyebrow||'');eyebrow.input.oninput=()=>{patch.design.eyebrow=eyebrow.input.value;};
-   const summary=field(tr('設計摘要','Design summary'),patch.design.summary||'','textarea');summary.input.oninput=()=>{patch.design.summary=summary.input.value;};body.append(eyebrow.wrap,summary.wrap);
+   const summary=field(tr('設計摘要','Design summary'),patch.design.summary||'','textarea');summary.input.oninput=()=>{
+    if(['cover','section'].includes(patch.design.composition)&&patch.body===patch.design.summary)patch.body=text.input.value=summary.input.value;
+    patch.design.summary=summary.input.value;
+   };
+   inputs.set('eyebrow',eyebrow.input);inputs.set('summary',summary.input);body.append(eyebrow.wrap,summary.wrap);
    if(patch.design.composition==='image'){
     const placement=field(tr('圖文配置','Photo arrangement'),'','select');
     placement.input.id='picture-layout';
@@ -574,7 +580,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
     const caption=field(tr('圖片說明','Picture caption'),patch.design.caption||'');
     caption.input.id='picture-caption';caption.input.maxLength=1000;
     caption.input.oninput=()=>{patch.design.caption=caption.input.value;};
-    body.append(placement.wrap,caption.wrap);
+    inputs.set('caption',caption.input);body.append(placement.wrap,caption.wrap);
     const image=make('input');image.id='component-image';image.type='file';image.accept='image/png,image/jpeg';image.ariaLabel=tr('替換圖片元件','Replace image component');
     image.onchange=async()=>{try{if(image.files[0]){const loaded=await imageFile(image.files[0]);if(!active||!image.isConnected)return;patch.design.image=loaded;apply(saveSlideVersion(save(),designIndex,'Image component update'));}}catch(error){notify(error.message);}};body.append(make('label',tr('只替換圖片，保留文字與其他元件','Replace only the image, retaining text and other components')),image);
    }else if(!patch.design.nativeData&&(patch.design.items||[]).length&&!['cover','quote','section','table'].includes(patch.design.composition)){
@@ -595,21 +601,22 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
     patch.body=text.input.value=edited.body;
    });
    (patch.design.items||[]).forEach((item,i)=>{const row=make('fieldset');row.append(make('legend',tr(`內容模組 ${i+1}`,`Content module ${i+1}`)));const label=field(tr('標籤','Label'),item.label||'');label.input.oninput=()=>{item.label=label.input.value;};const detail=field(tr('說明','Detail'),item.detail||'','textarea');detail.input.oninput=()=>{item.detail=detail.input.value;};row.append(label.wrap,detail.wrap);
+    inputs.set('item.'+i+'.label',label.input);inputs.set('item.'+i+'.detail',detail.input);
     if(['bar-chart','metrics'].includes(patch.design.composition)){const value=field(tr('原始數據','Source value'),item.value===undefined?'':String(item.value));value.input.type='number';value.input.step='any';const originalDetail=item.detail;
      detail.input.readOnly=Boolean(patch.design.nativeData);
      value.input.oninput=()=>{
       if(patch.design.nativeData)item.detail=originalDetail;
       editMetric(item,'value',value.input.value);detail.input.value=item.detail;
      };
-     detail.input.oninput=()=>{editMetric(item,'detail',detail.input.value);value.input.value=item.value??'';};row.append(value.wrap);}
+     detail.input.oninput=()=>{editMetric(item,'detail',detail.input.value);value.input.value=item.value??'';};inputs.set('item.'+i+'.value',value.input);row.append(value.wrap);}
     row.append(button(tr('更換元件圖示','Replace component icon'),()=>iconUI.choose(icon=>{item.icon=icon;apply(save());})));
     items.append(row);
    });fields.append(items);
    if(patch.design.composition==='table'){
     const table=make('div','','table-editor');
     table.addEventListener('input',()=>{patch.body=text.input.value=dataBody(patch.design);});
-    (patch.design.columns||[]).forEach((value,c)=>{const f=field(tr(`欄 ${c+1}`,`Column ${c+1}`),value);f.input.oninput=()=>{patch.design.columns[c]=f.input.value;};table.append(f.wrap);});
-    (patch.design.rows||[]).forEach((row,r)=>row.forEach((value,c)=>{const f=field(`${r+1} / ${c+1}`,value);f.input.oninput=()=>{patch.design.rows[r][c]=f.input.value;};table.append(f.wrap);}));fields.append(table);
+    (patch.design.columns||[]).forEach((value,c)=>{const f=field(tr(`欄 ${c+1}`,`Column ${c+1}`),value);f.input.oninput=()=>{patch.design.columns[c]=f.input.value;};inputs.set('column.'+c,f.input);table.append(f.wrap);});
+    (patch.design.rows||[]).forEach((row,r)=>row.forEach((value,c)=>{const f=field(`${r+1} / ${c+1}`,value);f.input.oninput=()=>{patch.design.rows[r][c]=f.input.value;};inputs.set('cell.'+r+'.'+c,f.input);table.append(f.wrap);}));fields.append(table);
    }
    };refreshFields();
   }
@@ -625,6 +632,8 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
   let frame=0;
   body.addEventListener('input',event=>{if(event.target.oninput)edited();});
   iconUI.mount(preview,patch,change=>{Object.assign(patch,change);edited();});
+  const bindText=slide.image?undefined:studioText({preview,inputs,tr,make,getDeck,flushEdits,apply,notify,reset:()=>{saveDraft=null;render();}});
+  renderSlide(preview,slide,getTheme(),designIndex,d.slides.length,d.title,bindText);
   function edited(){
    queueEdit(save);
    versionState.textContent=tr('目前修改尚未儲存為版本','Current changes have no saved version');
@@ -632,7 +641,7 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    frame=requestAnimationFrame(()=>{
     if(!preview.isConnected||!active)return;
     try{
-     renderSlide(preview,patch,getTheme(),designIndex,d.slides.length,d.title);
+     renderSlide(preview,patch,getTheme(),designIndex,d.slides.length,d.title,bindText);
      rail.querySelector('.active .rail-title').textContent=railTitle(designIndex,patch.title);
      renderSlide(rail.querySelector('.active .slide-frame'),patch,getTheme(),designIndex,d.slides.length,d.title);
     }catch(error){notify(error.message);}
