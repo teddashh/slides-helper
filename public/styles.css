@@ -181,3 +181,15 @@ body:has(.style-gallery[open]){overflow:hidden}
 @media(min-width:701px) and (max-width:990px){
  #art-studies .style-options,#page-studies .style-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+#revision-dialog{max-width:1220px}
+#revision-dialog .revision-intro,#revision-dialog .revision-row{padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+#revision-dialog .revision-intro p:empty{display:none}
+#revision-dialog .revision-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+#revision-dialog .slide-frame{margin:var(--s2) 0}
+#revision-dialog p{overflow-wrap:anywhere;margin:var(--s2) 0}
+#revision-dialog .revision-text{white-space:pre-wrap;margin-top:0}
+#revision-input{display:block;max-width:100%;margin-top:var(--s2)}
+@media(max-width:700px){
+ #revision-dialog .revision-pair{grid-template-columns:minmax(0,1fr)}
+ #revision-dialog .revision-intro,#revision-dialog .revision-row{padding:var(--s3)}
+}

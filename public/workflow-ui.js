@@ -1,3 +1,4 @@
+import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
@@ -795,7 +796,10 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   }
   if(!canRender())panel.append(make('p',tr('PPTX 審查與交接包需啟動本機版，並安裝 LibreOffice 和 Poppler。','Start the local app with LibreOffice and Poppler to inspect PowerPoint or create an agent project.'),'small'));
   if(!w)return;
-  panel.append(bundle,make('p',tr('本機版需 LibreOffice 與 Poppler。壓縮檔含原始素材、講稿、版本、指示、PPTX、逐頁預覽與離線編輯工具。分享前請檢查內容，改稿後可匯入 JSON。','Local app with LibreOffice and Poppler. Review before sharing. Includes sources, notes, history, instructions, PowerPoint, previews and an offline editor. Import the revised JSON to continue.'),'small'));
+  const compare=button(tr('比較 AI 改稿','Compare agent revision'),()=>openRevisionDialog({make,tr,getDeck,getTheme,apply}));
+  compare.id='compare-revision';
+  actions.insertBefore(compare,finalize);
+  panel.append(bundle,make('p',tr('本機版需 LibreOffice 與 Poppler。壓縮檔含原始素材、講稿、版本、指示、PPTX、逐頁預覽與離線編輯工具。分享前請檢查內容，改稿後按「比較 AI 改稿」逐頁採用 JSON 或 ZIP 的內容。','Local app with LibreOffice and Poppler. Review before sharing. Includes sources, notes, history, instructions, PowerPoint, previews and an offline editor. Choose Compare agent revision to accept individual pages from JSON or ZIP.'),'small'));
   for(const source of w.sourceCoverage||[]){
    const name=w.input.sources.find(s=>s.id===source.sourceId)?.title||source.sourceId;
    panel.append(make('p',`${source.covered?'✓':'!'} ${name}${source.missing?.length?' · '+source.missing.join(', '):''}`));
