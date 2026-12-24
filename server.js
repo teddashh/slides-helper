@@ -144,6 +144,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       response.writeHead(200,{'Content-Type':mime[path.extname(target)],'Content-Length':content.length,'Cache-Control':'no-cache'});
       response.end(method==='HEAD'?undefined:content);
     }catch(error){
+      if(response.destroyed)return;
       const status=error.statusCode||(['ENOENT','ENOTDIR'].includes(error.code)?404:500);
       if(status>=500)console.error('Request failed:',error.message);
       if(!response.headersSent)json(response,status,{error:status>=500?'The request could not complete. Please retry.':error.message});else response.end();
@@ -161,5 +162,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   if(!Number.isSafeInteger(port)||port<1||port>65535)throw new Error('PORT must be between 1 and 65535');
   const server=createApp({database:process.env.SLIDES_DATABASE||path.join(root,'data/slides.sqlite')});
   server.listen(port,'127.0.0.1',()=>console.log(`簡報小幫手 http://127.0.0.1:${port}`));
-  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>server.close());
+  // Stop admission, then let pending writes drain before interrupting long
+  // conversions. The 'close' handler still owns worker cleanup and SQLite.
+  function shutdown(){
+    server.close();
+    setTimeout(()=>server.closeAllConnections(),1000).unref();
+  }
+  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,shutdown);
 }
