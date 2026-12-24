@@ -152,7 +152,22 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
  const eyebrow=design.eyebrow||(deckTitle!==title?deckTitle:'');
  const footer=()=>{line(64,666,1152);text(deckTitle===title||deckTitle===eyebrow?'':deckTitle,64,680,design.footer?650:1050,20,13,{color:muted});if(design.footer)text(design.footer,740,680,360,20,12,{color:accent,align:'right'});text(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),1128,680,88,20,13,{color:muted,align:'right'});};
  const heading=()=>{text(eyebrow,64,42,1100,25,15,{color:accent,bold:true});text(title,64,90,1152,115,43,{font,bold:true,min:28});};
- if(slide.image)add({type:'image',image:slide.image,x:0,y:0,w:1280,h:720,fit:'contain'});
+ if(slide.image){
+  add({type:'image',image:slide.image,x:0,y:0,w:1280,h:720,fit:'contain'});
+  for(const [regionIndex,region] of (slide.regions||[]).entries()){
+   const {text:content,x,y,w,h,size,font,color,bold,align}=region;
+   if(!content)continue;
+   // Find a fitting size without repeatedly laying out the same long string at every point size.
+   let lo=4,hi=Math.min(size,Math.max(4,h/1.25));
+   const fits=n=>wrapText(content,w,n).length*n*1.25<=h;
+   if(fits(hi))lo=hi;
+   else while(hi-lo>0.25){
+    const mid=(lo+hi)/2;
+    if(fits(mid))lo=mid;else hi=mid;
+   }
+   text(content,x,y,w,h,lo,{regionIndex,font,color,bold,align,min:lo});
+  }
+ }
  else if(['cover','section'].includes(composition)){
   const art=typeof theme.cover==='string'&&/^templates\/assets\/[a-z0-9_-]+\.png$/.test(theme.cover)?theme.cover:null;
   if(art){

@@ -362,7 +362,7 @@ export function isFinalized(deck){
 function pageReports(deck){
  const previous=new Map(deck.workflow?.reports.map(report=>[report.slideId,report.issues]));
  return deck.slides.map(slide=>{
-  const issues=slide.image?[]:reviewDesign(slide).issues.map(normalizeIssue);
+  const issues=slide.image&&!slide.regions?.length?[]:reviewDesign(slide).issues.map(normalizeIssue);
   issues.push(...(previous.get(slide.id)||[]).filter(issue=>issue.code==='visual-review'||issue.code==='powerpoint-review'));
   if(!slide.image&&!slide.title.trim())issues.push({code:'missing-title',severity:'error',message:'Add a slide title.'});
   if(slide.body.length>5000)issues.push({code:'dense-content',severity:'warning',message:'Split dense content across additional slides or move detail into speaker notes.'});

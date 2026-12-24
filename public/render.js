@@ -21,7 +21,7 @@ export function coverURL(cover) {
 }
 export function renderSlide(container, slide, theme, index = 0, total = 1, title = '') {
   const scene=composeSlide(slide,safeTheme(theme),index,total,title);
-  if(slide.image&&!(slide.icons||[]).length){
+  if(slide.image&&!slide.regions?.length&&!(slide.icons||[]).length){
     const img=document.createElement('img');img.src=slide.image;img.alt=slide.title;img.style.cssText='width:100%;height:100%;object-fit:contain;display:block;background:white';container.replaceChildren(img);return;
   }
   const ns='http://www.w3.org/2000/svg';
@@ -34,6 +34,7 @@ export function renderSlide(container, slide, theme, index = 0, total = 1, title
     let element;
     if(node.type==='text'){
       element=create('text',{x:node.x,y:node.y,'font-family':`${node.font}, ${node.font==='Georgia'?'Noto Serif CJK TC':'Noto Sans CJK TC'}, sans-serif`,'font-size':node.size,'font-weight':node.bold?700:400,fill:node.color,'data-node-id':node.id,'data-x':node.x,'data-y':node.y,'data-w':node.w,'data-h':node.h,class:'scene-text'});
+      if(node.regionIndex!==undefined)element.setAttribute('data-region',node.regionIndex);
       const x=node.align==='center'?node.x+node.w/2:node.align==='right'?node.x+node.w:node.x;
       element.setAttribute('text-anchor',node.align==='center'?'middle':node.align==='right'?'end':'start');
       for(const [i,line]of wrapText(node.text,node.w,node.size).entries()){const span=create('tspan',{x,y:node.y+node.size*.9+i*node.size*1.25});span.textContent=line;element.append(span);}
