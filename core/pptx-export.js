@@ -1,0 +1,50 @@
+import {validateDeck} from './deck.js';
+import {composeSlide} from './design.js';
+import {iconSVG} from './icons.js';
+
+const fallback={background:'#f6f2e9',foreground:'#1c2926',accent:'#b74832',font:'Georgia'};
+function color(value,otherwise){return /^#[a-f0-9]{6}$/i.test(value||'')?value.slice(1):otherwise;}
+// Node and Pages render the same DrawingML. Only dependency loading and image IO vary.
+export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadImage,themes}){
+  const deck=validateDeck(value),theme=themes.find(t=>t.id===deck.theme)||fallback;
+  const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='';pptx.subject='Presentation';pptx.title=deck.title;pptx.company='';
+  pptx.theme={headFontFace:theme.font||'Georgia',bodyFontFace:'Arial'};
+  const replacements=[];
+  for(const [index,item]of deck.slides.entries()){
+    const slide=pptx.addSlide(),scene=composeSlide(item,theme,index,deck.slides.length,deck.title);
+    slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false;const icons=[];
+    for(const node of scene.nodes){
+      const box={x:node.x/96,y:node.y/96,w:node.w/96,h:node.h/96};
+      if(node.type==='text'){
+        const isTitle=!titleAssigned&&(node.role==='title'||(node.text===item.title&&node.size>=24&&node.role!=='cell'));
+        if(isTitle)titleAssigned=true;
+        const auxiliary=node.role!=='cell'&&(node.size<16||(node.y<150&&node.size<24)||node.y>=665);
+        slide.addText(node.text,{...box,fontFace:/[\u2e80-\uffff]/.test(node.text)?(node.font==='Georgia'?'Noto Serif CJK TC':'Noto Sans CJK TC'):node.font,fontSize:node.size*.75,color:color(node.color,'242624'),bold:node.bold,align:node.align,margin:0,breakLine:false,fit:'shrink',valign:'top',paraSpaceAfter:0,lineSpacingMultiple:1.25,objectName:isTitle?'slide-title':auxiliary?'aux-'+node.id:'content-'+node.id});
+      }else if(node.type==='rect'||node.type==='ellipse'){
+        slide.addShape(node.type==='ellipse'?pptx.ShapeType.ellipse:pptx.ShapeType.rect,{...box,fill:node.fill==='none'?{color:'FFFFFF',transparency:100}:{color:color(node.fill,'FFFFFF')},line:node.stroke?{color:color(node.stroke,'242624'),width:node.strokeWidth||1}:{color:color(node.fill,'FFFFFF'),transparency:100}});
+      }else if(node.type==='line')slide.addShape(pptx.ShapeType.line,{...box,flipV:Boolean(node.flip),line:{color:color(node.color,'242624'),width:node.width*.75}});
+      else if(node.type==='image'){
+        const {data,dimensions}=await loadImage(node.image);
+        if(node.fit==='cover'){slide.addImage({data,x:box.x,y:box.y,w:dimensions.width/96,h:dimensions.height/96,sizing:{type:'cover',w:box.w,h:box.h}});}
+        else {const scale=Math.min(box.w/dimensions.width,box.h/dimensions.height),w=dimensions.width*scale,h=dimensions.height*scale;slide.addImage({data,x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h});}
+      }else if(node.type==='icon'){
+        const name='vector-icon-'+icons.length;
+        slide.addShape(pptx.ShapeType.rect,{...box,objectName:name,fill:{color:'FFFFFF',transparency:100},line:{transparency:100}});
+        icons.push({name,xml:iconDrawing(await iconSVG(node.icon,node.color),node,1000+icons.length*1000)});
+      }
+    }
+    slide.addNotes(item.notes);replacements.push(icons);
+  }
+  const output=await pptx.write({outputType:'uint8array',compression:true});
+  if(!(output instanceof Uint8Array))throw new Error('PPTX export did not return bytes');
+  const zip=await JSZip.loadAsync(output);
+  for(const [index,icons]of replacements.entries()){
+    const name=`ppt/slides/slide${index+1}.xml`;let xml=await zip.file(name).async('string');
+    xml=xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,shape=>{
+      const icon=icons.find(item=>shape.includes(`name="${item.name}"`));if(icon)return icon.xml;
+      if(shape.includes('name="slide-title"'))return shape.replace(/<p:nvPr(?:\s*\/>|>\s*<\/p:nvPr>)/,'<p:nvPr><p:ph type="title"/></p:nvPr>');
+      return shape;
+    });zip.file(name,xml);
+  }
+  return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+}
