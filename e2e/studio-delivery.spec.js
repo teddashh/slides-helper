@@ -59,15 +59,17 @@ test('review puts the broken page first, keeps its explanation after a render ch
  await expect(page.locator('#workflow-finalize')).toBeEnabled();
 });
 test('a missing required fact links to its assigned content page, independent of stale saved reports',async({page})=>{
- const deck=approveOutline(startWorkflow({brief:'Library',targetLength:2,sources:[{title:'檔案',text:'42 visits',priority:'must'}]}));
- const slide=deck.slides[1];
+ const deck=approveOutline(startWorkflow({brief:'Library',targetLength:5,sources:[{title:'檔案',text:'2026 growth\n42 visits\nImportant price\nDates measured',priority:'must'}]}));
+ const slide=deck.slides[2];
  slide.title='Visits';slide.body='Visits';slide.design={composition:'editorial',items:[{label:'Visits'}]};
  await page.goto('/');
+ // The editor updates the outline to match the latest copy.
+ const plan=deck.workflow.outline[2];plan.title='Visits';plan.keyPoints=['Visits'];
  await page.locator('#file-input').setInputFiles({name:'draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});
  await page.locator('#review-deck').click();
  const linked=page.locator('#review-blockers button');
  await expect(linked).toContainText('42 visits',{timeout:2500});
- await expect(linked).toContainText('第 2 頁');
+ await expect(linked).toContainText('第 3 頁');
  await expect(page.locator('#workflow-finalize')).toBeDisabled();
  await linked.click();
  await expect(page.locator('#design-title')).toHaveValue('Visits');

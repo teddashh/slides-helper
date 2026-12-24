@@ -8,7 +8,7 @@ import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
 import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
-import {dataBody,supportsNativeData,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
+import {lineMarker,dataBody,supportsNativeData,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
@@ -832,12 +832,18 @@ export function setupWorkflow({openExport,getLibrary,download,getExamples,canRen
    if(source.covered)continue;
    const name=w.input.sources.find(s=>s.id===source.sourceId)?.title||source.sourceId;
    const linked=w.outline.filter(plan=>plan.sourceIds.includes(source.sourceId));
-   const message=tr(`缺少必用素材「${name}」`,`Missing required material “${name}”`)+(source.missing.length?' · '+source.missing[0].slice(0,120):'');
-   if(linked.length===0)blockers.append(button(message+tr(' · 檢查大綱',' · Check outline'),()=>{view='outline';render();window.scrollTo(0,0);}));
-   for(const plan of linked){
-    const page=d.slides.findIndex(s=>s.id===plan.id);
-    if(page>=0)blockers.append(repairLink(page,message));
-   }
+   // One source may span several slides. After a rewrite, only the original
+   // version may still identify the page that held the missing fact.
+   const first=source.missing[0]||'',fact=first.replace(lineMarker,'');
+   const image=first==='Required source image is missing';
+   const target=linked.length===1?linked[0]:linked.find(plan=>image?plan.imageSourceId===source.sourceId:
+    fact&&[plan.title,...plan.keyPoints].some(text=>text.includes(fact)))||
+    linked.find(plan=>!image&&fact&&w.versions[plan.id]?.some(({slide})=>slide.body.includes(fact)||slide.title.includes(fact)));
+   const page=d.slides.findIndex(s=>s.id===target?.id);
+   const detail=image?tr('請補上原圖',first):first.slice(0,120);
+   const message=tr(`缺少必用素材「${name}」`,`Missing required material “${name}”`)+(detail?' · '+detail:'');
+   if(page>=0)blockers.append(repairLink(page,message));
+   else blockers.append(button(message+tr(' · 檢查大綱',' · Check outline'),()=>{view='outline';render();window.scrollTo(0,0);}));
   }
   const blocked=!d.title.trim()||results.some(row=>!row.passed);
   blockers.hidden=!blockers.childElementCount;
