@@ -22,15 +22,18 @@ export async function captureSlide(slide,theme,index=0,total=1,title=''){
   return canvas.toDataURL('image/png');
  }finally{if(url)URL.revokeObjectURL(url);host.remove();}
 }
-export function setupSlideExport({getDeck,getSelected,available,notify,getLanguage}){
+export function setupSlideExport({getDeck,getSelected,powerPointBlob,download,available,notify,getLanguage}){
+ let exporting=false;
  const button=document.createElement('button');button.id='export-slide-pptx';button.textContent=getLanguage()==='zh'?'匯出此頁 PPTX':'Export this slide';document.querySelector('.preview-top>div').append(button);
  button.addEventListener('click',async()=>{
   if(!available())return notify(getLanguage()==='zh'?'此功能需要啟動本機版。':'Start the local app to export PowerPoint.');
-  const original=getDeck(),slide=original?.slides[getSelected()];if(!slide)return;button.disabled=true;
-  try{const deck={schemaVersion:1,id:crypto.randomUUID(),title:slide.title,theme:original.theme,revision:0,slides:[slide]};const response=await fetch('./api/export/pptx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(deck),signal:AbortSignal.timeout(35000)});if(!response.ok){const e=await response.json();throw new Error(e.error);}
-   const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=`slide-${getSelected()+1}.pptx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }catch(error){notify(error.message);}finally{button.disabled=false;}
- });return {render:()=>{button.textContent=getLanguage()==='zh'?'匯出此頁 PPTX':'Export this slide';button.disabled=!available();}};
+  const original=getDeck(),index=getSelected(),slide=original?.slides[index];if(!slide||exporting)return;
+  exporting=true;button.disabled=true;
+  try{
+   const deck={schemaVersion:1,id:crypto.randomUUID(),title:slide.title,theme:original.theme,revision:0,slides:[slide]};
+   download(await powerPointBlob(deck),`slide-${index+1}.pptx`);
+  }catch(error){notify(error.message);}finally{exporting=false;button.disabled=!available();}
+ });return {render:()=>{button.textContent=getLanguage()==='zh'?'匯出此頁 PPTX':'Export this slide';button.disabled=exporting||!available();}};
 }
 
 export async function captureStoryboard(deck,theme,pages,signal){

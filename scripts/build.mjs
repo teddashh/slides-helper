@@ -1,10 +1,25 @@
 import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 const destination=path.resolve('dist');
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 for(const entry of await readdir('public'))await cp(path.join('public',entry),path.join(destination,entry),{recursive:true});
 for(const entry of ['core','templates'])await cp(entry,path.join(destination,entry),{recursive:true});
+// Use the browser builds already pinned by the lockfile. Resolve from this
+// package so this also works in a parent workspace with hoisted dependencies.
+const require=createRequire(import.meta.url);
+const vendor=path.join(destination,'powerpoint');
+await mkdir(vendor);
+for(const [pkg,source,license] of [
+ ['jszip','dist/jszip.min.js','LICENSE.markdown'],
+ ['pptxgenjs','dist/pptxgen.min.js','LICENSE'],
+ ['fast-xml-parser','lib/fxparser.min.js','LICENSE']
+]){
+ const root=path.resolve(path.dirname(require.resolve(pkg)),'..');
+ await cp(path.join(root,source),path.join(vendor,path.basename(source)));
+ await cp(path.join(root,license),path.join(vendor,pkg+'-LICENSE.txt'));
+}
 await writeFile(path.join(destination,'.nojekyll'),'');
 const entrypoint=path.join(destination,'index.html');
 await writeFile(entrypoint,(await readFile(entrypoint,'utf8')).replace('<head>','<head><meta name="slides-mode" content="static">'));

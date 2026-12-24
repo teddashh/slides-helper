@@ -462,11 +462,20 @@ async function importFile(file) {
     openDeck(candidate); saveLocal();
   } catch (error) { toast(error.name === 'AbortError' ? t('importCancelled') : error.status ? error.message : `${t('invalid')} ${error.message || ''}`); }
 }
+async function powerPointBlob(source) {
+  if (STATIC_MODE) {
+    const {browserPowerPoint} = await import('./browser-pptx.js');
+    return browserPowerPoint(source);
+  }
+  const response = await api('export/pptx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(source) }, 35000);
+  return response.blob();
+}
 async function exportPptx() {
-  if (!serverAvailable) return toast(t('serverNeeded'));
+  if (!STATIC_MODE && !serverAvailable) return toast(t('serverNeeded'));
   if (!saveLocal()) return;
+  const name = filename('pptx');
   $('export-pptx').disabled = true;
-  try { const response = await api('export/pptx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(deck) }); download(await response.blob(), filename('pptx')); }
+  try { download(await powerPointBlob(deck), name); }
   catch (error) { toast(error.message); } finally { $('export-pptx').disabled = false; }
 }
 function confirmAction(title, message, action = t('confirm')) {
@@ -802,7 +811,7 @@ async function init() {
   themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
   addHistoryControls();
-  slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,available:()=>serverAvailable,notify:toast,getLanguage:()=>language});
+  slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,powerPointBlob,download,available:()=>STATIC_MODE||serverAvailable,notify:toast,getLanguage:()=>language});
   rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
@@ -827,7 +836,7 @@ async function init() {
   $('library').removeAttribute('aria-busy');
   if ($('file-input').files.length) $('file-input').dispatchEvent(new Event('change'));
   if (STATIC_MODE) {
-    for (const id of ['sync-deck', 'export-pptx', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
+    for (const id of ['sync-deck', 'refresh-server']) { const button = /** @type {HTMLButtonElement} */ ($(id)); button.disabled = true; button.title = t('serverNeeded'); button.setAttribute('aria-describedby', 'server-help'); }
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
   }
   try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
