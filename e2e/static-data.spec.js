@@ -65,3 +65,22 @@ test('static spreadsheet slides export a native table and chart with an editable
  expect(slides[2]).toMatchObject({title:'Branch totals',design:{composition:'table',nativeData:true,
   columns:['Branch','Prior','Current'],rows:[['A & B','','0045'],['East, HQ','7','0']]}});
 });
+
+test('the guide example yields a three-page audience deck with a chart, a table and no speaker notes',async({page})=>{
+ await page.goto(demo+'guide.html');
+ const file=page.waitForEvent('download');
+ await page.locator('a[download][href="./reading-room.json"]').click();
+ const sample=await readFile(await(await file).path());
+ expect(JSON.parse(sample).slides.every(slide=>slide.notes)).toBe(true);
+ await page.goto(demo);
+ await page.locator('#file-input').setInputFiles({name:'reading-room.json',mimeType:'application/json',buffer:sample});
+ await page.locator('#export-audience-pptx').click();
+ await page.locator('#export-range').fill('1-3');
+ const download=page.waitForEvent('download');
+ await page.locator('#export-selected').click();
+ const result=await importPptx(await readFile(await(await download).path()));
+ expect(result.slides).toHaveLength(3);
+ expect(result.slides.every(slide=>!slide.notes)).toBe(true);
+ expect(result.slides[1].design.items.map(i=>i.value)).toEqual([25,12.5,0,-10]);
+ expect(result.slides[2].design.rows[3]).toEqual(['港邊','60','54','-6','-10%']);
+});
