@@ -196,6 +196,7 @@ export function revisePlannedSlide(slide,previous,plan,input){
    plan.imageSourceId!==previous.imageSourceId;
  if(slide.image&&(pointsChanged||layoutChanged))throw new WorkflowError('Convert the image slide to an editable slide first.');
  let next={...slide,title:plan.title};
+ if(slide.regions?.length && slide.title!==plan.title)next.regions=mapAreaText(slide,next);
  if(previous.intent!==plan.intent&&slide.notes===previous.intent)next.notes=plan.intent;
  if(layoutChanged){
   const generated=designFromPlan(plan,input);
@@ -332,6 +333,7 @@ function preserveDesign(design,old,keep){
 /** @param {any} value @param {number} index @param {any} [options] */
 export function redesignSlide(value,index,options={}){
  let deck=editable(value,['design']);const current=deck.slides[index];if(!current)throw new WorkflowError('Slide not found');
+ if(current.image)throw new WorkflowError('Reflow the imported page as text before changing the layout.');
  const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
  if(settings.referenceImage&&settings.takeFrom.some(aspect=>aspect!=='images'))throw new WorkflowError('Use free vision to borrow reference layout, concept, content or style. Local redesign can place the supplied image only.');
  const directives=settings.directives;
@@ -398,11 +400,28 @@ function numericEvidence(slide){
  const content=[slide.title,slide.body,slide.notes,...(slide.items||slide.design?.items||[]).flatMap(item=>[item.label,item.detail]),...(slide.rows||slide.design?.rows||[]).flat(),...(slide.sections||[]).flatMap(section=>[section.title,section.script])].join(' ');
  return [...new Set((content.match(/\d+(?:[.,]\d+)*/g)||[]).map(token=>token.replaceAll(',','')))].sort().join('|');
 }
+// A line boundary in the extracted text may separate two unrelated cells.
+// Refuse ambiguous remapping rather than shifting translated numbers across columns.
+function mapAreaText(slide,copy){
+ const lines=copy.body.split('\n');
+ let used=0;
+ const areas=slide.regions.map(region=>{
+  if(region.role==='title')return {...region,text:copy.title};
+  const start=used;
+  used+=region.text.split('\n').length;
+  const text=lines.slice(start,used).join('\n');
+  if(text.length>2000)throw new WorkflowError('The revised text exceeds the limit for this PowerPoint area.');
+  return {...region,text};
+ });
+ if((used||copy.body)&&used!==lines.length)throw new WorkflowError('Keep the original line breaks for imported PowerPoint areas.');
+ return areas;
+}
 export function setLanguageVariant(value,variant){
  const deck=editable(value,['design','ready']),parsed=validateVariant(variant);
  if(parsed.slides.length!==deck.slides.length||parsed.slides.some((slide,index)=>slide.id!==deck.slides[index].id))throw new WorkflowError('A language edition must match every original slide in order');
  parsed.slides.forEach((slide,index)=>{
   const original=deck.slides[index];
+  if(original.regions?.length)mapAreaText(original,slide);
   if((original.design?.items?.length||0)!==(slide.items?.length||0))throw new WorkflowError('Translate all design items in their original order');
   if(original.design?.columns&&(slide.columns?.length!==original.design.columns.length||slide.rows?.length!==original.design.rows?.length))throw new WorkflowError('Translate every table column and row');
   if((original.sections?.length||0)!==(slide.sections?.length||0)||slide.sections?.some((section,i)=>section.id!==original.sections[i].id))throw new WorkflowError('Translate every speaker section in its original order');
@@ -412,7 +431,7 @@ export function setLanguageVariant(value,variant){
 }
 export function getLanguageVariant(value,language){
  const deck=editable(value,['design','ready']),edition=deck.workflow.variants.find(entry=>entry.language===language);if(!edition)throw new WorkflowError('Create or import this translated edition first');deck.id=globalThis.crypto.randomUUID();deck.revision=0;deck.title=edition.title;
- deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections&&slide.sections){
+ deck.slides=deck.slides.map((slide,index)=>{const translated=edition.slides[index],result={...slide,title:translated.title,body:translated.body,notes:translated.notes};if(slide.regions?.length)result.regions=mapAreaText(slide,result);if(result.design){result.design=clone(result.design);if(translated.items)result.design.items=result.design.items.map((item,i)=>({...item,...translated.items[i]}));if(translated.columns)result.design.columns=translated.columns;if(translated.rows)result.design.rows=translated.rows;if(translated.designText)Object.assign(result.design,translated.designText);}if(translated.sections&&slide.sections){
    const byId=new Map(translated.sections.map(section=>[section.id,section]));
    result.sections=slide.sections.map(section=>({...section,...byId.get(section.id)}));
   }return result;});delete deck.workflow;return validateDeck(deck);
@@ -428,6 +447,13 @@ export function applyAIDesign(value,answer,index,options={}){
  let deck=editable(value,['design']);const designs=Array.isArray(answer.slides)?answer.slides:[answer],targets=index===undefined?deck.slides.map((_,i)=>i):[index];if(designs.length!==targets.length)throw new WorkflowError('AI design response has an unexpected slide count');
  const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
  for(let i=0;i<targets.length;i++){const target=targets[i],old=deck.slides[target];if(!old)throw new WorkflowError('Slide not found');appendVersion(deck.workflow,old,'Before AI design');const proposal=designs[i];deck.slides[target]={...old,...(!keep.has('content')&&proposal.title!==undefined?{title:proposal.title}:{}),...(!keep.has('content')&&proposal.body!==undefined?{body:proposal.body}:{}),...(!keep.has('content')&&!keep.has('concept')&&proposal.notes!==undefined?{notes:proposal.notes}:{}),design:proposal.design?{...proposal.design,...(old.design?.image?{image:old.design.image}:{})}:clone(old.design)};
+ if(old.image){
+  if(!old.regions?.length){deck.slides[target]=old;continue;}
+  const next=deck.slides[target];
+  if(numericEvidence({...old,title:next.title,body:next.body})!==numericEvidence(old))throw new WorkflowError('Keep numeric evidence intact in imported pages.');
+  deck.slides[target]={...old,title:next.title,body:next.body,notes:next.notes,regions:mapAreaText(old,next)};
+  continue;
+ }
  if(!proposal.design&&proposal.body!==undefined&&!keep.has('content'))deck.slides[target]=updateSlideBody(deck.slides[target],proposal.body);
  const design=deck.slides[target].design,plan=deck.workflow.outline.find(plan=>plan.id===old.id);
  if(!design)throw new WorkflowError('AI design must include a design composition for this legacy slide');

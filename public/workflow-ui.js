@@ -1,3 +1,4 @@
+import {regionEditor} from './regions.js';
 import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
@@ -519,8 +520,10 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
     }catch(error){notify(error.message);}
   };
   const notes=field(tr('講者筆記','Speaker notes'),slide.notes,'textarea');notes.input.maxLength=20000;notes.input.oninput=()=>{patch.notes=notes.input.value;};
-  body.append(title.wrap,text.wrap);
-  if(patch.design){
+  if(slide.regions){
+   body.append(regionEditor(preview,()=>patch,next=>{Object.assign(patch,next);edited();},getLanguage()==='zh',true));
+  }else if(!slide.image)body.append(title.wrap,text.wrap);
+  if(patch.design&&!slide.image){
    const eyebrow=field(tr('眉題','Eyebrow'),patch.design.eyebrow||'');eyebrow.input.oninput=()=>{patch.design.eyebrow=eyebrow.input.value;};
    const summary=field(tr('設計摘要','Design summary'),patch.design.summary||'','textarea');summary.input.oninput=()=>{patch.design.summary=summary.input.value;};body.append(eyebrow.wrap,summary.wrap);
    if(patch.design.composition==='image'){
@@ -595,6 +598,24 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未儲存為版本','Current changes have no saved version'),'small');versionState.id='slide-version-state';body.append(versionState);
   const versions=make('select');versions.id='slide-version-select';versions.ariaLabel=tr('此頁版本','Slide version');for(const v of w.versions?.[slide.id]||[]){const o=make('option',v.label||v.id);o.value=v.id;versions.append(o);}body.append(versions,button(tr('還原此頁版本','Restore slide version'),()=>apply(restoreSlideVersion(getDeck(),designIndex,versions.value))));
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
+  if(slide.image){
+   const reflow=button(tr('保留版本並重新排版','Save version and reflow'),()=>{
+    const original=saveSlideVersion(save(),designIndex,'Before reflow');
+    const slides=original.slides.slice(),copy={...slides[designIndex]};
+    delete copy.image;delete copy.regions;delete copy.lockedRegions;
+    slides[designIndex]=copy;
+    apply(replaceWorkflowSlides(original,slides));
+   });
+   reflow.id='reflow-import';
+   settings.replaceChildren(make('h3',tr('保留原稿','Preserve the original')),
+    make('p',tr('重排會移除這一頁的原始背景，只留下抽取的文字與備註。可以從頁面版本還原。','Reflow removes the imported background, keeping extracted text and notes. Restore the previous version to get the artwork back.')),reflow);
+   layout.append(rail,body,settings);panel.append(layout);
+   rail.children[designIndex].scrollIntoView({block:'nearest',inline:'nearest'});
+   if(slide.regions?.length)aiControls('redesign',async()=>({
+    deck:save(),slideIndex:designIndex,options:{currentImage:await captureSlide(patch,getTheme(),designIndex,d.slides.length,d.title)}
+   }),tr('讓免費 AI 修訂分區文字','Revise imported text with free AI'));
+   return;
+  }
   const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',compositionLabel(id,getLanguage()));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
   const comment=field(tr('設計指示','Design direction'),'','textarea');comment.input.id='redesign-comment';
   const chosen=w.outline[designIndex]?.referenceId;
@@ -809,6 +830,7 @@ export function setupWorkflow({getExamples,canRender,briefStore,getThemes,select
   const target=make('select');for(const [id,name] of [['en','English'],['zh','繁體中文']]){const o=make('option',name);o.value=id;target.append(o);}languages.append(target,button(tr('開啟語言版本','Open language edition'),()=>{const next=getLanguageVariant(getDeck(),target.value);close();creating=false;commit(next);}));
   const manual=make('details');manual.append(make('summary',tr('編輯翻譯文字','Edit translation text')));const translatedTitle=field(tr('翻譯後簡報名稱','Translated presentation title'),d.title);manual.append(translatedTitle.wrap);const translations=[];
   for(const slide of d.slides){const group=make('fieldset');group.append(make('legend',slide.title));const title=field(tr('標題','Title'),slide.title),body=field(tr('內容','Body'),slide.body,'textarea'),notes=field(tr('講稿','Notes'),slide.notes,'textarea');const row={id:slide.id,title:title.input,body:body.input,notes:notes.input,items:[],columns:[],rows:[],designText:{},sections:[]};group.append(title.wrap,body.wrap,notes.wrap);
+   if(slide.regions?.length)group.append(make('p',tr('每行對應原稿的文字或儲存格，翻譯時請保留換行和數字。','Keep the line breaks and numbers so translations stay in the correct areas.'),'small'));
    for(const item of slide.design?.items||[]){const label=field(tr('標籤','Label'),item.label),detail=field(tr('說明','Detail'),item.detail);group.append(label.wrap,detail.wrap);row.items.push({label:label.input,detail:detail.input});}
    for(const value of slide.design?.columns||[]){const f=field(tr('表格欄名','Table column'),value);group.append(f.wrap);row.columns.push(f.input);}
    for(const values of slide.design?.rows||[]){const cells=[];for(const value of values){const f=field(tr('表格內容','Table cell'),value);group.append(f.wrap);cells.push(f.input);}row.rows.push(cells);}
