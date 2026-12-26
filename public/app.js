@@ -1,3 +1,4 @@
+import {setupLiveVoice} from './live-voice.js';
 import {openVoiceStudio} from './voice-studio.js';
 import {setupQuickStart} from './quick-start.js';
 import {chooseImportMode,regionEditor} from './regions.js';
@@ -117,7 +118,8 @@ let voiceList = [], readQueue = [], activeUtterance = null, speechGeneration = 0
 let elapsed = 0, timerStart = 0, timerPaused = false, timerInterval = 0;
 let drawingEnabled = false, recording = false, recordingStart = 0, activeTrack = null, replayFrame = 0, broadcastFrame = 0;
 let restoredRevision = 0;
-let workflowUI, iconUI, slideExportUI, rehearsalUI;
+let workflowUI, iconUI, slideExportUI, rehearsalUI, liveVoice;
+let continueVoice=false;
 /** @type {IDBDatabase | null} */
 let documents = null;
 let recoveryStore = null;
@@ -545,7 +547,7 @@ function populateVoices() {
 }
 function stopSpeech() { speechGeneration++; readQueue = []; activeUtterance = null; window.speechSynthesis?.cancel(); }
 function readNotes() {
-  stopSpeech(); const notes = rehearsalUI?.current()?.script ?? currentSlide()?.notes;
+  stopPlayback(); const notes = rehearsalUI?.current()?.script ?? currentSlide()?.notes;
   if (!notes?.trim()) return toast(t('noNotes'));
   const voice = voiceList.find(item => item.voiceURI === $('voice').value); if (!voice) return toast(t('noVoice'));
   // Short utterances avoid browser engines silently ending long speaker scripts.
@@ -558,7 +560,7 @@ function readNotes() {
     speechSynthesis.speak(activeUtterance);
   }; next();
 }
-function stopPlayback() { stopSpeech(); rehearsalUI?.stop(); cancelAnimationFrame(replayFrame); replayFrame = 0; }
+function stopPlayback() { liveVoice?.stop(); stopSpeech(); rehearsalUI?.stop(); cancelAnimationFrame(replayFrame); replayFrame = 0; }
 function tickTimer() {
   const seconds = elapsed + (timerPaused ? 0 : (performance.now() - timerStart) / 1000);
   $('elapsed').textContent = formatTime(seconds); const target = Number(rehearsalUI?.current()?.duration ?? currentSlide()?.duration) || 0;
@@ -576,6 +578,7 @@ function present(practice) {
   document.body.style.overflow = 'hidden'; resetTimer(); clearInterval(timerInterval); timerInterval = window.setInterval(tickTimer, 200); renderLive(); $('exit-presenter').focus();
 }
 function exitPresenter() {
+  liveVoice.release();continueVoice=false;
   stopPlayback(); finishTrack(); recording = false; drawingEnabled = false; clearInterval(timerInterval); timerInterval = 0;
   presenting = false; $('presenter').hidden = true; $('main').inert = false; document.querySelector('header').inert = false; document.body.style.overflow = '';
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -587,6 +590,7 @@ function renderLive() {
   const slide = currentSlide(); renderSlide($('live-slide'), slide, currentTheme(), selected, deck.slides.length, deck.title);
   $('presenter-title').textContent = preparing ? t('privateRun') + ' · ' + deck.title : deck.title; $('live-notes').textContent = (rehearsalUI?.current()?.script ?? slide.notes) || t('notesPlaceholder');
   rehearsalUI?.liveRender();
+  void liveVoice.render(deck,slide,rehearsalUI.current(),continueVoice);continueVoice=false;
   $('next-title').textContent = deck.slides[selected + 1] ? `${t('next')} · ${deck.slides[selected + 1].title}` : t('end');
   $('live-counter').textContent = `${selected + 1} / ${deck.slides.length}`;
   $('previous').disabled = selected === 0; $('next').disabled = selected === deck.slides.length - 1;
@@ -616,6 +620,8 @@ function broadcast(extra = {}) {
   if (extra.ended) { channel.postMessage({type:'slide',ended:true}); return; }
   const slide = {...currentSlide(), notes:''};
   delete slide.sections;
+  const ink=liveVoice?.snapshot();
+  if(ink){slide.drawings=ink.drawings;extra.until=ink.until;}
   if (slide.regions) slide.regions = slide.regions.map(region => ({ ...region, original: region.text }));
   channel.postMessage({ type: 'slide', slide, theme: currentTheme(), index: selected, total: deck.slides.length, title: deck.title, ...extra });
 }
@@ -810,8 +816,8 @@ function wire() {
   $('timer-reset').addEventListener('click', resetTimer); $('live-read').addEventListener('click', readNotes); $('live-stop').addEventListener('click', stopSpeech);
   $('live-pause').addEventListener('click', () => { if (!window.speechSynthesis) return; if (speechSynthesis.paused) speechSynthesis.resume(); else speechSynthesis.pause(); });
   $('note-size').addEventListener('input', event => { $('live-notes').style.fontSize = `${inputValue(event)}px`; });
-  $('draw-toggle').addEventListener('click', () => { drawingEnabled = !drawingEnabled; finishTrack(); updateDrawingControls(); });
-  $('record-drawing').addEventListener('click', () => { finishTrack(); recording = !recording; if (recording) { recordingStart = performance.now(); drawingEnabled = true; toast(t('recordHint')); } else { saveLocal(); toast(t('recordSaved')); } updateDrawingControls(); });
+  $('draw-toggle').addEventListener('click', () => { liveVoice.stop();drawingEnabled = !drawingEnabled; finishTrack(); updateDrawingControls(); });
+  $('record-drawing').addEventListener('click', () => { liveVoice.stop();finishTrack(); recording = !recording; if (recording) { recordingStart = performance.now(); drawingEnabled = true; toast(t('recordHint')); } else { saveLocal(); toast(t('recordSaved')); } updateDrawingControls(); });
   $('replay-drawing').addEventListener('click', replayDrawings);
   $('clear-drawing').addEventListener('click', () => { stopPlayback(); remember(); currentSlide().drawings = []; activeTrack = null; saveLocal(); drawTracks($('drawing'), []); broadcast(); });
   $('drawing').addEventListener('pointerdown', event => {
@@ -839,7 +845,7 @@ function wire() {
     } else if (deck && !$('editor').hidden && !document.querySelector('dialog[open]') && !typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(event.shiftKey); }
   });
   window.addEventListener('pagehide', () => {
-    stopPlayback(); clearInterval(timerInterval); channel?.close();
+    liveVoice?.release();stopPlayback(); clearInterval(timerInterval); channel?.close();
     try { workflowUI?.flushEdits(); } catch (error) { toast(error.message); }
     if (pendingSlideBase) saveLocal();
     if (!documents) return;
@@ -858,11 +864,16 @@ async function initAudience() {
   const waiting = element('p', `${t('audienceWait')} ${t('audienceHint')}`, 'audience-wait');
   stage.append(slide, canvas); document.body.replaceChildren(stage, waiting); stage.hidden = true;
   try { channel = new BroadcastChannel(`${NAMESPACE}-${audienceId}`); } catch { waiting.textContent = 'This browser does not support audience synchronization.'; return; }
+  let activeId,tracks;
   channel.onmessage = event => {
     const data = event.data;
+    if(data?.type==='voice-time'&&activeId===data.id&&Number.isFinite(data.until)){
+      drawTracks(canvas,tracks,data.until);return;
+    }
     if (data?.type !== 'slide') return;
-    if (data.ended) { waiting.hidden = false; stage.hidden = true; return; }
+    if (data.ended) { activeId=null;tracks=[];waiting.hidden = false; stage.hidden = true; return; }
     try { const safe = validateDeck({ schemaVersion: 1, id: 'audience', title: data.title, theme: data.theme?.id || 'editorial', revision: 0, slides: [data.slide] });
+      activeId=safe.slides[0].id;tracks=safe.slides[0].drawings;
       renderSlide(slide, safe.slides[0], data.theme, data.index, data.total, safe.title); drawTracks(canvas, safe.slides[0].drawings, data.until ?? Infinity); waiting.hidden = true; stage.hidden = false;
     } catch { /* Ignore malformed same-origin window messages. */ }
   };
@@ -903,7 +914,17 @@ async function init() {
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
   addHistoryControls();
   slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,powerPointBlob,download,filename,available:()=>STATIC_MODE||serverAvailable,notify:toast,getLanguage:()=>language});
-  rehearsalUI = setupRehearsal({ getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
+  liveVoice=setupLiveVoice({
+    db:documents,tr:(zh,en)=>language==='zh'?zh:en,canvas:$('drawing'),announce:broadcast,
+    reset:()=>{stopSpeech();rehearsalUI.stop();cancelAnimationFrame(replayFrame);finishTrack();recording=false;drawingEnabled=false;updateDrawingControls();},
+    sendTime:until=>{if(presenting&&!preparing)channel?.postMessage({type:'voice-time',id:currentSlide().id,until});},
+    advance:()=>{
+      const sections=currentSlide().sections||[],i=sections.indexOf(rehearsalUI.current());
+      if(i>=0&&i+1<sections.length){continueVoice=true;rehearsalUI.choose(i+1);}
+      else if(selected+1<deck.slides.length){continueVoice=true;navigate(1);}
+    }
+  });
+  rehearsalUI = setupRehearsal({ onAudioPlay:()=>{stopSpeech();liveVoice.stop();}, getSlide: currentSlide, getLanguage: () => language, update: changeSpeaker, onSectionChange: () => { stopPlayback(); if (presenting) { resetTimer(); renderLive(); } }, notify: toast });
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));

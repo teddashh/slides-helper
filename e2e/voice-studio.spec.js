@@ -74,3 +74,27 @@ test('canceling a second take and changing speaker notes cannot silently replace
  await expect(page.locator('#voice-play')).toBeDisabled();
  await expect(page.locator('#voice-download')).toBeEnabled();
 });
+
+test('live voice pauses with the private pen clock, mirrors only ink and advances after the take',async({page,context})=>{
+ await prepare(page,demo,2);
+ await page.selectOption('#voice-page','1');await expect(page.locator('#voice-record')).toBeEnabled();await upload(page,2);await page.click('#voice-prev');await expect(page.locator('#voice-record')).toBeEnabled();await upload(page,4);
+ await page.click('#voice-paint');await page.waitForTimeout(750);await draw(page);await page.click('#voice-stop');
+ await expect(page.locator('#voice-status')).toContainText('1 筆');await page.click('#voice-close');
+ await page.click('#present');
+ const opened=context.waitForEvent('page');await page.click('#audience');
+ const audience=await opened;
+ await expect(audience.locator('#audience-slide')).toContainText('Page 1');
+ const ink=target=>target.locator('canvas').first().evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x));
+ await page.locator('#live-voice-auto').check({timeout:3500});
+ await page.click('#live-voice-play');await page.click('#live-voice-play');
+ await page.waitForTimeout(900);
+ expect(await ink(audience)).toBe(false);
+ await page.click('#live-voice-play');
+ await expect.poll(()=>ink(audience)).toBe(true);
+ await expect(audience.locator('body')).not.toContainText('Private note');
+ await expect(audience.locator('#audience-slide')).toContainText('Page 2',{timeout:7000});
+ expect(await ink(audience)).toBe(false);
+ await expect(page.locator('#live-voice-play')).toHaveAttribute('aria-pressed','true');
+ await page.click('#exit-presenter');
+ await expect(audience.locator('#audience-stage')).toBeHidden();
+});

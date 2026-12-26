@@ -30,3 +30,7 @@
  #voice-script{font-size:16px;height:5.7em}
  #voice-studio #voice-status{padding:4px 0}
 }
+#live-voice{margin-bottom:16px;border-bottom:1px solid #ffffff40;padding-bottom:12px}
+#live-voice .voice-auto{display:flex;align-items:center;gap:8px}
+#live-voice input{width:auto;margin:0}
+#live-voice .small{color:inherit}
