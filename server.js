@@ -3,6 +3,7 @@ import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {narrationCapabilities} from './lib/speech.js';
 import http from 'node:http';
+import {createRequire} from 'node:module';
 import {readFile,stat,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -12,6 +13,12 @@ import {GenerationService} from './lib/generation.js';
 import {DeckStore,StoreError} from './lib/store.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
+// Match the three pinned browser builds shipped by scripts/build.mjs.
+// Local and mounted pages can export audio without uploading it to the server.
+const require=createRequire(import.meta.url);
+const pptxAssets=new Map([
+  ['jszip','dist/jszip.min.js'],['pptxgenjs','dist/pptxgen.min.js'],['fast-xml-parser','lib/fxparser.min.js']
+].map(([pkg,source])=>['/powerpoint/'+path.basename(source),path.resolve(path.dirname(require.resolve(pkg)),'..',source)]));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const pptxType='application/vnd.openxmlformats-officedocument.presentationml.presentation';
 function json(response,status,value){response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});response.end(JSON.stringify(value));}
@@ -124,6 +131,11 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       }
       if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
       if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
+      if(pptxAssets.has(url.pathname)){
+        const data=await readFile(pptxAssets.get(url.pathname));
+        response.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Content-Length':data.length,'Cache-Control':'no-cache'});
+        response.end(method==='HEAD'?undefined:data);return;
+      }
       let pathname;
       try{pathname=decodeURIComponent(url.pathname);}catch{throw new StoreError('Invalid path encoding',400);}
       if(pathname.includes('\0'))throw new StoreError('Invalid path',400);
