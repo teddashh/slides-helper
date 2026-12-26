@@ -57,13 +57,17 @@ def synthesize(engine, converter, data):
     with wave.open(stream, "wb") as output:
         output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
         for phrase in phrases(converter.convert(data["text"])):
+            # Cross-language prompting can rush Mandarin endings. Leave a
+            # quarter second after speech before a section or slide changes.
+            config.speed = 0.72 if re.search(r"[一-鿿]", phrase) else 1.0
             audio = engine.generate(phrase, config)
             values = np.asarray(audio.samples)
             if audio.sample_rate != 24000 or not values.size or not np.all(np.isfinite(values)):
                 raise ValueError("Unable to synthesize a phrase")
-            if output.getnframes() + values.size > 24000 * 300:
+            if output.getnframes() + values.size + 6000 > 24000 * 300:
                 raise ValueError("Split long notes into shorter sections")
             output.writeframesraw((np.clip(values, -1, 1) * 32767).astype("<i2").tobytes())
+            output.writeframesraw(bytes(6000 * 2))
     return stream.getvalue()
 
 

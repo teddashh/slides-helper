@@ -120,6 +120,7 @@ if(process.env.SLIDES_TEST_ZIPVOICE_DIR){
       assert.equal(wav.readUInt32LE(24),24000);
       assert.equal(wav.readUInt32LE(40),wav.length-44);
       assert.ok(wav.length>24000);
+      assert.ok(wav.subarray(-12000).every(b=>b===0),'250 ms of headroom before advancing');
     }
   });
 }
