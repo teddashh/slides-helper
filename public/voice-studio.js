@@ -1,3 +1,4 @@
+import {setupVoiceClone} from './voice-clone-controls.js';
 import {renderSlide,drawTracks} from './render.js';
 import {startVoiceCapture,normalizeVoice} from './voice-capture.js';
 import {voiceSlots,voiceSignature} from './core/voice-timeline.js';
@@ -71,7 +72,7 @@ export function openVoiceStudio(context){
  const page=el('page'),section=el('section'),notes=el('script'),canvas=el('ink'),seek=el('seek');
  const audio=new Audio();
  let sectionIndex=Math.max(0,voiceSlots(deck.slides[index]).findIndex(s=>s?.id===context.section?.id));
- let slot,loading=true,url='',mode='',operation,recorder,started=0,frame=0,tracks=[],pen=null,version=0;
+ let clonePanel,slot,loading=true,url='',mode='',operation,recorder,started=0,frame=0,tracks=[],pen=null,version=0;
  const slide=()=>deck.slides[index],part=()=>voiceSlots(slide())[sectionIndex];
  const active=()=>mode==='mic'||mode==='paint';
  const valid=()=>!!slot?.take&&!slot.stale;
@@ -98,6 +99,7 @@ export function openVoiceStudio(context){
  }
  function controls(){
   const busy=!!operation;
+  clonePanel?.busy(busy||loading);
   for(const name of ['page','section','script','prev','next','export','import','record','close'])el(name).disabled=busy||loading;
   el('close').disabled=busy;
   el('prev').disabled||=index===0;
@@ -262,7 +264,7 @@ export function openVoiceStudio(context){
  });
  function close(){
   if(!dialog.open)return;
-  ++version;operation?.abort();recorder?.cancel();
+  ++version;operation?.abort();recorder?.cancel();clonePanel?.dispose();
   cancelAnimationFrame(frame);audio.onpause=audio.onplay=audio.onseeked=null;
   resetAudio();dialog.close();dialog.remove();
   window.removeEventListener('pagehide',close);context.onExit(index);
@@ -270,5 +272,36 @@ export function openVoiceStudio(context){
  dialog.oncancel=e=>{e.preventDefault();if(!operation)close();else if(mode!=='saving')cancel();};
  el('close').onclick=close;
  window.addEventListener('pagehide',close);
- dialog.showModal();void load();
+ async function generate(synthesize,all){
+  if(!all&&!await replace())return;
+  const signal=begin('generate');
+  let count=0,skipped=0;
+  try{
+   for(const [i,item] of deck.slides.entries()){
+    for(const [j,section] of voiceSlots(item).entries()){
+     const here=i===index&&j===sectionIndex;
+     if(!all&&!here)continue;
+     const script=(section?.script??item.notes).trim();
+     if(all&&(!script||script.length>600||section?.kind==='demo')){skipped++;continue;}
+     signal.throwIfAborted();
+     const target=here?{...slot,signature:await voiceSignature(deck,item,section)}:await voiceSlot(db,deck,item,section);
+     if(all&&target.take){skipped++;continue;}
+     signal.throwIfAborted();
+     notify(tr('正在朗讀第 '+(i+1)+' 頁，第 '+(j+1)+' 段…','Generating slide '+(i+1)+', part '+(j+1)+'…'));
+     const audio=await synthesize(script,signal);
+     signal.throwIfAborted();
+     mode='saving';controls();
+     const saved=await saveVoice(db,target,{...audio,drawings:[]});
+     if(here)slot=saved;
+     count++;mode='generate';controls();
+    }
+   }
+  }catch(error){
+   if(!signal.aborted)throw error;
+  }finally{if(!signal.aborted)finish();}
+  if(!signal.aborted)notify(tr('已產生 '+count+' 段，略過 '+skipped+' 段。','Generated '+count+' · skipped '+skipped+'.'));
+ }
+ dialog.showModal();
+ if(context.local)clonePanel=setupVoiceClone({host:el('clone-host'),tr,notify,begin,finish,generate});
+ void load();
 }

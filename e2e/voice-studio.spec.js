@@ -98,3 +98,29 @@ test('live voice pauses with the private pen clock, mirrors only ink and advance
  await page.click('#exit-presenter');
  await expect(audience.locator('#audience-stage')).toBeHidden();
 });
+test('one private reference fills only unrecorded notes, never overwrites the author or includes the reference in PPTX',async({page})=>{
+ const requests=[];
+ await page.route('**/api/voice-clone',async route=>{
+  if(route.request().method()==='GET')return route.fulfill({json:{available:true}});
+  requests.push(route.request().postDataJSON());
+  await route.fulfill({body:sample(1).buffer,contentType:'audio/wav'});
+ });
+ await prepare(page,'/',2);
+ await page.selectOption('#voice-page','0');
+ await expect(page.locator('#voice-record')).toBeEnabled();await upload(page,2);
+ await page.locator('#voice-clone summary').click({timeout:2500});
+ await page.locator('#voice-reference-file').setInputFiles(sample(4));
+ await page.fill('#voice-reference-text','This is the transcript of the private reference.');
+ await expect(page.locator('#voice-batch')).toBeDisabled();
+ await page.check('#voice-consent');
+ await page.click('#voice-batch');
+ await expect(page.locator('#voice-status')).toContainText('1 段');
+ expect(requests.map(r=>r.text)).toEqual(['Private note 2']);
+ const zip=await JSZip.loadAsync(await download(page,'#voice-export'));
+ const sizes=await Promise.all(zip.file(/\.wav$/).map(async f=>(await f.async('uint8array')).length));
+ expect(sizes.sort((a,b)=>a-b)).toEqual([32044,64044]);
+ await page.click('#voice-close');await page.click('#voice-open');
+ await page.click('#voice-clone summary');
+ await expect(page.locator('#voice-reference-player')).toBeHidden();
+ await expect(page.locator('#voice-consent')).not.toBeChecked();
+});
