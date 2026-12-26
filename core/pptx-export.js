@@ -1,5 +1,6 @@
 import {validateDeck} from './deck.js';
 import {readExportPages} from './export-selection.js';
+import {checkNarration,addNarration} from './pptx-narration.js';
 import {composeSlide} from './design.js';
 import {addNativeTable,addNativeChart,finishNativeChart} from './native-pptx.js';
 import {iconSVG} from './icons.js';
@@ -25,8 +26,9 @@ async function linkImages(zip,page,images){
 }
 
 // Node and Pages render the same DrawingML. Only dependency loading and image IO vary.
-export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadImage,themes}){
+export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadImage,themes,narration=undefined}){
   const deck=validateDeck(value),theme=themes.find(t=>t.id===deck.theme)||fallback;
+  if(narration!==undefined)checkNarration(narration,deck.slides.length);
   const source=readExportPages(value.exportPages,deck.slides.length);
   const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='';pptx.subject='Presentation';pptx.title=deck.title;pptx.company='';
   pptx.theme={headFontFace:theme.font||'Georgia',bodyFontFace:'Arial'};
@@ -74,7 +76,7 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
         icons.push(lastIcons[slot].xml);
       }
     }
-    slide.addNotes(item.notes);replacements.push({icons,images,chart,tableId});
+    slide.addNotes(narration?'':item.notes);replacements.push({icons,images,chart,tableId});
   }
   const output=await pptx.write({outputType:'uint8array',compression:true});
   if(!(output instanceof Uint8Array))throw new Error('PPTX export did not return bytes');
@@ -90,7 +92,9 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
       if(icon)return icons[Number(icon[1])];
       if(shape.includes('name="slide-title"'))return shape.replace(/<p:nvPr(?:\s*\/>|>\s*<\/p:nvPr>)/,'<p:nvPr><p:ph type="title"/></p:nvPr>');
       return shape;
-    });zip.file(name,xml);
+    });
+    if(narration)xml=await addNarration(zip,xml,index,deck.slides[index].drawings,narration);
+    zip.file(name,xml);
   }
   return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
 }

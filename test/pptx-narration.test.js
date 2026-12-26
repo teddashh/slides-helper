@@ -28,3 +28,82 @@ test('reject malformed, truncated, mislabeled and unsupported audio before expor
   assert.throws(()=>wavDurationMs(audio),/WAV/);
  }
 });
+
+import {createRequire} from 'node:module';
+import JSZip from 'jszip';
+import {createDeck,createSlide} from '../core/deck.js';
+import {writePowerPoint} from '../core/pptx-export.js';
+
+const PptxGenJS=createRequire(import.meta.url)('pptxgenjs');
+function sample(){
+ const deck=createDeck('Demo');
+ deck.slides.push(createSlide('Manual page'),createSlide('Closing'));
+ deck.slides[0].notes='private script';
+ deck.slides[0].drawings=[{color:'#B35A00',width:5,points:[{t:125,x:0,y:0},{t:150,x:.5,y:.5},{t:570,x:1,y:.5}]}];
+ return deck;
+}
+const first={wav:recording(),durationMs:1000};
+const narrated={pages:[first,null,{wav:recording(20000),durationMs:1250}],autoAdvance:true};
+const render=async(deck,narration)=>JSZip.loadAsync(await writePowerPoint(deck,{JSZip,PptxGenJS,themes:[],narration}));
+const slide=(zip,i)=>zip.file('ppt/slides/slide'+i+'.xml').async('string');
+
+test('embedded audio and timed ink share a slide clock, with silent pages staying manual',async()=>{
+ const deck=sample(),zip=await render(deck,narrated);
+ const xml=await slide(zip,1),silent=await slide(zip,2),last=await slide(zip,3);
+ assert.match(xml,/<p:transition[^>]*advTm="430"><p:cut\/>/); // 570 ms of ink + 430 ms remaining
+ assert.match(await zip.file('ppt/presProps.xml').async('string'),/<p:showPr showNarration="1" useTimings="1"/);
+ assert.match(last,/<p:transition[^>]*advTm="1250"/);
+ assert.doesNotMatch(silent,/advTm=|<p:audio|<a:audioFile|playFrom/);
+ assert.match(await zip.file('[Content_Types].xml').async('string'),/Extension="wav" ContentType="audio\/wav"/);
+ for(const page of [1,3]){
+  const source=await slide(zip,page);
+  const links=await zip.file('ppt/slides/_rels/slide'+page+'.xml.rels').async('string');
+  const audio=source.match(/<a:audioFile r:link="(\w+)"/)[1];
+  const embedded=source.match(/<p14:media .*?r:embed="(\w+)"/)[1];
+  for(const [id,type] of [[audio,'audio'],[embedded,'media']]){
+   const target=links.match(new RegExp('<Relationship Id="'+id+'" Type="[^"]+/'+type+'" Target="\\.\\./media/([^"]+)"'))[1];
+   assert.deepEqual(await zip.file('ppt/media/'+target).async('uint8array'),narrated.pages[page-1].wav);
+  }
+  assert.match(source,/<p:audio isNarration="1">/);
+  assert.match(source,/<p:cmd type="call" cmd="playFrom\(0\.0\)">/);
+  assert.match(source,/<p:cond evt="onBegin" delay="0"><p:tn val="2"\/>/);
+  assert.doesNotMatch(await zip.file('ppt/notesSlides/notesSlide'+page+'.xml').async('string'),/private script/);
+  const ids=[...source.matchAll(/<p:cNvPr id="(\d+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const [,id] of source.matchAll(/<p:spTgt spid="(\d+)"/g))assert.ok(ids.includes(id));
+  const times=[...source.matchAll(/<p:cTn id="(\d+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(times).size,times.length);
+ }
+ assert.match(xml,/<a:srgbClr val="B35A00"/);
+ assert.match(xml,/<p:cond delay="150"/);assert.match(xml,/<p:cond delay="570"/);
+ assert.equal(xml.match(/<p:set>/g).length,2);
+ assert.equal(deck.slides[0].notes,'private script');
+});
+
+test('manual narration, ink without audio, and ordinary exports remain independent',async()=>{
+ const deck=sample();
+ const manual=await slide(await render(deck,{...narrated,autoAdvance:false}),1);
+ assert.match(manual,/<p:audio/);assert.doesNotMatch(manual,/advTm=/);
+ const ink=await slide(await render(deck,{...narrated,pages:[null,null,null]}),1);
+ assert.match(ink,/<p:set>/);assert.doesNotMatch(ink,/advTm=|<p:audio/);
+ const ordinary=await render(deck);
+ assert.doesNotMatch(await slide(ordinary,1),/<p:timing|<p:audio|<p:transition|B35A00/);
+ assert.match(await ordinary.file('ppt/notesSlides/notesSlide1.xml').async('string'),/private script/);
+ assert.equal(ordinary.file(/\.wav$/).length,0);
+});
+
+test('long, dense drawings keep every point with a bounded number of appearances',async()=>{
+ const deck=sample(),drawing=deck.slides[0].drawings[0];
+ drawing.points=Array.from({length:20000},(_,i)=>({x:i/20000,y:.5,t:i*51}));
+ const xml=await slide(await render(deck,narrated),1);
+ assert.ok(xml.match(/<p:set>/g).length<=320);
+ assert.ok(xml.match(/<a:lnTo>/g).length>=19999);
+ assert.match(xml,/<p:transition[^>]*advTm="200"/); // dwell after final ink
+});
+
+test('inconsistent clip metadata never produces a silently mistimed deck',async()=>{
+ for(const narration of [{pages:[first]}, {...narrated,autoAdvance:'false'},
+  {...narrated,pages:[null,undefined,null]},{...narrated,pages:[null,{...first,durationMs:8000},null]}]){
+  await assert.rejects(render(sample(),narration),/narration/i);
+ }
+});
