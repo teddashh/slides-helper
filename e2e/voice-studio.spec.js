@@ -124,3 +124,20 @@ test('one private reference fills only unrecorded notes, never overwrites the au
  await expect(page.locator('#voice-reference-player')).toBeHidden();
  await expect(page.locator('#voice-consent')).not.toBeChecked();
 });
+
+test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']}});
+ test('drawing after a live recording preserves earlier strokes and the WAV',async({page})=>{
+  await prepare(page);await page.click('#voice-record');
+  await expect(page.locator('#voice-status')).toContainText('錄音中');
+  await page.waitForTimeout(350);await draw(page);await page.click('#voice-stop');
+  await expect(page.locator('#voice-status')).toContainText('1 筆');
+  const first=await download(page,'#voice-download');
+  expect(first.length).toBeGreaterThan(9000);
+  await page.click('#voice-paint');await draw(page);await page.click('#voice-stop');
+  await expect(page.locator('#voice-status')).toContainText('2 筆',{timeout:2000});
+  await page.click('#voice-close');await page.click('#voice-open');
+  await expect(page.locator('#voice-status')).toContainText('2 筆');
+  expect((await download(page,'#voice-download')).equals(first)).toBeTruthy();
+  await page.click('#voice-paint');await page.click('#voice-clear');await page.click('#voice-stop');
+  await expect(page.locator('#voice-status')).toContainText('0 筆');
+ });

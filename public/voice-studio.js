@@ -215,7 +215,7 @@ export function openVoiceStudio(context){
  });
  el('download').onclick=()=>download(new Blob([slot.take.wav],{type:'audio/wav'}),'voice-'+(index+1)+'-'+(sectionIndex+1)+'.wav');
  el('paint').onclick=run(async()=>{
-  begin('paint');tracks=[];audio.currentTime=0;paint();
+  begin('paint');audio.currentTime=0;paint();
   notify(tr('跟著聲音畫重點，可暫停再畫。','Draw with the audio. Pause to mark a specific moment.'));
   await audio.play();
  });
