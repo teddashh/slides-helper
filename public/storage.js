@@ -273,17 +273,21 @@ export async function openBriefStore(database,namespace,onError){
 
 // Takes are private, scoped to a browser/account. Do not include them in the
 // project, sync queue or history. A late retake must not replace a newer one.
-export function writeVoiceTake(db,key,previous,value){
+export function writeVoiceTake(db,project,key,previous,value){
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('documents','readwrite'),store=tx.objectStore('documents');
+  const parent=store.get(`deck:${project.id}`);
   const request=store.get(key);
   let changed=false;
   request.onsuccess=()=>{
+   // IndexedDB runs the two reads in order under this transaction's write lock.
+   const entry=parent.result;
+   if(!entry||entry.storageRevision!==project.storageRevision||entry.writeId!==project.writeId)return;
    if(request.result?.id!==previous?.id)return;
    if(value)store.put(value,key);else store.delete(key);
    changed=true;
   };
-  tx.oncomplete=()=>changed?resolve(value):reject(new Error('錄音已變更，請重開此頁。 / Recording changed in another tab. Reopen this slide.'));
+  tx.oncomplete=()=>changed?resolve(value):reject(new Error('另一個分頁已更動簡報或錄音，這次未儲存。請重新載入。 / The deck or recording changed in another tab. Not saved. Reload first.'));
   tx.onabort=()=>reject(tx.error||new Error('錄音未儲存。 / Recording was not saved.'));
  });
 }

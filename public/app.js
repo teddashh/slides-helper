@@ -126,12 +126,15 @@ let recoveryStore = null;
 let writeQueue = Promise.resolve();
 const pendingDecks = new Set();
 let activeWrite = null;
-async function persistDeckEntry(id) {
+let deckWrites = Promise.resolve();
+function persistDeckEntry(id) {
   if (!documents) { $('save-state').textContent = t('storageBlocked'); return; }
   $('save-state').textContent = t('saving');
   library[id].writeId = crypto.randomUUID();
   pendingDecks.add(id);
-  if (activeWrite) return;
+  if (!activeWrite) deckWrites = drainDeckWrites();
+}
+async function drainDeckWrites() {
   try {
     while (pendingDecks.size) {
       const key = pendingDecks.values().next().value; pendingDecks.delete(key);
@@ -787,15 +790,25 @@ function wire() {
     undoStack = []; redoStack = [];
     if (saveLocal()) { renderEditor(); $('slide-title').focus({preventScroll:true}); }
   });
-  $('voice-open').addEventListener('click',()=>{
-    if(!isFinalized(deck)||!saveLocal()||presenting)return;
+  $('voice-open').addEventListener('click',async()=>{
+    if(!isFinalized(deck)||presenting||document.querySelector('#voice-studio'))return;
+    const id=deck.id;
+    await deckWrites;
+    if(deck?.id!==id||!isFinalized(deck)||presenting||document.querySelector('#voice-studio'))return;
     if(!documents)return toast(t('storageBlocked'));
     stopPlayback();
     openVoiceStudio({
       deck, index:selected, section:rehearsalUI.current(), theme:currentTheme(), db:documents,
       tr:(zh,en)=>language==='zh'?zh:en, confirmAction, download, filename,
       local:!STATIC_MODE&&!document.querySelector('meta[name="storage-namespace"]'),
+      projectVersion:async()=>{
+        await deckWrites;
+        if(deck?.id!==id||!library[id])throw new Error(t('tabConflict'));
+        const {storageRevision,writeId}=library[id];
+        return {id,storageRevision,writeId};
+      },
       onScript:(index,slot,script)=>{
+        if(deck?.id!==id)throw new Error(t('tabConflict'));
         const sections=deck.slides[index].sections;
         const patch=sections?.length?{sections:sections.map((s,i)=>i===slot?{...s,script}:s)}:{notes:script};
         deck=updateSpeaker(deck,index,patch);

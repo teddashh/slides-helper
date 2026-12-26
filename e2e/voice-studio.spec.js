@@ -141,3 +141,33 @@ test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-
   await page.click('#voice-paint');await page.click('#voice-clear');await page.click('#voice-stop');
   await expect(page.locator('#voice-status')).toContainText('0 筆');
  });
+
+test('opening the studio is read-only and another tab cannot save a take under a changed project',async({page,context})=>{
+ await prepare(page);await page.click('#voice-close');
+ const other=await context.newPage();await other.goto('/');await other.click('#deck-list button');
+ await page.click('#voice-open');await other.click('#voice-open');
+ await upload(other,2);const original=await download(other,'#voice-download');await other.click('#voice-close');await other.click('#voice-open');
+ await expect(other.locator('#voice-play')).toBeEnabled({timeout:2200});
+ await page.fill('#voice-script','An edited narration');await page.locator('#voice-script').blur();
+ await expect(page.locator('#save-state')).toContainText('已儲存');
+ await other.click('#voice-paint');await draw(other);await other.click('#voice-stop');
+ await expect(other.locator('#voice-status')).toContainText('另一個分頁');
+ await other.reload();await expect(other.locator('#deck-list button')).toHaveCount(1);
+ await other.click('#deck-list button');await other.click('#voice-open');
+ await expect(other.locator('#voice-script')).toHaveValue('An edited narration');
+ await expect(other.locator('#voice-play')).toBeDisabled();
+ expect((await download(other,'#voice-download')).equals(original)).toBeTruthy();
+});
+
+test('a delayed operation cannot recreate voice data after a deck was deleted',async({page})=>{
+ await prepare(page);
+ const count=await page.evaluate(async()=>{
+  const {openDocumentStore,readDeckRecords,deleteDeckRecord}=await import('./storage.js');
+  const db=await openDocumentStore('slides-helper'),[item]=await readDeckRecords(db);
+  return deleteDeckRecord(db,item.deck.id,item.storageRevision);
+ });
+ expect(count).toBe(true);
+ await page.locator('#voice-upload').setInputFiles(sample(1));
+ await expect(page.locator('#voice-status')).toContainText('另一個分頁',{timeout:2000});
+ await expect(page.locator('#voice-download')).toBeDisabled();
+});

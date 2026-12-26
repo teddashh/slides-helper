@@ -9,9 +9,9 @@ export async function voiceSlot(db,deck,slide,section){
  return {key,take,signature,stale:!!take&&take.signature!==signature};
 }
 
-export async function saveVoice(db,slot,recording){
+export async function saveVoice({db,projectVersion},slot,recording){
  const take=recording?{...recording,id:crypto.randomUUID(),signature:slot.signature}:null;
- await writeVoiceTake(db,slot.key,slot.take,take);
+ await writeVoiceTake(db,await projectVersion(),slot.key,slot.take,take);
  return {...slot,take,stale:false};
 }
 

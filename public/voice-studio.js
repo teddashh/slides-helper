@@ -176,7 +176,7 @@ export function openVoiceStudio(context){
   mode='saving';controls();
   const signature=await voiceSignature(deck,slide(),part());
   signal.throwIfAborted();
-  slot=await saveVoice(db,{...slot,signature},take);finish();
+  slot=await saveVoice(context,{...slot,signature},take);finish();
  }
  async function replace(){
   return !slot?.take||await confirmAction(tr('取代這段錄音？','Replace this take?'),tr('成功後會一併取代這段舊畫記。','The new take replaces the old recording and its ink on success.'),tr('取代','Replace'));
@@ -291,7 +291,7 @@ export function openVoiceStudio(context){
      const audio=await synthesize(script,signal);
      signal.throwIfAborted();
      mode='saving';controls();
-     const saved=await saveVoice(db,target,{...audio,drawings:[]});
+     const saved=await saveVoice(context,target,{...audio,drawings:[]});
      if(here)slot=saved;
      count++;mode='generate';controls();
     }
