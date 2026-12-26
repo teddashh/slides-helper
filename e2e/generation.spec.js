@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import {requireFixture} from './require-fixture.js';
+test.beforeEach(requireFixture);
 const fixtureKey='test-only-key';
 
 test('free AI creates and revises through real HTTP while preserving backups and key privacy',async({page})=>{

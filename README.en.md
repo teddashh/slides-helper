@@ -1,8 +1,20 @@
 # Slides Helper · 簡報小幫手
 
-Outline, design and preview a deck before finalizing it. Present the finished deck directly or open a private rehearsal first. No GPU or API key is required for the core workflow.
+Paste notes or spreadsheet cells, preview the slides and click the text to edit it. Download a draft immediately. Present or rehearse after approval. The core workflow needs no GPU or API key.
 
 [Try the demo](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
+
+## Make a three-slide draft
+
+1. On the home screen select **Try an example**, then the right arrow to see slide two. Or paste your own title and notes. Mark sections with `## Heading` to keep each claim with its evidence.
+2. Pick a theme and select **Edit slides**. Click a title, cell or number in the preview to change it. You can undo a change or use the larger text picker on a phone. To reorder first, choose **Review outline**.
+3. Select **Download PPTX**. Choose individual slides or the whole draft. The studio excludes speaker notes by default.
+
+![Home screen with a live preview of the second slide](public/notes-preview.jpg)
+
+**Starting from a topic?** Choose writing prompts for a progress report, proposal or lesson. Unanswered prompts stay out of the slides. Local rules organize the source without sending it to a model. Choose **Add sources & settings** to bring your notes and theme into planning with attachments and a slide count. Review links missing evidence to a slide when possible, otherwise it takes you to the outline.
+
+**Changing layouts?** Compare alternatives using the actual slide on the canvas. Apply or undo a choice. Native spreadsheets, photos and imported page backgrounds keep their dedicated controls.
 
 ![Editable content slides in twelve styles](public/design-gallery.png)
 
@@ -11,6 +23,14 @@ Outline, design and preview a deck before finalizing it. Present the finished de
 - **Download a PowerPoint file.** Open an example in the [online app](https://teddashh.github.io/slides-helper/), change the title, paste an icon and export the current slide or the whole deck. The browser loads same-site resources on first export and creates the file on your device. Check speaker notes before sharing.
 - **Correct a number in place.** Install LibreOffice and Poppler locally. Import the PPTX and choose **Edit content in place**. Select a label or table value on the canvas or in the studio. Edit, undo or restore that area. The app works on a copy. Table rules and complex artwork stay in a background image. Supported areas export as editable text boxes. Save a version before switching to a new layout.
 - **Accept selected revisions.** On the original project, choose **Compare agent revision** in review. Open the returned JSON or ZIP, compare both previews, select pages and confirm conflicts individually. The app saves the previous version. Approve the draft again before presenting or rehearsing.
+
+## From a spreadsheet to an audience copy
+
+[Download the four-slide library example](public/reading-room.json) and import the JSON on the home screen. Slide two has a bar chart and slide three has a table. Each uses independent fictional data.
+
+1. **Reuse a layout** on a new outline. Preview your own text with layouts from the library, examples or a file. In the studio theme picker, **Download layout only** saves a format identifier, built-in theme and composition sequence. Pinned pages, assigned photos and incompatible layouts stay in place.
+2. **Paste spreadsheet data** in slide design. Paste Excel cells or CSV with column names, up to 10 rows and 6 columns. For bars, use labels and one numeric series with consistent percentage or number units. Preview, then insert a slide or replace it with a saved version. Edit fields directly. Translations keep numbers in their original cells.
+3. **Edit data in PowerPoint** exports a native table or a single-series bar chart with an embedded workbook. Choose **Audience copy** and enter `1,3-4` to keep original page numbers and omit notes by default. Check visible content and the workbook before sharing. Regular full and single-slide exports retain speaker notes.
 
 ## Run locally
 
@@ -35,7 +55,7 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 
 ![Design studio with the botanical cover, page thumbnails and icon picker](public/design-studio.png)
 
-1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Design a presentation** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
+1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Add sources & settings** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
 2. **Plan the outline.** Compare the three local proposals. Select a page in the sidebar to insert, reorder or remove slides. Link an original image, edit the image and diagram plans and compare layouts with your own content. Pin a composition and choose **Approve outline and design**.
 3. **Design each slide.** Open the [theme picker](docs/theme-picker.png) to compare twelve styles on your cover and a content page. Apply a theme to the whole deck when ready. Edit text, labels, tables and values, replace a component or specify which parts of a reference image to adopt. Going back to reorder the outline retains designs, scripts and versions on unaffected slides.
 4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional free-model screenshot reviews.
@@ -56,7 +76,7 @@ In the outline, select **Compare three visual directions** and choose an interio
 
 **Continue with AI.** A redesign can include the current slide, a chosen reference, the visual direction, unresolved issues, instructions and recent version summaries. You can turn off cover and neighboring previews. Enable icon search for a tool-capable model to pick local vectors. Keyword matching is also available.
 
-**Inspect the exported file.** With LibreOffice and Poppler on the local server, choose **Inspect PowerPoint output** to see the slides rendered from the PPTX. **Review and repair PowerPoint with AI** can check one page or the full deck. Each page gets up to two repairs with a fresh export and review after changes. A failed output review requires a passing output review of that page. You decide when to finalize and whether to rehearse.
+**Inspect the exported file.** With LibreOffice and Poppler on the local server, choose **Inspect PowerPoint output** to see the slides rendered from the PPTX. **Review and repair PowerPoint with AI** can check one page or the full deck. Each page gets up to two repairs with a fresh export and review after changes. For a flagged page, rerun the review or inspect the latest rendering and record a reason for manual sign-off. Visual edits or reordering invalidate the sign-off. Other pages and source checks still apply. You decide when to finalize and whether to rehearse.
 
 **Hand off a project.** Choose **Download agent project** for an editable PPTX, slide previews, design decisions, sources, versions and [agent instructions](skills/slides-helper/SKILL.md). Review the archive before sharing it, including speaker notes and earlier instructions. After extraction, run `node resume.mjs --icons book` and use the [single-slide example](docs/API.md#agent-handoff) to write a new revision.
 
@@ -76,9 +96,9 @@ Add `allowFreeAI: true` to the settings above to allow the free model with a use
 
 ## Optional free AI
 
-Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The key stays in page memory.
+Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The page keeps the key in memory and sends it with each request.
 
-Outline generation runs two independent proposals, two cross-critiques, and one synthesis. Later stages revise outlines, design slides, redesign selected pages, translate, and review screenshots. SSE progress, cancellation, retries, saved progress, and a durable limit of 20 attempts per rolling 24 hours are included. Depending on the stage, source text, design text, selected references, and review screenshots are sent; NotebookLM login files are never sent to the model.
+Outline generation runs two independent proposals, two cross-critiques, and one synthesis. Later stages revise outlines, design slides, redesign selected pages, translate, and review screenshots. SSE progress, cancellation, retries, saved progress, and a durable limit of 20 attempts per rolling 24 hours are included. Design and translation can include sources, notes and selected references. During visual checks the server receives the project. The model receives selected page images, page numbers and your current instructions. Repair adds current findings and layout type. Inspect the images for sensitive material first.
 
 Provider capacity varies. Failures preserve the draft. Without a key, rule-based outlines, manual design, and local review remain available. Verification uses local mock providers without spending API credits. [Official free router](https://openrouter.ai/openrouter/free).
 
@@ -125,7 +145,9 @@ Verification runs ESLint, TypeScript checkJS, unit/HTTP/SQLite/Python-interface 
 
 Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas deck from 8,060,477 to 2,700,515 bytes. Each rendered page was byte-identical.
 
-All 151 unit/API tests and 75 browser tests passed. Preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+At 390 × 844, the material page shrank from 2,248 to 1,624 CSS pixels. Create outline fits in the first viewport. Median range detection on an 8,008-character input dropped from 101.55 to 0.012 ms. See [verification](docs/VERIFICATION.md).
+
+All 197 unit/API tests and 113 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

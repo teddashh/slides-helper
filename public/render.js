@@ -19,14 +19,14 @@ export function coverURL(cover) {
   if (!cover) return '';
   return cover.startsWith('templates/') || cover.startsWith('./templates/') ? cover : `./templates/${cover.replace(/^\.\//, '')}`;
 }
-export function renderSlide(container, slide, theme, index = 0, total = 1, title = '') {
+export function renderSlide(container, slide, theme, index = 0, total = 1, title = '', bindText = undefined) {
   const scene=composeSlide(slide,safeTheme(theme),index,total,title);
   if(slide.image&&!slide.regions?.length&&!(slide.icons||[]).length){
     const img=document.createElement('img');img.src=slide.image;img.alt=slide.title;img.style.cssText='width:100%;height:100%;object-fit:contain;display:block;background:white';container.replaceChildren(img);return;
   }
   const ns='http://www.w3.org/2000/svg';
   const create=(name,attrs={})=>{const element=document.createElementNS(ns,name);for(const [key,value]of Object.entries(attrs))element.setAttribute(key,String(value));return element;};
-  const root=create('svg',{viewBox:'0 0 1280 720',role:'img','aria-label':slide.title,class:'slide-scene'});
+  const root=create('svg',{viewBox:'0 0 1280 720',role:bindText?'group':'img','aria-label':slide.title,class:'slide-scene'});
   root.style.cssText=`width:100%;height:100%;display:block;background:${scene.background};overflow:visible`;
   root.dataset.renderReady='pending';
   const tasks=[];
@@ -34,6 +34,7 @@ export function renderSlide(container, slide, theme, index = 0, total = 1, title
     let element;
     if(node.type==='text'){
       element=create('text',{x:node.x,y:node.y,'font-family':`${node.font}, ${node.font==='Georgia'?'Noto Serif CJK TC':'Noto Sans CJK TC'}, sans-serif`,'font-size':node.size,'font-weight':node.bold?700:400,fill:node.color,'data-node-id':node.id,'data-x':node.x,'data-y':node.y,'data-w':node.w,'data-h':node.h,class:'scene-text'});
+      if(node.edit&&bindText)bindText(element,node,scene.foldedTitle);
       if(node.regionIndex!==undefined)element.setAttribute('data-region',node.regionIndex);
       const x=node.align==='center'?node.x+node.w/2:node.align==='right'?node.x+node.w:node.x;
       element.setAttribute('text-anchor',node.align==='center'?'middle':node.align==='right'?'end':'start');

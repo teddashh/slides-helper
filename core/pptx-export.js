@@ -1,5 +1,7 @@
 import {validateDeck} from './deck.js';
+import {readExportPages} from './export-selection.js';
 import {composeSlide} from './design.js';
+import {addNativeTable,addNativeChart,finishNativeChart} from './native-pptx.js';
 import {iconSVG} from './icons.js';
 
 const fallback={background:'#f6f2e9',foreground:'#1c2926',accent:'#b74832',font:'Georgia'};
@@ -25,21 +27,30 @@ async function linkImages(zip,page,images){
 // Node and Pages render the same DrawingML. Only dependency loading and image IO vary.
 export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadImage,themes}){
   const deck=validateDeck(value),theme=themes.find(t=>t.id===deck.theme)||fallback;
+  const source=readExportPages(value.exportPages,deck.slides.length);
   const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='';pptx.subject='Presentation';pptx.title=deck.title;pptx.company='';
   pptx.theme={headFontFace:theme.font||'Georgia',bodyFontFace:'Arial'};
   // Repeating legends use identical DrawingML. Keep just the latest entry per
   // icon slot so shape IDs remain valid and the cache cannot grow per slide.
   const replacements=[],lastIcons=[],media=new Map();
   for(const [index,item]of deck.slides.entries()){
-    const slide=pptx.addSlide(),scene=composeSlide(item,theme,index,deck.slides.length,deck.title);
-    slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false;const icons=[],images=[];
+    const slide=pptx.addSlide(),scene=composeSlide(item,theme,source?source.pages[index]-1:index,source?.total??deck.slides.length,deck.title);
+    slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false,chart,tableId;const icons=[],images=[];
     for(const node of scene.nodes){
       const box={x:node.x/96,y:node.y/96,w:node.w/96,h:node.h/96};
-      if(node.type==='text'){
+      if(node.dataObject==='part')continue;
+      if(node.dataObject==='table'){
+        tableId=scene.nodes.indexOf(node)+2;
+        addNativeTable(slide,scene,node,box);
+      }else if(node.dataObject==='bar-chart'){
+        chart=addNativeChart(slide,scene,node);
+      }else if(node.type==='text'){
         const isTitle=!titleAssigned&&(node.role==='title'||(node.text===item.title&&node.size>=24&&node.role!=='cell'));
         if(isTitle)titleAssigned=true;
         const auxiliary=node.role!=='cell'&&(node.size<16||(node.y<150&&node.size<24)||node.y>=665);
-        slide.addText(node.text,{...box,fontFace:/[\u2e80-\uffff]/.test(node.text)?(node.font==='Georgia'?'Noto Serif CJK TC':'Noto Sans CJK TC'):node.font,fontSize:node.size*.75,color:color(node.color,'242624'),bold:node.bold,align:node.align,margin:0,breakLine:false,fit:'shrink',valign:'top',paraSpaceAfter:0,lineSpacingMultiple:1.25,objectName:isTitle?'slide-title':auxiliary?'aux-'+node.id:'content-'+node.id});
+        const summary=(chart||tableId)&&node.y===632&&node.text===scene.source.summary;
+        const objectName=isTitle?'slide-title':summary?'slides-helper-data-summary':auxiliary?'aux-'+node.id:'content-'+node.id;
+        slide.addText(node.text,{...box,fontFace:/[\u2e80-\uffff]/.test(node.text)?(node.font==='Georgia'?'Noto Serif CJK TC':'Noto Sans CJK TC'):node.font,fontSize:node.size*.75,color:color(node.color,'242624'),bold:node.bold,align:node.align,margin:0,breakLine:false,fit:'shrink',valign:'top',paraSpaceAfter:0,lineSpacingMultiple:1.25,objectName});
       }else if(node.type==='rect'||node.type==='ellipse'){
         slide.addShape(node.type==='ellipse'?pptx.ShapeType.ellipse:pptx.ShapeType.rect,{...box,fill:node.fill==='none'?{color:'FFFFFF',transparency:100}:{color:color(node.fill,'FFFFFF')},line:node.stroke?{color:color(node.stroke,'242624'),width:node.strokeWidth||1}:{color:color(node.fill,'FFFFFF'),transparency:100}});
       }else if(node.type==='line')slide.addShape(pptx.ShapeType.line,{...box,flipV:Boolean(node.flip),line:{color:color(node.color,'242624'),width:node.width*.75}});
@@ -63,14 +74,17 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
         icons.push(lastIcons[slot].xml);
       }
     }
-    slide.addNotes(item.notes);replacements.push({icons,images});
+    slide.addNotes(item.notes);replacements.push({icons,images,chart,tableId});
   }
   const output=await pptx.write({outputType:'uint8array',compression:true});
   if(!(output instanceof Uint8Array))throw new Error('PPTX export did not return bytes');
   const zip=await JSZip.loadAsync(output);
-  for(const [index,{icons,images}]of replacements.entries()){
+  for(const [index,{icons,images,chart,tableId}]of replacements.entries()){
+    if(chart)await finishNativeChart(zip,JSZip,index+1,chart);
     if(images.length)await linkImages(zip,index+1,images);
     const name=`ppt/slides/slide${index+1}.xml`;let xml=await zip.file(name).async('string');
+    // PptxGenJS assigns table IDs by slide number, which can collide with the title.
+    if(tableId)xml=xml.replace(/id="\d+" name="slides-helper-native-table"/,`id="${tableId}" name="slides-helper-native-table"`);
     xml=xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,shape=>{
       const icon=/<p:cNvPr [^>]*\bname="vector-icon-(\d+)"/.exec(shape);
       if(icon)return icons[Number(icon[1])];

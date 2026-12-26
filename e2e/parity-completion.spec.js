@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import {requireFixture} from './require-fixture.js';
+test.beforeEach(requireFixture);
 import {readFile} from 'node:fs/promises';
 import {validateDeck} from '../core/deck.js';
 
@@ -49,6 +51,8 @@ test('diagram and image component replacements retain other content and restore 
 
 test('manual bilingual editions translate every visible and speaker field while retaining assets',async({page})=>{
  const original=richDeck();await importDeck(page,original);await page.locator('#ai-revise').click();await page.getByRole('button',{name:'Review and prepare delivery',exact:true}).click();
+ await expect(page.locator('.ai-stage').filter({has:page.locator('#stage-status-review')})).toContainText('selected page images');
+ await expect(page.locator('.ai-stage').filter({has:page.locator('#stage-status-translate')})).toContainText('speaker notes');
  const section=page.locator('.language-variants');await section.locator('select').selectOption('zh');await section.locator('summary').click();
  for(const input of await section.locator('details input,details textarea').all())await input.fill('ZH · '+await input.inputValue());
  await section.getByRole('button',{name:'Save translated edition',exact:true}).click();await page.locator('.language-variants select').selectOption('zh');await page.getByRole('button',{name:'Open language edition',exact:true}).click();

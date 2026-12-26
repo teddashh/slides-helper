@@ -259,5 +259,11 @@ export async function openBriefStore(database,namespace,onError){
   select(target,saved);
   return true;
  }
- return {read:()=>current,write,alternatives,resume};
+ // A separate brief must not remove the user's previous draft. Without the
+ // document store there is only one recoverable session slot.
+ function start(value){
+  if(current&&!database)return false;
+  select(null,null);write(value);return true;
+ }
+ return {read:()=>current,write,start,alternatives,resume};
 }

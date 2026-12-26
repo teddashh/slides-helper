@@ -44,7 +44,9 @@ test('static demo edits, backs up, reloads and switches language without server'
  const data=JSON.parse(await readFile(await (await download).path(),'utf8'));
  expect(data.slides[0].title).toBe('Static browser draft');
  await page.reload();await expect(page.locator('#deck-list')).toContainText(data.title);
- await page.locator('#language').click();await expect(page.locator('h1')).toHaveText('Give your ideas a stage.');
+ await page.locator('#language').click();await expect(page.locator('h1')).toHaveText('Turn notes into slides');
+ await expect(page.locator('#quick-create')).toHaveText('Edit slides →');
+ await expect(page.locator('#quick-text')).toHaveAccessibleName('Topic, notes or spreadsheet');
 });
 
 test('invalid import cannot execute script and does not erase work',async({page})=>{

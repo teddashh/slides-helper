@@ -1,0 +1,36 @@
+/* Keep editing controls beside the canvas and collect delivery formats below it. */
+#toast[role=status]{pointer-events:none}
+#editor-downloads{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;border-top:1px solid var(--line);margin-top:var(--s4);padding-top:var(--s4)}
+#editor-downloads button{font-size:14px}
+#editor .preview-top>div{display:flex;align-items:center;gap:var(--s1)}
+#editor #suggest-layout{color:var(--accent);font-weight:600;font-size:14px}
+#editor .inspector #icon-layer:empty,#editor .inspector #icon-inspector button:disabled{display:none}
+#editor .editor-actions #ai-revise:disabled{display:none}
+#editor-layouts{padding:0;width:min(calc(100vw - var(--s6)),1080px);max-width:none;max-height:90dvh;background:var(--paper)}
+#editor-layouts .studio-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);position:sticky;top:0;z-index:1;margin:0;background:var(--paper);padding:var(--s4);border-bottom:1px solid var(--line)}
+#editor-layouts h2{font:500 24px var(--serif);margin:0}
+#editor-layouts p{margin:var(--s4);font-size:14px}
+.canvas-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:var(--s4);padding:0 var(--s4) var(--s4)}
+#editor-layouts .canvas-choices>*{display:grid;gap:var(--s2);padding:var(--s2);font-size:14px;min-width:0;text-align:left}
+#editor-layouts .canvas-choices>div{color:var(--muted)}
+#editor-layouts .canvas-choices .slide-frame{box-shadow:none;border:1px solid var(--line)}
+#editor-layouts .canvas-choices button:is(:hover,:focus-visible){border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+@media(max-width:760px){
+ #editor .editor-heading{gap:var(--s1);padding:var(--s2) var(--s3)}
+ #editor .editor-heading button,#editor .preview-top button,#editor-downloads button{min-height:44px;padding-inline:var(--s2);font-size:14px}
+ #editor .editor-heading #deck-title{min-width:100px;max-width:none}
+ #editor .editor-actions{flex-basis:100%;width:auto;justify-content:space-between}
+ #editor .editor-actions #save-state{width:auto;flex:1;text-align:center;margin:0;font-size:12px}
+ #editor .stage-actions{margin:0}
+ #editor .slide-sidebar{display:contents}
+ #editor .slide-sidebar .section-head{margin:var(--s1) var(--s4)}
+ #editor .slide-sidebar #slide-list{padding:0 var(--s4) var(--s2);border-bottom:1px solid var(--line)}
+ #editor .slide-sidebar .slide-actions{order:1;margin:0 var(--s4) var(--s4)}
+ #editor .inspector,#editor #rehearsal-settings{order:2}
+ #editor .editing-stage{padding-block:var(--s2) var(--s4)}
+ #editor .editing-stage .preview-top{margin-bottom:var(--s2)}
+ #editor #author-fields{margin-top:var(--s3)}
+ #editor .edit-fields input,#editor .edit-fields textarea,#editor .inspector select{font-size:16px}
+ #editor-downloads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #editor-downloads button{white-space:normal}
+}
