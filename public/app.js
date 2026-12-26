@@ -1,3 +1,4 @@
+import {openVoiceStudio} from './voice-studio.js';
 import {setupQuickStart} from './quick-start.js';
 import {chooseImportMode,regionEditor} from './regions.js';
 import {canvasLayouts,compareCanvasLayouts,fillLayoutSelect,fixedLayout} from './editor-layouts.js';
@@ -340,6 +341,8 @@ function stageUI() {
   const locked = isFinalized(deck);
   if (!locked && preparing) leavePreparation();
   const ready = locked && !preparing;
+  $('voice-open').hidden = !locked;
+  $('voice-open').textContent = language==='zh'?'我的聲音與畫記':'Voice & ink';
   $('editor').dataset.stage = preparing ? 'rehearsal' : ready ? 'ready' : 'design';
   $('stage-name').textContent = t(preparing ? 'rehearsal' : ready ? 'approved' : 'draft');
   $('deck-title').readOnly = locked;
@@ -777,6 +780,24 @@ function wire() {
     deck = reopenWorkflow(deck);
     undoStack = []; redoStack = [];
     if (saveLocal()) { renderEditor(); $('slide-title').focus({preventScroll:true}); }
+  });
+  $('voice-open').addEventListener('click',()=>{
+    if(!isFinalized(deck)||!saveLocal()||presenting)return;
+    if(!documents)return toast(t('storageBlocked'));
+    stopPlayback();
+    openVoiceStudio({
+      deck, index:selected, section:rehearsalUI.current(), theme:currentTheme(), db:documents,
+      tr:(zh,en)=>language==='zh'?zh:en, confirmAction, download, filename,
+      local:!STATIC_MODE&&!document.querySelector('meta[name="storage-namespace"]'),
+      onScript:(index,slot,script)=>{
+        const sections=deck.slides[index].sections;
+        const patch=sections?.length?{sections:sections.map((s,i)=>i===slot?{...s,script}:s)}:{notes:script};
+        deck=updateSpeaker(deck,index,patch);
+        if(!saveLocal())throw new Error(t('saveError'));
+        return deck;
+      },
+      onExit:index=>{selected=index;renderEditor();}
+    });
   });
   $('rehearse').addEventListener('click', () => prepareTalk(true));
   $('end-rehearsal').addEventListener('click', () => prepareTalk(false));

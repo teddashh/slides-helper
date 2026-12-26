@@ -21,7 +21,8 @@ scope.onmessage=async({data})=>{
   if(!response.ok)throw new Error('Missing slide themes');
   const parser=new scope.XMLParser.default({ignoreAttributes:false,attributeNamePrefix:'@_',preserveOrder:true});
   const iconDrawing=(svg,node,id)=>iconPaths(parser.parse(svg),node,id);
-  const bytes=await writePowerPoint(data,{
+  const bytes=await writePowerPoint(data.deck,{
+   narration:data.narration??undefined,
    JSZip:scope.JSZip,PptxGenJS:scope.PptxGenJS,iconDrawing,loadImage,themes:await response.json()
   });
   scope.postMessage({blob:new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'})});

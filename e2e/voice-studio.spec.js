@@ -1,0 +1,76 @@
+import {test,expect} from '@playwright/test';
+import JSZip from 'jszip';
+import {readFile} from 'node:fs/promises';
+
+const demo='http://127.0.0.1:4174/dist/';
+function sample(seconds=2){
+ const buffer=Buffer.alloc(44+seconds*32000);
+ buffer.write('RIFF');buffer.write('WAVEfmt ',8);buffer.write('data',36);
+ for(const [i,n] of [[4,buffer.length-8],[16,16],[24,16000],[28,32000],[40,buffer.length-44]])buffer.writeUInt32LE(n,i);
+ for(const [i,n] of [[20,1],[22,1],[32,2],[34,16]])buffer.writeUInt16LE(n,i);
+ for(let i=44;i<buffer.length;i+=2)buffer.writeInt16LE((i*3%5000)-2500,i);
+ return {name:'private.wav',mimeType:'audio/wav',buffer};
+}
+async function prepare(page,url='/',count=1){
+ await page.goto(url);await page.click('#new-deck');
+ for(let n=1;n<=count;n++){
+  if(n>1)await page.click('#add-slide');
+  await page.fill('#slide-title','Page '+n);
+  await page.locator('#author-notes summary').click();await page.fill('#slide-notes','Private note '+n);
+  await page.locator('#author-notes summary').click();
+ }
+ await expect(page.locator('#voice-open')).toBeHidden();
+ await page.click('#review-deck');await page.click('#workflow-finalize');
+ await page.locator('#voice-open').click({timeout:3500});
+}
+async function upload(page,seconds=2){
+ await page.locator('#voice-upload').setInputFiles(sample(seconds));
+ await expect(page.locator('#voice-play')).toBeEnabled();
+}
+async function draw(page){
+ const r=await page.locator('#voice-ink').boundingBox();
+ await page.mouse.move(r.x+r.width*.12,r.y+r.height*.45);await page.mouse.down();
+ await page.mouse.move(r.x+r.width*.55,r.y+r.height*.45,{steps:8});await page.mouse.up();
+}
+async function download(page,selector){
+ const event=page.waitForEvent('download');await page.click(selector);
+ return readFile(await(await event).path());
+}
+for(const local of [false,true])test('private audio, timed ink and explicit PowerPoint export '+(local?'on local app':'on Pages'),async({page})=>{
+ const posts=[];page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});
+ await page.setViewportSize({width:local?1440:390,height:900});
+ await prepare(page,local?'/':demo);await upload(page,4);
+ await page.click('#voice-paint');await page.waitForTimeout(260);
+ await draw(page);await page.click('#voice-stop');
+ await expect(page.locator('#voice-status')).toContainText('1 筆');
+ expect(await page.locator('#voice-studio').evaluate(d=>d.scrollWidth<=d.clientWidth+1)).toBeTruthy();
+ await page.click('#voice-close');
+ const backup=JSON.parse((await download(page,'#export-json')).toString());
+ expect(backup.slides[0].drawings).toEqual([]);
+ expect(JSON.stringify(backup)).not.toMatch(/wav|RIFF|data:audio/);
+ await page.reload();await page.locator('#deck-list button').first().click();
+ await page.click('#voice-open');await expect(page.locator('#voice-play')).toBeEnabled();
+ const pptx=await JSZip.loadAsync(await download(page,'#voice-export'));
+ const audio=pptx.file(/media\/.*\.wav$/);
+ expect(audio).toHaveLength(1);
+ expect((await audio[0].async('nodebuffer')).length).toBe(128044);
+ const slide=await pptx.file('ppt/slides/slide1.xml').async('string');
+ expect(slide).toContain('p:audio');expect(slide).toContain('advTm=');
+ expect(slide).toMatch(/delay="[1-9]\d\d+"/);
+ for(const f of pptx.file(/notesSlides\/notesSlide\d+\.xml$/))expect(await f.async('string')).not.toContain('Private note');
+ await page.click('#voice-close');
+ expect(posts).toEqual([]);
+ const normal=await JSZip.loadAsync(await download(page,'#export-pptx'));
+ expect(normal.file(/\.wav$/)).toHaveLength(0);
+});
+test('canceling a second take and changing speaker notes cannot silently replace or replay a recording',async({page})=>{
+ await prepare(page);await upload(page,4);
+ await page.click('#voice-paint');await draw(page);await page.click('#voice-cancel');
+ await expect(page.locator('#voice-status')).toContainText('0 筆');
+ await page.click('#voice-close');await page.click('#rehearse');
+ await page.fill('#slide-notes','This is a different note.');
+ await page.click('#voice-open');
+ await expect(page.locator('#voice-status')).toContainText('變更');
+ await expect(page.locator('#voice-play')).toBeDisabled();
+ await expect(page.locator('#voice-download')).toBeEnabled();
+});
