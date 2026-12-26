@@ -11,6 +11,10 @@ Verified 2026-12-24 using GitHub repository metadata and remote default-branch S
 | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `404268cfaa47` | `f771f6e931d8` | MIT | Active |
 | [teng-lin/notebooklm-py](https://github.com/teng-lin/notebooklm-py) | `7ea1676d4bae` | `7ea1676d4bae` | MIT | Active |
 
+## Optional personal narration, 2026-12-26
+
+Direct microphone recording, file import, timed ink and PowerPoint export work without model downloads. Personal installations can opt into [ZipVoice-Distill INT8 via sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/tts/zipvoice.html). The [Emilia checkpoint is CC BY-NC](https://huggingface.co/k2-fsa/ZipVoice#4-license). Its terms apply independently of this repository's license. The installer checks pinned downloads, extracts only the required model files and uses a private Python environment. No model weights or example voices ship in this repository. Shared sites cannot enable this worker. See [API limits and consent](docs/API.md#optional-localhost-model).
+
 ## Workflow comparison, 2026-12-24
 
 The six tracked references above remain active. [The latest ppt-master change](https://github.com/hugohe3/ppt-master/compare/404268cfaa47...f771f6e931d8) preserves text reflow widths and explicit breaks in its converter. Our renderer keeps its own line fitting and imported region checks. The comparison informed product behavior. No upstream application code or templates were copied.

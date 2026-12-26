@@ -5,7 +5,7 @@
 <p class="eyebrow">MATERIAL · OUTLINE · DESIGN · REVIEW · PRESENT</p>
 <h1>從素材到設計，<br>從定稿到上台。</h1>
 <p lang="en">One deck, from source material through design and review to presentation.</p>
-<p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、配音及選用雲端連接器由本機伺服器執行。</p>
+<p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、語音合成及選用雲端連接器由本機伺服器執行。</p>
 <p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
 <h2>從一段筆記開始 / Start with a note</h2>
 <p><a href="./">回到首頁</a>，按「試用範例」或貼入筆記，第一行寫主題，分段用 <code>## 小標</code>。只有主題時，用工作進度、提案或教學提示補充。貼上 Excel 範圍可改選圖表、表格或文字。</p>
@@ -37,6 +37,13 @@
 <li><strong>選用演練室 / Optional rehearsal</strong><p>定稿後按「準備演練」，再安排講稿、講解與示範段落、時間和語音。調整講稿或計時會保留定稿。「開始試講」只在講者端播放，按 Esc 回演練室。按「返回定稿」即可選擇正式放映。</p><p lang="en">After approval, choose Prepare rehearsal to set scripts, demo sections, timings and narration. Script and timing changes preserve approval. Start practice is private. Press Esc to return to rehearsal, then Back to final deck to present.</p></li>
 </ol>
 <figure style="margin:2rem 0"><img loading="lazy" src="./design-studio.png" width="1440" height="942" alt="植物圖譜封面與逐頁設計工作室 / Botanical cover in the design studio" style="display:block;width:100%;height:auto"><figcaption>從縮圖選一頁，按預覽下方的「挑選圖示」。<br><span lang="en">Select a thumbnail, then open the icon picker under the preview.</span></figcaption></figure>
+<hr><h2>錄一次，播放時同步畫重點 / Voice and timed ink</h2>
+<p>先定稿，開啟「我的聲音與畫記」。選一頁，照講稿錄音或匯入音檔。試著說出三個數字，選「播放錄音，補畫重點」，在聽到各數字時畫底線。可暫停、拖曳時間軸再下筆，儲存後試聽。</p>
+<p>現場放映按「播放我的聲音」。聲音從講者裝置播出，觀眾看到同步筆跡。要帶走聲音，選「下載有聲 PPTX」後用投影片放映播放。未錄完或內容已改的頁面會先列出，確認後靜音、手動換頁。</p>
+<p>錄音只存在目前瀏覽器，清除網站資料前請下載 WAV 或有聲檔。一般 PPTX 與 JSON 不含錄音。有聲檔不含講稿文字，音訊可被取出。個人本機版另可選用非商業用途的 ZipVoice，錄 3 至 15 秒本人聲音，核對逐字稿並同意後補齊缺少的配音。</p>
+<p lang="en">After approval, open <strong>Voice &amp; ink</strong>. Record or import speech. Choose <strong>Play and draw highlights</strong> and underline each figure as you hear it. Pause or seek to fine-tune the timing. Save, then preview. The speaker device plays the audio and the audience sees the ink.</p>
+<p lang="en">Choose <strong>Download narrated PPTX</strong> and use Slide Show. Incomplete or changed slides require confirmation and advance manually without audio. The file omits written notes. Recipients can extract the audio. Save WAV files before clearing browser data. Ordinary JSON and PPTX files exclude recordings. Personal localhost installations can optionally fill missing takes with ZipVoice using a consented 3–15 second sample for noncommercial use.</p>
+
 <hr><h2>同一份大綱，三種設計 / Three treatments of one outline</h2>
 <p>用「街角書站」試做一份三頁簡報。第一頁介紹書站，第二頁比較自助借書與還書，第三頁邀請讀者試用。在大綱按「比較三種視覺提案」，選第二頁。看哪一種最能讓讀者分辨兩個動作，再採用方向。已鎖定的頁面會保留。</p>
 <p lang="en">Try a three-slide neighborhood library pitch. Introduce the kiosk, compare borrowing and returning a book, then invite readers to try it. Choose Compare three visual directions in the outline and select page two. Pick the clearest treatment for the two actions. Pinned layouts stay in place.</p>
@@ -78,8 +85,8 @@
 <hr><h2>已驗證 / Verified</h2>
 <p>390 × 844 手機版素材頁高度由 2,248 降至 1,624 像素，首屏即可建立大綱。中斷第一次寫入後，重整仍能找回原文。</p>
 <p lang="en">At 390 × 844 the material page shrank from 2,248 to 1,624 CSS pixels. Create outline is visible before scrolling. Notes survived a failed first database write and a reload.</p>
-<p>30 頁視覺審查的模型文字從 923,072 降至 1,281 位元組，不含截圖或送到伺服器的專案。197 項單元／API、113 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
-<p lang="en">For 30 visual checks, model-bound text fell from 923,072 to 1,281 bytes, excluding images and the server-bound project. 197 unit/API and 113 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>30 頁視覺審查的模型文字從 923,072 降至 1,281 位元組，不含截圖或送到伺服器的專案。218 項單元／API、128 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
+<p lang="en">For 30 visual checks, model-bound text fell from 923,072 to 1,281 bytes, excluding images and the server-bound project. 218 unit/API and 128 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
 <p>30 頁含 480 個圖示的簡報，匯出中位數從 176.85 降至 149.04 毫秒。三頁 Atlas 範例共用一份原圖，檔案縮小 66.5%，逐頁轉圖相同。</p>
 <p lang="en">Median export time for 480 icons across 30 slides fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas file by 66.5% with identical page renders.</p>
 <p>30 頁成品審查重用版面範例後，資料準備與模擬回覆中位數由 221.48 降至 101.92 毫秒。暖機後交錯量測七組，排除轉檔、網路與推論時間。</p>

@@ -32,6 +32,30 @@ Paste notes or spreadsheet cells, preview the slides and click the text to edit 
 2. **Paste spreadsheet data** in slide design. Paste Excel cells or CSV with column names, up to 10 rows and 6 columns. For bars, use labels and one numeric series with consistent percentage or number units. Preview, then insert a slide or replace it with a saved version. Edit fields directly. Translations keep numbers in their original cells.
 3. **Edit data in PowerPoint** exports a native table or a single-series bar chart with an embedded workbook. Choose **Audience copy** and enter `1,3-4` to keep original page numbers and omit notes by default. Check visible content and the workbook before sharing. Regular full and single-slide exports retain speaker notes.
 
+## Record your voice and time the highlights
+
+After approval, choose **Voice & ink**. Use HTTPS or localhost for microphone access. Try a slide with three figures and underline each one as you say it.
+
+![Speaker notes, playback and three timed highlights](docs/voice-studio.jpg)
+
+1. **Record a take.** Choose a slide or script section, press **Record voice** and draw as you speak. Select **Stop and save** or import an existing recording. Each take can run up to five minutes. Imports are limited to 32 MiB.
+2. **Add highlights.** Use **Play and draw highlights** to pause, scrub, undo or add a stroke without recording again. Changes to notes or layout disable old takes. You can still save the WAV.
+3. **Present or share.** Select **Play my voice** in the speaker window. Sound comes from the speaker device. The audience sees the timed ink. To present elsewhere, choose **Download narrated PPTX** and use PowerPoint Slide Show. Turn off **Advance after playback** for manual navigation. Incomplete or changed slides are listed for confirmation before export. They remain silent and advance manually.
+
+Takes and their ink live in this browser. Regular PPTX files, JSON and server history do not back up recordings. Save WAV files or a narrated deck before clearing site data. The narrated deck excludes written notes, but recipients can extract the audio. Use separate browser profiles on shared computers.
+
+### Optional local speech generation
+
+Recording works without a model. To generate speech in Mandarin or English, review the [ZipVoice noncommercial model terms](https://huggingface.co/k2-fsa/ZipVoice#4-license) first. On a personal machine with Python 3.12+ and uv, run the following commands. Installation needs internet access.
+
+```sh
+python3 scripts/install-zipvoice.py --accept-noncommercial
+SLIDES_ZIPVOICE_DIR="$HOME/.local/share/slides-helper/zipvoice" npm start
+```
+
+Under **Read in my voice · Local AI**, record or import 3–15 seconds of your own speech, check the transcript and give consent. Generate one script or **Fill missing recordings**. The batch skips existing takes, demos, empty scripts and sections over 600 characters. Cancel to keep completed takes. Closing the studio clears the reference. Check names, numbers and sentence endings before sharing. Switch to a direct recording if necessary. Managed and static sites disable this model.
+
+
 ## Run locally
 
 Install Node.js 24 or later:
@@ -113,10 +137,12 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 | Feature | GitHub Pages | Local Node.js |
 | --- | --- | --- |
 | Source text, rule-based outlines, design/review, icons, manual language editions | Yes | Yes |
+| Recording, imported audio, timed ink and narrated PPTX | Yes | Yes |
+| Generate from your own sample | No | Opt-in personal noncommercial ZipVoice installation |
 | Markdown/JSON, browser versions, rehearsal, drawings, audience window, print PDF | Yes | Yes |
 | Export PPTX slides or decks, compare returned JSON or ZIP | Yes | Yes |
 | SQLite, PPTX import, PDF text extraction, optional free AI | Requires local server | Yes |
-| PowerPoint previews, agent projects, visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
+| PowerPoint previews, agent projects, visual PPTX import, eSpeak NG narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
 The browser keeps drafts in IndexedDB and loads local history when you open a deck. On reload it checks pending edits against saved revisions. Image-heavy edits that exceed session storage use a separate IndexedDB recovery store. Wait for **Saved in browser** before leaving. Clearing site data removes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration uses local voices.
 
@@ -147,7 +173,7 @@ Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. S
 
 At 390 × 844, the material page shrank from 2,248 to 1,624 CSS pixels. Create outline fits in the first viewport. Median range detection on an 8,008-character input dropped from 101.55 to 0.012 ms. See [verification](docs/VERIFICATION.md).
 
-All 197 unit/API tests and 113 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+All 218 unit/API tests and 128 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

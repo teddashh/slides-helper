@@ -288,6 +288,21 @@ Install eSpeak NG, or point `SLIDES_ESPEAK` at its executable. Voices: `en-us`, 
 
 Material, narration and PowerPoint conversion share two worker slots per app instance; saturation returns 429. Disconnecting cancels the conversion. General conversion deadlines are 30 seconds, or 120 seconds for visual PPTX import.
 
+## Personal narration and timed ink
+
+The studio stores per-slide or per-section takes in the browser's account-scoped IndexedDB. A take is a mono 16 kHz PCM WAV and timed strokes in normalized slide coordinates. The project version and take ID are compared in one write transaction. Changing the script or visual content disables the old recording. Deleting the local project removes its takes. Use HTTPS or localhost and separate browser profiles on shared computers.
+
+The narrated download runs in a browser worker. It joins complete sections at sample boundaries, applies the same offsets to their strokes, and embeds one WAV per complete slide. Timing uses native presentation XML. Partial or outdated slides require confirmation and advance manually without ink or audio. Automatic advance is optional. Limits are 32 MiB per imported file, five minutes per take, 30 minutes per slide and 128 MiB total audio. A narrated PPTX contains extractable audio but no written speaker notes. No voice recording enters a server export, a normal project, history or JSON backup.
+
+### Optional localhost model
+
+Recording works without a model. For noncommercial use only, see the [ZipVoice terms](https://huggingface.co/k2-fsa/ZipVoice#4-license) and [setup instructions](../README.en.md#optional-local-speech-generation). Do not proxy the personal server to other users. The embedded service disables this endpoint even when the environment is configured.
+
+`GET /api/voice-clone` returns `{available:boolean}`. When available, `POST /api/voice-clone` accepts JSON with `text` (1–600 characters), `referenceText` (1–300 characters), `referenceWav` (base64 of a 3–15 second mono 16 kHz signed 16-bit PCM WAV with a 44-byte header), and `consent:true`. Use your own voice only. The response is a 24 kHz mono PCM WAV with `Cache-Control: no-store`. The local worker receives input through stdin. Its reference is never saved by the app. The studio drops the reference on close. It saves completed takes even if the remaining batch is cancelled.
+
+An invalid or quiet sample returns 400, a disabled host 403, an occupied worker 429, a timed-out job 408 and a synthesis failure 422. Only one job runs per instance. Closing the request aborts synthesis. The separate eSpeak NG endpoint retains its original contract.
+
+
 ## NotebookLM connections and material
 
 The optional adapter uses `notebooklm-py` on the CPU. Notebook data and generation remain on Google's service. The library is unofficial and its upstream API can change; the adapter was checked against version 0.8.7. See the [upstream Python API](https://github.com/teng-lin/notebooklm-py/blob/v0.8.7/docs/python-api.md).
