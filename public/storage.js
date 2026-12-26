@@ -1,3 +1,4 @@
+import {voicePrefix} from './core/voice-timeline.js';
 import { validateDeck, LIMITS } from './core/deck.js';
 
 /** Durable browser documents use IndexedDB so visual decks do not hit localStorage's small quota. */
@@ -167,6 +168,8 @@ export function deleteDeckRecord(database, id, expectedRevision) {
     let deleted = false;
     request.onsuccess = () => {
       if ((request.result?.storageRevision || 0) !== expectedRevision) return;
+      const prefix=voicePrefix(id);
+      store.delete(IDBKeyRange.bound(prefix,prefix+'\uffff'));
       store.delete(`deck:${id}`); store.delete(`history:${id}`); deleted = true;
     };
     transaction.oncomplete = () => resolve(deleted);
@@ -266,4 +269,21 @@ export async function openBriefStore(database,namespace,onError){
   select(null,null);write(value);return true;
  }
  return {read:()=>current,write,start,alternatives,resume};
+}
+
+// Takes are private, scoped to a browser/account. Do not include them in the
+// project, sync queue or history. A late retake must not replace a newer one.
+export function writeVoiceTake(db,key,previous,value){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('documents','readwrite'),store=tx.objectStore('documents');
+  const request=store.get(key);
+  let changed=false;
+  request.onsuccess=()=>{
+   if(request.result?.id!==previous?.id)return;
+   if(value)store.put(value,key);else store.delete(key);
+   changed=true;
+  };
+  tx.oncomplete=()=>changed?resolve(value):reject(new Error('錄音已變更，請重開此頁。 / Recording changed in another tab. Reopen this slide.'));
+  tx.onabort=()=>reject(tx.error||new Error('錄音未儲存。 / Recording was not saved.'));
+ });
 }
