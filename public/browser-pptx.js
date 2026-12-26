@@ -15,7 +15,7 @@ export async function browserPowerPoint(deck,{narration=null,cancel=null}={}) {
    signal.throwIfAborted();
    signal.onabort=()=>reject(cancel?.aborted?cancel.reason:new Error(zh?'匯出逾時，請改為單頁匯出或重試。':'Export timed out. Try a single slide or retry.'));
    const buffers=narration?.pages.flatMap(page=>page?[page.wav.buffer]:[])||[];
-   worker.postMessage({deck,narration},buffers);
+   worker.postMessage(narration?{...deck,narration}:deck,buffers);
   });
  }finally{worker.terminate();signal.onabort=null;}
 }
