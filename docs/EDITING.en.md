@@ -1,6 +1,6 @@
 # From source material to delivery
 
-[Open Slides Helper](https://teddashh.github.io/slides-helper/) · [繁體中文](EDITING.md) · [Local setup and backups](SETUP.en.md)
+[Open Slides Helper](https://teddashh.github.io/slides-helper/?lang=en) · [繁體中文](EDITING.md) · [Local setup and backups](SETUP.en.md)
 
 ## Choose an import method
 

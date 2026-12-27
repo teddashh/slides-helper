@@ -56,6 +56,8 @@ The default [OpenRouter route](https://openrouter.ai/openrouter/free) retains ze
 
 [OrgSlave](https://orgslave.com/) supplied the palette, [icon](https://orgslave.com/favicon.png), [opening](https://orgslave.com/art/meme-helpdesk-v2.webp) and [closing](https://orgslave.com/art/meme-reset-v2.webp) stills. ImageGen provided the office caller and computer with a headset. These images are independent of the editable captions. Noto Sans CJK TC is referenced by name. All transaction and decision data is fictional.
 
-The first two examples use synthetic speech from two locally fine-tuned [BreezyVoice](https://huggingface.co/MediaTek-Research/BreezyVoice) roles via Web ComfyUI. Gemini reads the support brief. Grok reads the short, scripted by Gemini via agy CLI. No reference recordings or weights ship with the samples. FOLIO uses [Kokoro v1.1 Chinese](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) on CPU.
+The English editions use four synthetic voices from Sound VoiceCaster. Their scripts and ink timings are in the English project files. The site streams MP3 and embeds decoded PCM WAV in narrated PowerPoint files.
+
+The first two Mandarin examples use synthetic speech from two locally fine-tuned [BreezyVoice](https://huggingface.co/MediaTek-Research/BreezyVoice) roles via Web ComfyUI. Gemini reads the support brief. Grok reads the short, scripted by Gemini via agy CLI. No reference recordings or weights ship with the samples. FOLIO uses [Kokoro v1.1 Chinese](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) on CPU.
 
 User-selected cloud speech uses the [Gemini speech endpoint](https://ai.google.dev/gemini-api/docs/speech-generation) or [Grok text to speech](https://docs.grok.com/developers/model-capabilities/audio/text-to-speech), separately from the demonstration roles.

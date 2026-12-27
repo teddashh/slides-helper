@@ -1,8 +1,8 @@
 # Slides Helper setup and data management
 
-[Home](../README.en.md) · [繁體中文](SETUP.md) · [Narrated presentations](https://teddashh.github.io/slides-helper/guide.html)
+[Home](../README.en.md) · [繁體中文](SETUP.md) · [Narrated presentations](https://teddashh.github.io/slides-helper/guide.html?lang=en)
 
-The [browser app](https://teddashh.github.io/slides-helper/) supports editing, brand templates, recording, timed ink and narrated PowerPoint downloads. Install the local app to import slides from an existing PPTX, extract PDF text, use personal API keys, connect NotebookLM or save server revisions.
+The [browser app](https://teddashh.github.io/slides-helper/?lang=en) supports editing, brand templates, recording, timed ink and narrated PowerPoint downloads. Install the local app to import slides from an existing PPTX, extract PDF text, use personal API keys, connect NotebookLM or save server revisions.
 
 ## Run locally
 
