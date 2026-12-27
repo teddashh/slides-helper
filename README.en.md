@@ -2,13 +2,15 @@
 
 The figure changed from 25% to 28% half an hour before the meeting. Edit the number, keep the artwork and the approved typography, select three slides for the decision, then record the changed page again.
 
-[Play the three-slide example](https://teddashh.github.io/slides-helper/guide.html#folio) · [Open the editor](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
+[Play the 9-second example](https://teddashh.github.io/slides-helper/guide.html#folio) · [Open the editor](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
+
+[Edit the sample](https://teddashh.github.io/slides-helper/#folio) · [Get 1.3.0 and example files](https://github.com/teddashh/slides-helper/releases/tag/v1.3.0) · [Bring your own API keys](#bring-your-own-api-keys)
 
 ![Timed ink marks the branch name and 25% on the second slide of the library report](docs/folio.jpg)
 
-[Narrated PPTX](docs/Folio.pptx) · [PPTX with a native chart](docs/Folio-editable.pptx) · [Editable JSON](public/showcase/folio.json) · [Brand file](docs/Folio-brand.json)
+[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.pptx) · [PPTX with a native chart](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx) · [MP4 preview](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.mp4) · [Editable JSON](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-brand.json)
 
-The example uses fictional figures and eSpeak NG speech. The core workflow needs no GPU or paid API.
+On slide two, watch the highlighter follow the Mandarin narration from the branch name to 25%. Choose **Edit a copy** to change the figure while preserving the original. The example uses fictional figures and eSpeak NG speech. The core workflow needs no GPU or paid API.
 
 ## One source, two audiences
 

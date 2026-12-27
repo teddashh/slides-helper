@@ -2,13 +2,15 @@
 
 主管把預估成長率從 25% 改成 28%，半小時後要上台。打開原稿改一個數字，保留品牌、圖片和其他頁。再挑出主管要看的三頁，重錄改過的那一頁。
 
-[播放三頁書站範例](https://teddashh.github.io/slides-helper/guide.html#folio) · [開啟編輯器](https://teddashh.github.io/slides-helper/) · [English](README.en.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html) · [上游紀錄](UPSTREAMS.md)
+[播放 9 秒有聲範例](https://teddashh.github.io/slides-helper/guide.html#folio) · [開啟編輯器](https://teddashh.github.io/slides-helper/) · [English](README.en.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html) · [上游紀錄](UPSTREAMS.md)
+
+[編輯這份範例](https://teddashh.github.io/slides-helper/#folio) · [下載 1.3.0 與範例檔](https://github.com/teddashh/slides-helper/releases/tag/v1.3.0) · [使用自己的 AI 金鑰](#用自己的-ai-金鑰)
 
 ![書站報告的第二頁，螢光筆跟著旁白標出河畔和 25%](docs/folio.jpg)
 
-[下載有聲 PPTX](docs/Folio.pptx) · [下載原生圖表 PPTX](docs/Folio-editable.pptx) · [編輯用 JSON](public/showcase/folio.json) · [品牌檔](docs/Folio-brand.json)
+[下載有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.pptx) · [下載原生圖表 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx) · [示範影片 MP4](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.mp4) · [編輯用 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-brand.json)
 
-範例使用虛構資料與 eSpeak NG 合成語音。從原稿到交付可在本機完成，無需 GPU 或付費 API。
+先聽第二頁。旁白講到「河畔」和「25%」時，螢光筆依序畫出兩個重點。按「編輯副本」試改數字，原始範例會保留。範例使用虛構資料與 eSpeak NG 合成語音。從原稿到交付可在本機完成，無需 GPU 或付費 API。
 
 ## 從一份報價到兩場報告
 
