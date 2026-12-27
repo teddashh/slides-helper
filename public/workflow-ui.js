@@ -7,7 +7,8 @@ import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
-import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
+import {fileSources} from './source-files.js';
+import {WORKFLOW_LIMITS,validateInput} from './core/workflow-schema.js';
 import {lineMarker,dataBody,supportsNativeData,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
 import {captureSlide,captureStoryboard} from './studio-tools.js';
@@ -91,6 +92,11 @@ export function setupWorkflow({quickStart,openExport,getLibrary,download,getExam
    for(const [v,label] of [['must',tr('必須保留','Must include')],['reference',tr('參考','Reference')]]){const o=make('option',label);o.value=v;priority.append(o);}priority.value=s.priority;priority.onchange=()=>{s.priority=priority.value;};
    row.append(priority,make('span',s.image?tr('原圖保留','Original image'):tr(`${s.text.length} 字元`,`${s.text.length} characters`)),button(tr('移除','Remove'),()=>{sources.splice(i,1);sourceList(host);host.dispatchEvent(new Event('input'));},'quiet'));
    if(s.image){const img=make('img');img.src=s.image;img.alt=s.title;row.prepend(img);}host.append(row);
+   if(s.text){
+    const preview=make('details'),read=make('textarea');
+    read.value=s.text;read.readOnly=true;read.rows=5;read.ariaLabel=s.title;
+    preview.append(make('summary',tr('核對原文','Preview source text')),read);host.append(preview);
+   }
   });
  }
  function materialView(){
@@ -153,30 +159,58 @@ export function setupWorkflow({quickStart,openExport,getLibrary,download,getExam
   const sourceHost=make('div','','source-list');sourceHost.id='source-list';sourceList(sourceHost);
   const text=field(tr('貼上素材文字','Paste source text'),'','textarea');text.input.id='source-text';text.input.maxLength=20000;
   const name=field(tr('素材名稱','Source name'),'');name.input.id='source-name';
-  const upload=make('input');upload.type='file';upload.multiple=true;upload.accept='.pdf,.pptx,.txt,.md,.markdown,.csv,.png,.jpg,.jpeg';upload.id='source-upload';upload.ariaLabel=tr('上傳素材','Upload source material');
-  const addSources=newSources=>{if(sources.length+newSources.length>24)throw new Error(tr('最多 24 份素材。','Up to 24 sources.'));if(!sourceHost.isConnected)return;sources.push(...newSources);sourceList(sourceHost);sourceHost.dispatchEvent(new Event('input'));};
+  const upload=make('input');upload.type='file';upload.multiple=true;upload.accept='.docx,.xlsx,.pdf,.pptx,.txt,.md,.markdown,.csv,.tsv,.png,.jpg,.jpeg';upload.id='source-upload';upload.ariaLabel=tr('上傳素材','Upload source material');
+  function addSources(newSources){
+   if(!sourceHost.isConnected)return;
+   const combined=[...sources,...newSources];
+   if(combined.length>WORKFLOW_LIMITS.sources)throw new Error(tr('最多 24 份素材。請先移除其他素材。','Limit of 24 sources. Remove another source first.'));
+   if(combined.reduce((sum,s)=>sum+s.text.length,0)>WORKFLOW_LIMITS.totalSourceText)throw new Error(tr('素材合計上限 120,000 字元。','Limit of 120,000 characters across all sources.'));
+   validateInput({sources:combined,targetLength:1});
+   sources=combined;sourceList(sourceHost);sourceHost.dispatchEvent(new Event('input'));
+  }
   const cancelUpload=button(tr('取消素材匯入','Cancel material import'),()=>materialController?.abort());cancelUpload.id='material-cancel';cancelUpload.hidden=true;
-  upload.onchange=async()=>{
-   const operation=new AbortController();materialController=operation;upload.disabled=true;cancelUpload.hidden=false;
-   try{const incoming=[];
-    const files=/** @type {File[]} */(Array.from(upload.files||[]));
-    for(const file of files){
-     if(file.size>20*1024*1024)throw new Error(tr('單份素材上限 20 MiB。','Each file must be under 20 MiB.'));
-     if(/^image\/(png|jpeg)$/.test(file.type)){incoming.push({id:crypto.randomUUID(),title:file.name,text:'',priority:'must',image:await imageFile(file)});continue;}
-     let value;
-     if(/\.(txt|md|markdown|csv)$/i.test(file.name)){value=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
-     else{
-      if(!available())throw new Error(tr('PDF／PPTX 素材請使用本機版；文字與圖片可直接使用。','PDF/PPTX source extraction needs the local app. Text and images work here.'));
-      const r=await fetch(`./api/material?name=${encodeURIComponent(file.name)}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file,signal:AbortSignal.any([operation.signal,AbortSignal.timeout(35000)])});
-      const result=await r.json();if(!r.ok)throw new Error(result.error);value=result.text;
+  const meter=make('p','','small'),errors=make('div','','small');
+  meter.setAttribute('role','status');meter.id='source-status';errors.id='source-errors';errors.style.overflowWrap='anywhere';
+  const failed=new Map();
+  const retry=button(tr('重試未完成的檔案','Retry unfinished files'),()=>ingest([...failed.keys()]));
+  retry.id='source-retry';retry.hidden=true;
+  async function ingest(files){
+   if(!files.length||materialController)return;
+   const operation=new AbortController();materialController=operation;upload.disabled=true;cancelUpload.hidden=false;retry.hidden=true;
+   let count=0;
+   try{
+    for(const [index,file] of files.entries()){
+     meter.textContent=`${index+1} / ${files.length} · ${file.name}`;
+     try{
+      if(sources.length===WORKFLOW_LIMITS.sources)throw new Error(tr('最多 24 份素材。','Up to 24 sources.'));
+      const signal=AbortSignal.any([operation.signal,AbortSignal.timeout(35000)]);
+      const entries=await fileSources(file,{available,imageFile,signal,tr});
+      signal.throwIfAborted();addSources(entries);count++;failed.delete(file);
+     }catch(error){
+      if(operation.signal.aborted){
+       for(const pending of files.slice(index))failed.set(pending,tr('已取消','Cancelled'));
+       break;
+      }
+      failed.set(file,error.message);
      }
-     if(value.length>120000)throw new Error(tr('素材過長，請拆成較小的文件。','Source is too long; split the document.'));
-     for(let offset=0;offset<value.length;offset+=20000)incoming.push({id:crypto.randomUUID(),title:file.name+(value.length>20000?` (${offset/20000+1})`:''),text:value.slice(offset,offset+20000),priority:'must'});
-    }operation.signal.throwIfAborted();addSources(incoming);
-   }catch(e){notify(e.name==='AbortError'?tr('已取消素材匯入。','Material import cancelled.'):e.message);}finally{if(materialController===operation)materialController=null;upload.disabled=false;upload.value='';cancelUpload.hidden=true;}
-  };
+    }
+    meter.textContent=tr(`本次匯入 ${count} 個檔案，目前共 ${sources.length} 份素材。`,`Imported ${count} files. ${sources.length} sources in total.`);
+    errors.replaceChildren(...[...failed].map(([file,error])=>make('p',file.name+' · '+error)));
+   }finally{
+    if(materialController===operation)materialController=null;
+    upload.disabled=false;upload.value='';cancelUpload.hidden=true;retry.hidden=!failed.size;
+   }
+  }
+  upload.onchange=()=>ingest(Array.from(upload.files||[]));
   const add=button(tr('加入必須保留的素材','Add required source'),()=>{if(!text.input.value.trim())return;addSources([{id:crypto.randomUUID(),title:name.input.value.trim()||tr('貼上的素材','Pasted source'),text:text.input.value,priority:'must'}]);text.input.value='';name.input.value='';});add.id='source-add';
-  const box=make('details','','source-input');box.open=true;box.append(make('summary',tr('加入文字、PDF、PPTX 或圖片','Add text, PDF, PPTX or images')),upload,cancelUpload,sourceHost,name.wrap,text.wrap,add);panel.append(box);
+  const box=make('details','','source-input');box.open=true;box.append(make('summary',tr('加入報價單、文件、圖片或 AI 對話','Add quotes, documents, images or AI chats')),upload,cancelUpload,meter,errors,retry,sourceHost,name.wrap,text.wrap,add);panel.append(box);
+  box.ondragover=event=>{if(event.dataTransfer.types.includes('Files'))event.preventDefault();};
+  box.ondrop=event=>{
+   if(!event.dataTransfer.files.length)return;
+   event.preventDefault();box.open=true;
+   if(materialController){notify(tr('請等候本次匯入完成。','Wait for the current import to finish.'));return;}
+   void ingest(Array.from(event.dataTransfer.files));
+  };
   const notebook=make('details','','source-input');notebook.id='notebook-import';notebook.append(make('summary',tr('從 NotebookLM 筆記或來源匯入','Import NotebookLM notes or sources')),make('p',tr('在 NotebookLM 開啟筆記或來源，複製文字後貼到下方；下載的 PDF 或文字檔可用上方的上傳功能。此匯入不連接帳號，也不讀取登入憑證。','Open a note or source in NotebookLM and paste its exported text below. Downloaded PDF or text files can use the uploader above. This import does not connect your account or read login credentials.')));
   const notebookName=field(tr('筆記本與來源名稱','Notebook and source name'),'');notebookName.input.id='notebook-name';const notebookText=field(tr('匯出的筆記或來源文字','Exported note or source text'),'','textarea');notebookText.input.id='notebook-text';notebookText.input.maxLength=20000;
   const notebookAdd=button(tr('匯入為必須保留的來源','Import as a required source'),()=>{if(!notebookName.input.value.trim()||!notebookText.input.value.trim())throw new Error(tr('請填入來源名稱與文字。','Enter the source name and text.'));addSources([{id:crypto.randomUUID(),title:'NotebookLM · '+notebookName.input.value.trim(),text:notebookText.input.value,priority:'must'}]);notebookText.input.value='';});notebookAdd.id='notebook-add';notebook.append(notebookName.wrap,notebookText.wrap,notebookAdd);panel.append(notebook);
@@ -237,7 +271,7 @@ export function setupWorkflow({quickStart,openExport,getLibrary,download,getExam
   updateAction();
   actions.append(local,problem,fit);
   form.after(actions);
-  box.insertBefore(make('p',tr('必用素材會在交付前核對。可調整為參考資料。','Required sources are checked before delivery. You can mark them as references.'),'small'),upload);
+  box.insertBefore(make('p',tr('拖放或選取多個 DOCX、XLSX、CSV、TSV、TXT、Markdown、PNG、JPEG。本機版也可讀 PDF、PPTX。每檔 20 MiB，最多 24 份，共 12 萬字元。Excel 讀取儲存值，請先核對日期、幣別與百分比。','Drop or select DOCX, XLSX, CSV, TSV, TXT, Markdown, PNG or JPEG files. PDF and PPTX need the local app. Up to 20 MiB per file, 24 sources and 120,000 characters total. Excel uses stored values. Check dates, currencies and percentages.'),'small'),upload);
   aiControls('outline',()=>({input:readyInput()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));
  }
  function aiControls(stage,payload,label){

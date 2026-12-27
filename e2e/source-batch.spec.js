@@ -1,0 +1,51 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {quoteDocument,prices} from '../test/office-fixtures.js';
+
+test('on Pages, mixed Word, Excel and chat references are read locally and remain editable through export',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const uploads=[];page.on('request',req=>{if(req.method()!=='GET')uploads.push(req.url());});
+ await page.goto('http://127.0.0.1:4174/dist/');
+ await page.click('#workflow-start');
+ await page.setInputFiles('#source-upload',[
+  {name:'印刷.docx',mimeType:'application/octet-stream',buffer:await quoteDocument()},
+  {name:'裝訂.xlsx',mimeType:'application/octet-stream',buffer:await prices()},
+  {name:'chat.md',mimeType:'text/markdown',buffer:Buffer.from('請款日為週五')}
+ ]);
+ await expect(page.locator('#source-list strong')).toHaveCount(3);
+ await page.locator('#source-list summary').first().click();
+ await expect(page.locator('#source-list textarea').first()).toHaveValue(/NT\$3,500/);
+ await expect(page.locator('#source-list textarea').nth(1)).toHaveValue(/裝訂\t\t210/);
+ expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBe(true);
+ await page.fill('#source-text','核准後交付');
+ await page.click('#outline-create');await page.click('#outline-approve');await page.click('#design-open-canvas');
+ const download=page.waitForEvent('download');await page.click('#export-json');
+ const deck=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ expect(deck.workflow.input.sources.map(s=>s.title)).toEqual(['印刷.docx','裝訂.xlsx','chat.md','貼上的素材']);
+ const slides=deck.slides.map(s=>s.body).join(' ');
+ expect(slides).toMatch(/3,500/);expect(slides).toMatch(/210/);
+ expect(slides).toMatch(/週五/);expect(slides).toMatch(/核准/);
+ expect(uploads).toEqual([]);
+});
+
+test('failed source and empty file remain visible while only retries are resubmitted',async({page})=>{
+ let attempts=0;
+ await page.route('**/api/material?name=price.pdf',route=>route.fulfill(++attempts===1?{status:503,json:{error:'Busy'}}:{json:{text:'NT$13,450'}}));
+ await page.goto('/');await page.click('#workflow-start');
+ await page.setInputFiles('#source-upload',[
+  {name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('會議紀錄')},
+  {name:'price.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF')},
+  {name:'empty.md',mimeType:'text/plain',buffer:Buffer.from(' ')},
+  {name:'notes2.txt',mimeType:'text/plain',buffer:Buffer.from('交期 27 天')}
+ ]);
+ await expect(page.locator('#source-errors')).toContainText('price.pdf');
+ await expect(page.locator('#source-errors')).toContainText('empty.md');
+ await expect(page.locator('#source-list strong')).toHaveCount(2);
+ await page.click('#source-retry');
+ await expect(page.locator('#source-list strong')).toHaveCount(3);
+ await expect(page.locator('#source-errors')).not.toContainText('price.pdf');
+ await expect(page.locator('#source-errors')).toContainText('empty.md');
+ await page.reload();await page.click('#workflow-start');
+ await expect(page.locator('#source-list strong')).toHaveCount(3);
+ expect(attempts).toBe(2);
+});
