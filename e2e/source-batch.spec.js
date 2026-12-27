@@ -49,3 +49,22 @@ test('failed source and empty file remain visible while only retries are resubmi
  await expect(page.locator('#source-list strong')).toHaveCount(3);
  expect(attempts).toBe(2);
 });
+
+test('an explicit local digest keeps the complete long reference, short required source and exact price',async({page})=>{
+ const notes=['採購討論',...Array(1600).fill('討論印刷打樣的顏色。'),'報價合計 NT$135,600。','確認交期。'].join('\n');
+ await page.goto('/');await page.click('#workflow-start');
+ await page.fill('#brief-text','採購決策');
+ await page.setInputFiles('#source-upload',[
+  {name:'chat.txt',mimeType:'text/plain',buffer:Buffer.from(notes)},
+  {name:'deadline.md',mimeType:'text/plain',buffer:Buffer.from('星期三以前簽約。')}
+ ]);
+ await expect(page.locator('#source-list strong')).toHaveCount(2);
+ await page.click('#outline-excerpts',{timeout:3000});
+ await page.click('#outline-approve');await page.click('#design-open-canvas');
+ const download=page.waitForEvent('download');await page.click('#export-json');
+ const deck=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ expect(deck.workflow.input.sources[0]).toMatchObject({priority:'reference',text:notes});
+ expect(deck.workflow.input.sources[1]).toMatchObject({priority:'must',text:'星期三以前簽約。'});
+ expect(deck.slides.map(s=>s.body).join(' ')).toMatch(/135,600/);
+ expect(deck.slides.map(s=>s.body).join(' ')).toMatch(/星期三/);
+});

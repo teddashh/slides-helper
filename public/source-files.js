@@ -1,4 +1,4 @@
-import {WORKFLOW_LIMITS} from './core/workflow-schema.js';
+import {sourceUnits,WORKFLOW_LIMITS} from './core/workflow-schema.js';
 
 function officeFile(file,signal){
  return new Promise((resolve,reject)=>{
@@ -43,4 +43,25 @@ export async function fileSources(file,{available,imageFile,signal,tr}){
   offset=end;
  }
  return parts;
+}
+
+export const longText=text=>text.length>700||sourceUnits(text).length>8;
+
+// Pick actual sentences, keeping their order and the exact numbers. Do not
+// turn a truncated fragment of a price or condition into a claim.
+export function excerpt(source){
+ const units=[...new Set(sourceUnits(source.text))];
+ const score=(text,index)=>
+  6*Number(/合計|總價|總計|報價|total|subtotal|總額|NT\$|USD|amount/i.test(text))+
+  5*Number(/決策|決議|建議|結論|交期|期限|下一步|decision|conclusion|deadline|next steps/i.test(text))+
+  2*Number(/\d/.test(text))+Number(index===0)+Number(index===units.length-1);
+ const ranked=units.map((text,i)=>({text,i,score:score(text,i)})).sort((a,b)=>b.score-a.score);
+ const selected=[];let length=0;
+ for(const unit of ranked){
+  if(length+unit.text.length>600)continue;
+  selected.push(unit);length+=unit.text.length;
+  if(selected.length===4)break;
+ }
+ if(!selected.length)throw new Error('No short passages found. Paste the passages you want to use.');
+ return {...source,text:selected.sort((a,b)=>a.i-b.i).map(item=>item.text).join('\n')};
 }

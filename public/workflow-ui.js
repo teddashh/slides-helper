@@ -7,7 +7,7 @@ import {openRevisionDialog} from './revision-dialog.js';
 import {planReferences,studyPages,storyboardPages} from './core/direction.js';
 import {generationEvents} from './generation.js';
 import {packOutlinePoints,completeOutlinePoints,syncItemText,revisePlannedSlide,adoptWorkflow,replaceWorkflowSlides,startWorkflow,selectProposal,chooseDirection,updateOutline,approveOutline,deliveryReports,reviewDeck,redesignSlide,saveSlideVersion,restoreSlideVersion,finalizeWorkflow,reopenWorkflow,getLanguageVariant,setLanguageVariant,availableLayouts,recordWorkflowFailure,resumeWorkflow} from './core/workflow.js';
-import {fileSources} from './source-files.js';
+import {fileSources,longText,excerpt} from './source-files.js';
 import {WORKFLOW_LIMITS,validateInput} from './core/workflow-schema.js';
 import {lineMarker,dataBody,supportsNativeData,compositionLabel,setComposition,editMetric,COMPOSITIONS,updateSlideBody} from './core/design.js';
 import {setupNotebooks} from './notebooks-ui.js';
@@ -228,7 +228,7 @@ export function setupWorkflow({pageHistory,quickStart,openExport,getLibrary,down
    }
   }
   function readyInput(includePending=false){
-   if(materialController)throw new Error(tr('素材仍在匯入，請等候完成或取消。','Finish or cancel the material import first.'));
+   if(materialController||notebookPanel?.importing)throw new Error(tr('素材仍在匯入，請等候完成或取消。','Finish or cancel the material import first.'));
    const data=gather();
    const pending=text.input.value.trim(),notes=notebookText.input.value.trim();
    if((pending||notes)&&!includePending)throw new Error(tr('請先加入或清除尚未匯入的文字。','Add or clear pending source text before continuing.'));
@@ -243,7 +243,10 @@ export function setupWorkflow({pageHistory,quickStart,openExport,getLibrary,down
   const problem=make('span','','small');problem.setAttribute('role','status');
   const fit=button(tr('改為自動並建立','Use automatic length'),()=>{length.input.value='0';updatePresets();createOutline();});
   fit.id='brief-fit';fit.hidden=true;
-  function createOutline(){
+  const compact=button(tr('摘錄重點並自動分頁','Outline from excerpts'),()=>createOutline(true));
+  compact.id='outline-excerpts';
+  const hint=make('span',tr('長文可改用本機摘錄。每份最多選 4 句，優先保留總價、決議和期限。全文會改存為參考，短文與圖片維持原設定。','For long texts, local excerpts select up to 4 sentences per source, prioritizing totals, decisions and deadlines. Full texts become references. Short sources and images keep their settings.'),'small');
+  function createOutline(useExcerpts=false){
    flushEdits();
    const data=readyInput(true);
    fit.hidden=true;problem.textContent='';
@@ -251,7 +254,18 @@ export function setupWorkflow({pageHistory,quickStart,openExport,getLibrary,down
     brief.input.focus();problem.textContent=tr('請先輸入主題或加入素材。','Enter a topic or add a source.');return;
    }
    let next;
-   try{next=startWorkflow(data,input.theme||getTheme().id);}
+   try{
+    const theme=input.theme||getTheme().id;
+    if(useExcerpts){
+     const originals=validateInput({...data,targetLength:1}).sources;
+     const excerpts=originals.map(source=>{
+      if(source.image||!longText(source.text))return source;
+      source.priority='reference';return excerpt(source);
+     });
+     next=startWorkflow({...data,targetLength:0,sources:excerpts},theme);
+     next.workflow.input.sources=originals;
+    }else next=startWorkflow(data,theme);
+   }
    catch(error){
     if(!data.targetLength||!/^(The source supports|Choose automatic length|Add more slides)/.test(error.message))throw error;
     problem.textContent=tr('頁數和素材量不符，請調整頁數或改用自動。','Choose a count that fits the material, or switch to automatic.');
@@ -262,6 +276,7 @@ export function setupWorkflow({pageHistory,quickStart,openExport,getLibrary,down
   const local=button('',createOutline,'primary');
   local.id='outline-create';
   function updateAction(){
+   compact.hidden=hint.hidden=!(sources.some(s=>!s.image&&longText(s.text))||longText(text.input.value)||longText(notebookText.input.value));
    local.textContent=text.input.value.trim()||notebookText.input.value.trim()?tr('加入必用素材並建立大綱','Include required text and create outline'):
     creating?tr('建立大綱','Create outline'):tr('另建一份簡報大綱','Create outline as a new deck');
    fit.hidden=true;problem.textContent='';
@@ -269,7 +284,7 @@ export function setupWorkflow({pageHistory,quickStart,openExport,getLibrary,down
   for(const el of [text.input,notebookText.input,sourceHost,form])el.addEventListener('input',updateAction);
   for(const el of [add,notebookAdd])el.addEventListener('click',updateAction);
   updateAction();
-  actions.append(local,problem,fit);
+  actions.append(local,compact,hint,problem,fit);
   form.after(actions);
   box.insertBefore(make('p',tr('拖放或選取多個 DOCX、XLSX、CSV、TSV、TXT、Markdown、PNG、JPEG。本機版也可讀 PDF、PPTX。每檔 20 MiB，最多 24 份，共 12 萬字元。Excel 讀取儲存值，請先核對日期、幣別與百分比。','Drop or select DOCX, XLSX, CSV, TSV, TXT, Markdown, PNG or JPEG files. PDF and PPTX need the local app. Up to 20 MiB per file, 24 sources and 120,000 characters total. Excel uses stored values. Check dates, currencies and percentages.'),'small'),upload);
   aiControls('outline',()=>({input:readyInput()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));

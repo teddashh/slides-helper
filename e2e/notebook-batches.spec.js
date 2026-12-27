@@ -56,3 +56,14 @@ test('select project skips unfinished items and recovers each healthy document f
  await expect(page.locator('#notebook-errors')).toContainText('Meeting');
  await page.click('#outline-create');await expect(page.locator('#outline-approve')).toBeVisible();
 });
+
+test('starting the outline cannot silently lose an in-flight notebook selection',async({page})=>{
+ await page.fill('#brief-text','Pending evidence');
+ await page.click('#notebook-clear');
+ await page.check('[data-notebook-id=r]');
+ await page.click('#notebook-ingest');
+ await expect(page.locator('#notebook-cancel')).toBeVisible();
+ await page.click('#outline-create');
+ await expect(page.locator('#source-list strong')).toHaveText(['Procurement'],{timeout:3000});
+ await page.click('#outline-create');await expect(page.locator('#outline-approve')).toBeVisible();
+});
