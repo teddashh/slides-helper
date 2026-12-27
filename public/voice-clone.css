@@ -1,9 +1,9 @@
-#voice-clone{border-block:1px solid var(--line);margin-block:var(--s3);padding-block:var(--s3);min-width:0}
-#voice-clone summary{cursor:pointer;font-weight:600}
-#voice-clone pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;user-select:all}
-#voice-clone label{display:block;line-height:1.5;margin-block:var(--s3)}
-#voice-clone :is(audio,textarea,input[type=file]){width:100%;min-width:0;max-width:100%}
-#voice-clone button{margin:var(--s1) 0;max-width:100%;white-space:normal}
-#voice-clone input[type=checkbox]{width:auto;margin-inline-end:var(--s2)}
-#voice-clone [role=status]:empty{display:none}
-#voice-clone [hidden]{display:none}
+:is(#voice-clone,#voice-cloud){border-block:1px solid var(--line);margin-block:var(--s3);padding-block:var(--s3);min-width:0}
+:is(#voice-clone,#voice-cloud) summary{cursor:pointer;font-weight:600}
+:is(#voice-clone,#voice-cloud) pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;user-select:all}
+:is(#voice-clone,#voice-cloud) label{display:block;line-height:1.5;margin-block:var(--s3)}
+:is(#voice-clone,#voice-cloud) :is(audio,textarea,input[type=file]){width:100%;min-width:0;max-width:100%}
+:is(#voice-clone,#voice-cloud) button{margin:var(--s1) 0;max-width:100%;white-space:normal}
+:is(#voice-clone,#voice-cloud) input[type=checkbox]{width:auto;margin-inline-end:var(--s2)}
+:is(#voice-clone,#voice-cloud) [role=status]:empty{display:none}
+:is(#voice-clone,#voice-cloud) [hidden]{display:none}

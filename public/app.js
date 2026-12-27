@@ -571,6 +571,7 @@ async function exportPptx() {
   catch (error) { toast(error.message); } finally { $('export-pptx').disabled = false; }
 }
 function confirmAction(title, message, action = t('confirm')) {
+  $('confirm-dialog').returnValue = ''; // Escape must never reuse a prior approval.
   $('confirm-dialog').querySelector('[value=confirm]').textContent = action;
   $('confirm-title').textContent = title; $('confirm-text').textContent = message;
   return new Promise(resolve => { const dialog = $('confirm-dialog'); dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true }); dialog.showModal(); });
@@ -728,7 +729,7 @@ function addHistoryControls() {
   aside.append(label, save, restore, remoteLabel, load, restoreRemote, convert);
   if (STATIC_MODE) remoteLabel.hidden = load.hidden = restoreRemote.hidden = true;
 }
-function wire() {
+function wire(voiceSettings) {
   $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
   function startDeck(brand = undefined) {
     const draft = createDeck(t('newTitle'), themes[0]?.id || 'editorial');
@@ -841,7 +842,7 @@ function wire() {
     if(!documents)return toast(t('storageBlocked'));
     stopPlayback();
     openVoiceStudio({
-      deck, index:selected, section:rehearsalUI.current(), theme:currentTheme(), db:documents,
+      deck, voiceSettings, index:selected, section:rehearsalUI.current(), theme:currentTheme(), db:documents,
       tr:(zh,en)=>language==='zh'?zh:en, confirmAction, download, filename,
       local:!STATIC_MODE&&!document.querySelector('meta[name="storage-namespace"]'),
       projectVersion:async()=>{
@@ -1013,7 +1014,7 @@ async function init() {
     notice.dataset.i18n = 'externalDisabled';
     document.querySelector('.intro-copy').after(notice);
   }
-  wire();
+  wire(direct&&!STATIC_MODE?aiSettings:null);
   applyLanguage();
   for (const id of ['new-deck','start-brand','language','import-deck','markdown-open']) $(id).removeAttribute('disabled');
   $('library').inert = false;

@@ -157,5 +157,11 @@ export function setupAISettings({getLanguage,direct,staticMode}){
   group.append(picker,input,settings,info);group.refresh();
   return group;
  }
- return {credentials,field,closeStudio,sync};
+ function configureVoice(id,onDone){
+  select(id);
+  dialog.addEventListener('close',onDone,{once:true});
+  open();
+ }
+ const voiceKey=id=>['gemini','xai'].includes(id)?keys.get(id)?.value||'':'';
+ return {credentials,field,closeStudio,sync,configureVoice,voiceKey};
 }

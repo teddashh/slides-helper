@@ -1,4 +1,5 @@
 import {HIGHLIGHTER,LIMITS} from './core/deck.js';
+import {setupCloudVoice} from './voice-cloud.js';
 import {setupVoiceClone} from './voice-clone-controls.js';
 import {renderSlide,drawTracks} from './render.js';
 import {startVoiceCapture,normalizeVoice} from './voice-capture.js';
@@ -62,6 +63,7 @@ export function openVoiceStudio(context){
      <button id="voice-download" class="quiet">${tr('下載 WAV','Save WAV')}</button>
      <button id="voice-delete" class="quiet danger">${tr('刪除錄音','Delete recording')}</button>
     </div>
+    <div id="voice-cloud-host"></div>
     <div id="voice-clone-host"></div>
     <hr>
     <h3>${tr('帶著聲音交付','Share with narration')}</h3>
@@ -76,7 +78,7 @@ export function openVoiceStudio(context){
  const page=el('page'),section=el('section'),notes=el('script'),canvas=el('ink'),seek=el('seek');
  const audio=new Audio();
  let sectionIndex=Math.max(0,voiceSlots(deck.slides[index]).findIndex(s=>s?.id===context.section?.id));
- let clonePanel,slot,loading=true,url='',mode='',operation,recorder,started=0,frame=0,tracks=[],pen=null,version=0;
+ let cloudPanel,clonePanel,slot,loading=true,url='',mode='',operation,recorder,started=0,frame=0,tracks=[],pen=null,version=0;
  const slide=()=>deck.slides[index],part=()=>voiceSlots(slide())[sectionIndex];
  const active=()=>mode==='mic'||mode==='paint';
  const valid=()=>!!slot?.take&&!slot.stale;
@@ -103,7 +105,7 @@ export function openVoiceStudio(context){
  }
  function controls(){
   const busy=!!operation;
-  clonePanel?.busy(busy||loading);
+  clonePanel?.busy(busy||loading);cloudPanel?.busy(busy||loading);
   for(const name of ['page','section','script','prev','next','export','import','record','close'])el(name).disabled=busy||loading;
   el('close').disabled=busy;
   el('prev').disabled||=index===0;
@@ -294,9 +296,10 @@ export function openVoiceStudio(context){
  dialog.oncancel=e=>{e.preventDefault();if(!operation)close();else if(mode!=='saving')cancel();};
  el('close').onclick=close;
  window.addEventListener('pagehide',close);
- async function generate(synthesize,all){
-  if(!all&&!await replace())return;
+ async function generate(synthesize,all,approve=null){
+  if(!approve&&!all&&!await replace())return;
   const signal=begin('generate');
+  const pending=[];
   let count=0,skipped=0;
   try{
    for(const [i,item] of deck.slides.entries()){
@@ -309,14 +312,19 @@ export function openVoiceStudio(context){
      const target=here?{...slot,signature:await voiceSignature(deck,item,section)}:await voiceSlot(db,deck,item,section);
      if(all&&target.take){skipped++;continue;}
      signal.throwIfAborted();
-     notify(tr('正在朗讀第 '+(i+1)+' 頁，第 '+(j+1)+' 段…','Generating slide '+(i+1)+', part '+(j+1)+'…'));
-     const audio=await synthesize(script,signal);
-     signal.throwIfAborted();
-     mode='saving';controls();
-     const saved=await saveVoice(context,target,{...audio,drawings:[]});
-     if(here)slot=saved;
-     count++;mode='generate';controls();
+     pending.push({target,script,i,j,here});
     }
+   }
+   if(approve&&pending.length&&!await approve(pending,signal))return;
+   for(const {target,script,i,j,here} of pending){
+    signal.throwIfAborted();
+    notify(tr('正在朗讀第 '+(i+1)+' 頁，第 '+(j+1)+' 段…','Generating slide '+(i+1)+', part '+(j+1)+'…'));
+    const audio=await synthesize(script,signal);
+    signal.throwIfAborted();
+    mode='saving';controls();
+    const saved=await saveVoice(context,target,{...audio,drawings:[]});
+    if(here)slot=saved;
+    count++;mode='generate';controls();
    }
   }catch(error){
    if(!signal.aborted)throw error;
@@ -324,6 +332,7 @@ export function openVoiceStudio(context){
   if(!signal.aborted)notify(tr('已產生 '+count+' 段，略過 '+skipped+' 段。','Generated '+count+' · skipped '+skipped+'.'));
  }
  dialog.showModal();
+ if(context.voiceSettings)cloudPanel=setupCloudVoice({host:el('cloud-host'),tr,settings:context.voiceSettings,generate,confirmAction,fail});
  if(context.local)clonePanel=setupVoiceClone({host:el('clone-host'),tr,notify,begin,finish,generate});
  void load();
 }

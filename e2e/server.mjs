@@ -1,5 +1,6 @@
 // Real application and SQLite, with a local HTTP-only generation provider fixture.
 import http from 'node:http';
+import {readFileSync} from 'node:fs';
 import {createApp} from '../server.js';
 import {startWorkflow} from '../core/workflow.js';
 import {fileURLToPath} from 'node:url';
@@ -49,6 +50,20 @@ function handle(request,response,raw,calls){
   return response.end(JSON.stringify(provider==='openrouter'?{data:{is_free_tier:true}}:{id:pathModel,name:'models/'+pathModel}));
  }
  const payload=JSON.parse(raw),model=pathModel||payload.model;
+ if(pathModel==='voice'){
+  const google=provider==='gemini';
+  const text=google?payload.input[0].content[0].text:payload.text;
+  const voice=google?payload.generation_config.speech_config[0].voice:payload.voice_id;
+  if(!text||!voice||google&&(payload.store!==false||payload.model!=='gemini-3.8-flash-tts'))return reject(400);
+  calls.push({provider,kind:'voice',voice,text});
+  const wav=readFileSync(new URL('../public/showcase/1.wav',import.meta.url));
+  if(text==='MOCK_ERROR')return reject(429);
+  if(text==='MOCK_SLOW'){
+   const timer=setTimeout(()=>reject(408),8000);response.on('close',()=>clearTimeout(timer));return;
+  }
+  if(google)return response.end(JSON.stringify({status:'completed',steps:[{type:'model_output',content:[{type:'audio',data:wav.toString('base64')}]}]}));
+  response.setHeader('Content-Type','audio/wav');response.end(wav);return;
+ }
  if(provider==='openrouter'){
   const maxPrice=payload.provider?.max_price;
   if(model==='openrouter/free'){
@@ -86,6 +101,8 @@ export async function startFixture(port=0,{compatible=false}={}){
  const app=createApp({database:':memory:',compatibleBase,generationFetch:(url,options)=>{
   const {origin,pathname}=new URL(url),provider=origins.get(origin);
   if(!provider||(!compatible&&provider==='compatible')||origin+pathname!==url||options.redirect!=='error')throw new Error('Unexpected provider URL or redirect policy');
+  if(options.method==='POST'&&pathname===({gemini:'/v1beta/interactions',xai:'/v1/tts'})[provider])
+   return fetch('http://127.0.0.1:'+address.port+'/'+provider+'/voice',options);
   const probe=options.method==='GET';
   const model=pathname.match(/^\/v1(?:beta)?\/models\/([a-zA-Z0-9_.-]+)(?::generateContent)?$/)?.[1]||'';
   const path=probe?({
