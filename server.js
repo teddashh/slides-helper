@@ -10,7 +10,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Worker} from 'node:worker_threads';
 import {visualImportAvailable} from './lib/visual-import.js';
-import {GenerationService} from './lib/generation.js';
+import {GenerationService,compatibleURL} from './lib/generation.js';
 import {DeckStore,StoreError} from './lib/store.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -37,12 +37,13 @@ async function readJson(request,limit=20*1024*1024){
   return value;
 }
 
-export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,externalServices=true,allowFreeAI=false,storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={},zipvoiceDirectory=process.env.SLIDES_ZIPVOICE_DIR}={}){
+export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,externalServices=true,allowFreeAI=false,allowDirectAI=!embedded&&externalServices,compatibleBase='',storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={},zipvoiceDirectory=process.env.SLIDES_ZIPVOICE_DIR}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
+  const base=compatibleURL(embedded?'':compatibleBase);
   const notebookDirectory=database===':memory:'?path.join(tmpdir(),'slides-notebooks-'+randomUUID()):path.resolve(database)+'.notebooks';
   const notebooks=createNotebookHandler({directory:notebookDirectory,...notebookOptions});
   const voiceClone=createVoiceClone(embedded?'':zipvoiceDirectory);
-  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch,render:(deck,signal)=>convert('proof',deck,signal)});const workers=new Set();const cancellations=new Set();
+  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch,compatibleBase:base,render:(deck,signal)=>convert('proof',deck,signal)});const workers=new Set();const cancellations=new Set();
   async function convert(operation,value,signal=undefined){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{
@@ -85,16 +86,18 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       const method=request.method;
       let url;
       try{url=new URL(request.url,`http://${request.headers.host}`);}catch{throw new StoreError('Invalid request URL',400);}
+      const loopback=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.socket?.remoteAddress);
+      const local=loopback&&/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/.test(request.headers.host);
+      const direct=allowDirectAI===true&&(local||(embedded&&request.protocol==='https'));
       if(externalServices!==true && (/^\/api\/notebooks(?:\/|$)/.test(url.pathname) ||
-          (allowFreeAI!==true && /^\/api\/(?:generate|generation)(?:\/|$)/.test(url.pathname)))){
+          (!direct && allowFreeAI!==true && /^\/api\/(?:generate|generation)(?:\/|$)/.test(url.pathname)))){
         throw new StoreError('External services are disabled by the administrator.',403);
       }
       if(await notebooks(request,response,url))return;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
       if(url.pathname==='/api/voice-clone'){
-        const local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.socket?.remoteAddress);
-        const available=local&&voiceClone.available();
+        const available=loopback&&voiceClone.available();
         if(method==='GET')return json(response,200,{available});
         if(!available)throw new StoreError('Voice conditioning is disabled on this host.',403);
         if(method!=='POST')throw new StoreError('Method not allowed',405);
@@ -124,8 +127,16 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
         }finally{response.removeListener('close',cancel);}return;
       }
       if(url.pathname==='/api/generation/status'&&method==='GET')return json(response,200,generation.status());
+      if(url.pathname==='/api/generation/check'&&method==='POST'){
+        if(!direct)throw new StoreError('Direct model checks are disabled on this host',403);
+        const input=await readJson(request,4096),controller=new AbortController();
+        const cancel=()=>controller.abort();
+        response.once('close',cancel);if(response.destroyed)cancel();
+        try{return json(response,200,await generation.check(input,controller.signal,direct));}
+        finally{response.removeListener('close',cancel);}
+      }
       if(url.pathname==='/api/generate'&&method==='POST'){
-        const task=generation.begin(await readJson(request));
+        const task=generation.begin(await readJson(request),direct);
         const cancel=()=>task.cancel();response.once('close',cancel);if(response.destroyed)task.cancel();
         response.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});response.flushHeaders();
         const event=(name,value)=>{if(!response.destroyed)response.write(`event: ${name}\ndata: ${JSON.stringify(value)}\n\n`);};
@@ -168,9 +179,11 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       let content=await readFile(target);
       if(path.extname(target)==='.html'){
         const namespace=storageNamespace?`<meta name="storage-namespace" content="${storageNamespace}">`:'';
+        const providers=direct?'<meta name="direct-ai" content="enabled">'+
+          (base?'<meta name="compatible-base" content="'+base+'">':''):'';
         const policy=externalServices===true?'':'<meta name="external-services" content="disabled">'+
           (allowFreeAI===true?'<meta name="free-ai" content="enabled">':'');
-        content=Buffer.from(content.toString('utf8').replace('</head>',namespace+policy+'</head>'));
+        content=Buffer.from(content.toString('utf8').replace('</head>',namespace+policy+providers+'</head>'));
       }
       response.writeHead(200,{'Content-Type':mime[path.extname(target)],'Content-Length':content.length,'Cache-Control':'no-cache'});
       response.end(method==='HEAD'?undefined:content);
@@ -191,7 +204,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const port=Number(process.env.PORT||4173);
   if(!Number.isSafeInteger(port)||port<1||port>65535)throw new Error('PORT must be between 1 and 65535');
-  const server=createApp({database:process.env.SLIDES_DATABASE||path.join(root,'data/slides.sqlite')});
+  const server=createApp({compatibleBase:process.env.SLIDES_OPENAI_BASE_URL,database:process.env.SLIDES_DATABASE||path.join(root,'data/slides.sqlite')});
   server.listen(port,'127.0.0.1',()=>console.log(`簡報小幫手 http://127.0.0.1:${port}`));
   // Stop admission, then let pending writes drain before interrupting long
   // conversions. The 'close' handler still owns worker cleanup and SQLite.
