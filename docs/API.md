@@ -342,7 +342,7 @@ The narrated download runs in a browser worker. It joins complete sections at sa
 
 ### Optional localhost model
 
-Recording works without a model. For noncommercial use only, see the [ZipVoice terms](https://huggingface.co/k2-fsa/ZipVoice#4-license) and [setup instructions](../README.en.md#optional-local-speech-generation). Do not proxy the personal server to other users. The embedded service disables this endpoint even when the environment is configured.
+Recording works without a model. For noncommercial use only, see the [ZipVoice terms](https://huggingface.co/k2-fsa/ZipVoice#4-license) and [setup instructions](SETUP.en.md#optional-local-speech-generation). Do not proxy the personal server to other users. The embedded service disables this endpoint even when the environment is configured.
 
 `GET /api/voice-clone` returns `{available:boolean}`. When available, `POST /api/voice-clone` accepts JSON with `text` (1–600 characters), `referenceText` (1–300 characters), `referenceWav` (base64 of a 3–15 second mono 16 kHz signed 16-bit PCM WAV with a 44-byte header), and `consent:true`. Use your own voice only. The response is a 24 kHz mono PCM WAV with `Cache-Control: no-store`. The local worker receives input through stdin. Its reference is never saved by the app. The studio drops the reference on close. It saves completed takes even if the remaining batch is cancelled.
 
