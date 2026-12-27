@@ -40,7 +40,7 @@ for(const local of [false,true])test('private audio, timed ink and explicit Powe
  const posts=[];page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});
  await page.setViewportSize({width:local?1440:390,height:900});
  await prepare(page,local?'/':demo);await upload(page,4);
- await page.click('#voice-paint');await page.waitForTimeout(260);
+ await page.click('#voice-paint');await page.waitForFunction(()=>Number(document.querySelector('#voice-seek').value)>=0.26);
  await draw(page);await page.click('#voice-stop');
  await expect(page.locator('#voice-status')).toContainText('1 筆');
  expect(await page.locator('#voice-studio').evaluate(d=>d.scrollWidth<=d.clientWidth+1)).toBeTruthy();
@@ -78,7 +78,7 @@ test('canceling a second take and changing speaker notes cannot silently replace
 test('live voice pauses with the private pen clock, mirrors only ink and advances after the take',async({page,context})=>{
  await prepare(page,demo,2);
  await page.selectOption('#voice-page','1');await expect(page.locator('#voice-record')).toBeEnabled();await upload(page,2);await page.click('#voice-prev');await expect(page.locator('#voice-record')).toBeEnabled();await upload(page,4);
- await page.click('#voice-paint');await page.waitForTimeout(750);await draw(page);await page.click('#voice-stop');
+ await page.click('#voice-paint');await page.waitForFunction(()=>Number(document.querySelector('#voice-seek').value)>=0.75);await draw(page);await page.click('#voice-stop');
  await expect(page.locator('#voice-status')).toContainText('1 筆');await page.click('#voice-close');
  await page.click('#present');
  const opened=context.waitForEvent('page');await page.click('#audience');
