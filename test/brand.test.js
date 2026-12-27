@@ -42,3 +42,25 @@ test('reject invalid kits and flag overflow without changing brand sizes',()=>{
  }
  assert.throws(()=>finalizeWorkflow({...d,brand:profile}));
 });
+test('repositioning a photo preserves editable text, plate and identity, including range export',async()=>{
+ const deck=createDeck('原始標題');
+ deck.brand=profile;
+ const slide=deck.slides[0],photo={image:logo,x:400,y:180,w:240,h:240};
+ slide.photo=photo;
+ const selected=selectExport(deck,'1');
+ assert.deepEqual(selected.slides[0].photo,photo);
+ const scene=composeSlide(slide,brandTheme({},profile));
+ assert.equal(scene.nodes.at(-1).asset,'brand-logo');
+ assert.equal(scene.nodes.at(-2).asset,'photo');
+ const zip=await JSZip.loadAsync(await exportPptx(selected));
+ const xml=await zip.file('ppt/slides/slide1.xml').async('string');
+ const picture=xml.match(/<p:pic>[^]*?<\/p:pic>/g).find(p=>p.includes('name="photo"'));
+ assert.match(picture,/x="3810000" y="1714500"/);assert.doesNotMatch(picture,/noMove="1"/);
+ assert.match(xml,/原始標題/);
+ const sig=await voiceSignature(deck,slide);
+ slide.photo.x=412;
+ assert.notEqual(sig,await voiceSignature(deck,slide));
+ for(const invalid of [{x:-1},{y:640},{h:0},{w:NaN},{image:'javascript:alert()'}]){
+  slide.photo={...photo,...invalid};assert.throws(()=>validateDeck(deck),/photo/i);
+ }
+});

@@ -9,7 +9,7 @@ export const voiceKey=(deck,slide,section)=>voicePrefix(deck.id)+JSON.stringify(
 export async function voiceSignature(deck,slide,section){
  const {theme,title}=deck;
  const {layout,title:heading,body,design,icons,image,regions}=slide;
- const source=JSON.stringify([theme,...(deck.brand?[deck.brand]:[]),title,layout,heading,body,design,icons,image,regions,section?.kind,section?.script??slide.notes]);
+ const source=JSON.stringify([theme,...(deck.brand?[deck.brand]:[]),title,layout,heading,body,design,icons,image,regions,...(slide.photo?[slide.photo]:[]),section?.kind,section?.script??slide.notes]);
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
 }

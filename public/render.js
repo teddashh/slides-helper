@@ -21,7 +21,7 @@ export function coverURL(cover) {
 }
 export function renderSlide(container, slide, theme, index = 0, total = 1, title = '', bindText = undefined) {
   const scene=composeSlide(slide,safeTheme(theme),index,total,title);
-  if(!theme?.brand&&slide.image&&!slide.regions?.length&&!(slide.icons||[]).length){
+  if(!theme?.brand&&!slide.photo&&slide.image&&!slide.regions?.length&&!(slide.icons||[]).length){
     const img=document.createElement('img');img.src=slide.image;img.alt=slide.title;img.style.cssText='width:100%;height:100%;object-fit:contain;display:block;background:white';container.replaceChildren(img);return;
   }
   const ns='http://www.w3.org/2000/svg';

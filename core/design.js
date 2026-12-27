@@ -313,6 +313,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   if(design.summary&&composition!=='image')text(design.summary,64,632,1152,25,16,{edit:'summary',color:muted,min:14});footer();
  }
  for(const item of slide.icons||[])icon(item.icon,item.x*12.8,item.y*7.2,item.w*12.8,item.h*7.2,item.color,item.rotation||0,item.id);
+ if(slide.photo)add({...slide.photo,type:'image',fit:'contain',asset:'photo'});
  if(brand?.logo)add({type:'image',image:brand.logo,x:64,y:671,w:150,h:42,fit:'contain',asset:'brand-logo'});
  return scene;
 }
