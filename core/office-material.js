@@ -1,42 +1,6 @@
 import {WORKFLOW_LIMITS} from './workflow-schema.js';
 
-const invalid=()=>{throw new Error('Cannot read this Office file. Save a new DOCX or XLSX copy.');};
-const limit=()=>{throw Object.assign(new Error('Office file is too large. Split the document or export selected rows as CSV.'),{statusCode:413});};
-const children=(nodes,key)=>nodes?.filter(node=>Array.isArray(node[key]))||[];
-const first=(nodes,key)=>children(nodes,key)[0]?.[key];
-const attr=(node,key)=>node?.[':@']?.['@_'+key];
-
-// Read only requested XML parts. The actual bytes inflated count against a
-// single budget even if the central directory understates their sizes.
-async function parts(bytes,JSZip,XMLParser){
- const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
- let end=bytes.length-22;
- while(end>=Math.max(0,bytes.length-65557)&&view.getUint32(end,true)!==0x06054b50)end--;
- if(end<Math.max(0,bytes.length-65557))invalid();
- if(view.getUint16(end+10,true)>4000)limit();
- const zip=await JSZip.loadAsync(bytes);
- const parser=new XMLParser({preserveOrder:true,ignoreAttributes:false,removeNSPrefix:true,trimValues:false,parseTagValue:false});
- let remaining=8*1024*1024;
- return async (name,optional=false)=>{
-  const file=zip.file(name);
-  if(!file){if(optional)return [];invalid();}
-  const raw=await new Promise((resolve,reject)=>{
-   const stream=file.internalStream('uint8array'),decoder=new TextDecoder('utf-8',{fatal:true});
-   let xml='';
-   stream.on('data',chunk=>{
-    try{
-     remaining-=chunk.length;
-     if(remaining<0)limit();
-     xml+=decoder.decode(chunk,{stream:true});
-    }catch(error){stream.pause();reject(error);}
-   }).on('error',reject).on('end',()=>{
-    try{resolve(xml+decoder.decode());}catch(error){reject(error);}
-   }).resume();
-  });
-  if(/<!DOCTYPE|<!ENTITY/i.test(raw))invalid();
-  return parser.parse(raw,true);
- };
-}
+import {officeParts,invalid,limit,attr,children,first} from './office-parts.js';
 
 const enabled=value=>!['0','off','false'].includes(String(value).trim().toLowerCase());
 const hidden=node=>attr(node,'hidden')!==undefined&&enabled(attr(node,'hidden'));
@@ -142,8 +106,7 @@ async function workbook(read){
 }
 
 export async function officeText(name,bytes,JSZip,XMLParser){
- if(bytes.length>20*1024*1024)limit();
- const read=await parts(bytes,JSZip,XMLParser);
+ const {read}=await officeParts(bytes,JSZip,XMLParser);
  const raw=/\.docx$/i.test(name)?await visibleDocument(read):await workbook(read);
  const result=raw.replace(/\r\n?/g,'\n').trim();
  if(!result)throw new Error('No readable text. Export visible rows as CSV or paste selected text.');
