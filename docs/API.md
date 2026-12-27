@@ -10,6 +10,8 @@ JSON writes require `Content-Type: application/json`. Most routes accept bodies 
 
 Set `externalServices: false` in `createApp` to block generation, quota and NotebookLM routes with HTTP 403 before credential handling or network access. The browser removes provider controls and retains local design and manual imports. This is a server option, never a request parameter. Standalone use defaults to enabled with separate user-provided credentials. Setting the option does not migrate or erase previously saved connections.
 
+The standalone loopback app enables personal keys by default. In an authenticated embedded app set `allowDirectAI:true` to enable direct generation and checks over HTTPS or loopback. Keep `externalServices:false` to leave NotebookLM off. Set the request protocol from a trusted server or proxy configuration. Keep credentials out of access logs and request-body captures.
+
 For free generation alone, set `createApp({embedded:true, externalServices:false, allowFreeAI:true})`. This opens generation and quota endpoints with the existing zero-price policy and user-supplied key. NotebookLM remains blocked. The host must authenticate and isolate accounts.
 
 ## Deck and slide schema
@@ -116,7 +118,7 @@ The optional `deck.workflow` contains:
 
 | Field | Shape / purpose |
 | --- | --- |
-| `version`, `stage`, `engine` | `1`; `outline`, `design` or `ready`; `local` or `free-ai` |
+| `version`, `stage`, `engine` | `1`; `outline`, `design` or `ready`; `local`, `free-ai` or `direct-ai` |
 | `input` | Validated brief/source settings, concrete `targetLength`, and `lengthMode` (`auto` or `fixed`) |
 | `proposals`, `selectedProposal` | Up to five `{id,label,summary,slides}` proposals and selected index |
 | `outline` | Ordered plans `{id,title,intent,keyPoints,visual,imagePlan,diagramPlan,layout,pinned,sourceIds,imageSourceId?}`; `visual` is `image` or `diagram` |
@@ -237,14 +239,29 @@ node resume.mjs --render revised.json checked.zip 4173
 
 A layout patch can contain `title`, `body`, `notes` or a complete `design`. On imported region slides, patch by zero-based index, e.g. `{"regions":[{"index":2,"text":"300"}]}`. A plain `body` edit cannot identify a cell. Use a fourth argument after the new JSON filename to select an earlier revision as input. Both commands require fresh output paths. The editor reopens approved projects for review. Rendering sends the deck to the selected loopback port. Open the original in **Review & deliver → Compare agent revision** and select the returned JSON or ZIP. Deck and slide IDs must match. The original slide order and locked areas are retained. Compare previews and explicitly resolve conflicts before applying selected slides. The comparison reads project data and never runs scripts inside an archive. Compare the changed page and neighbors, then approve manually.
 
-## Optional free AI and SSE
+## Personal API keys and SSE
+
+Choose a provider and optionally override its model. These IDs are defaults, subject to availability on the provider account.
+
+| Provider | Default model | API |
+| --- | --- | --- |
+| `openai` | `gpt-5.4-mini` | [Chat Completions](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
+| `gemini` | `gemini-3.1-flash-lite` | [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite) |
+| `xai` | `grok-4.7` | [Grok](https://docs.grok.com/developers/quickstart) |
+| `anthropic` | `claude-haiku-4-5` | [Claude Messages](https://platform.claude.com/docs/en/models/haiku-4-5/overview) |
+| `openrouter` | `openrouter/free` | [OpenRouter](https://openrouter.ai/openrouter/free) |
+| `compatible` | Enter a model ID | Local administrator supplies `SLIDES_OPENAI_BASE_URL` including its API version path. Requires HTTPS or HTTP loopback, bearer authentication, Chat Completions and JSON object mode. |
+
+`POST /api/generation/check` takes only `{provider, apiKey, model?}` in at most 4 KiB of JSON and returns `{ok:true, provider, model}`. The server requests model metadata, the OpenRouter key endpoint or the configured compatible service's model list. It discards the response body and follows no redirects. One check runs at a time with a ten-second timeout. A successful GET does not establish billing credit or generation permissions.
 
 `GET /api/generation/status` returns `{limit,used,remaining,active,resetAt,model}`. `POST /api/generate` accepts:
 
 ```js
 {
   prompt: 'Preserve the measured evidence and improve the selected slide.',
-  apiKey,                        // supplied in memory by the caller
+  provider: 'openai',
+  model: 'gpt-5.4-mini',           // optional for built-in providers
+  apiKey,                          // supplied in memory by the caller
   deck,                          // validated deck from the editor
   stage: 'redesign',
   slideIndex: 1,                  // zero-based
@@ -278,9 +295,9 @@ Redesign options are `composition`, `comment` (1,000 characters maximum), `direc
 
 Visual review scores content, style and coherence from 1–5; any score ≤2 or a failed verdict produces a blocking report. The browser review stage needs a screenshot supplied by its caller. The proof stage renders the PPTX on the server. The browser capture includes local template artwork and icons.
 
-Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–256 ASCII letters, digits, `.`, `_` or `-`. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Default deadlines are 60 seconds for legacy generation, 180 seconds for staged operations and 900 seconds for requests that include PowerPoint review.
+Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–1,024 printable ASCII characters without whitespace. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Default deadlines are 60 seconds for legacy generation, 180 seconds for staged operations and 900 seconds for requests that include PowerPoint review.
 
-The server fixes the endpoint to OpenRouter's `openrouter/free` model, requests zero maximum prompt/completion prices, and rejects custom endpoint/model/provider settings. There is no paid fallback. Free model availability, image support and provider quotas may still limit a request.
+Omitting both provider and model retains the original zero-price OpenRouter request. A model override requires an explicit provider. The server sets destinations, never follows redirects and never retries through a different service. Each stage can make multiple calls to the selected service. API keys stay in tab and request memory. The application excludes them from deck data, revisions, exports and attempt records.
 
 One active generation is allowed per service, with 20 accepted attempts per rolling 24 hours stored in SQLite. An outline's multiple provider calls count as one application attempt. Failed or cancelled accepted attempts still count; invalid input, an oversized rich deck or a finalized design revision is rejected before quota consumption. `resetAt` is the oldest counted attempt's expiry, not a simultaneous reset of all attempts.
 

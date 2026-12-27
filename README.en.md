@@ -104,7 +104,7 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Add sources & settings** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
 2. **Plan the outline.** Compare the three local proposals. Select a page in the sidebar to insert, reorder or remove slides. Link an original image, edit the image and diagram plans and compare layouts with your own content. Pin a composition and choose **Approve outline and design**.
 3. **Design each slide.** Open the [theme picker](docs/theme-picker.png) to compare twelve styles on your cover and a content page. Apply a theme to the whole deck when ready. Edit text, labels, tables and values, replace a component or specify which parts of a reference image to adopt. Going back to reorder the outline retains designs, scripts and versions on unaffected slides.
-4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional free-model screenshot reviews.
+4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional screenshot reviews with a vision model.
 5. **Review & finalize.** Check the order and content in the thumbnail grid. Select a thumbnail to enlarge it. Fix missing titles, missing required material and text overflow before selecting **Finalize deck**. Blank decks, templates and imports can use the same review directly from the canvas.
 6. **Choose how to present.** Select **Present** to go live. For a private run, select **Prepare rehearsal** to edit scripts, timings, demo sections and CPU narration. **Start practice** keeps the session on the speaker’s screen. Press Esc to return to rehearsal, then **Back to final deck**.
 
@@ -142,9 +142,17 @@ Hosts can set `createApp({ embedded: true, externalServices: false })` to disabl
 
 Add `allowFreeAI: true` to the settings above to allow the free model with a user-supplied key while keeping NotebookLM disabled.
 
-## Optional free AI
+## Bring your own API keys
 
-Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The page keeps the key in memory and sends it with each request.
+On the local server, choose **AI keys** in the top bar, select a service, paste its key and click **Done**. Create, outline, design, review and translate with that selection. You can enter several keys and switch services while editing. Reloading or closing the tab clears them. Use **Remove key** or **Clear all** to forget them sooner.
+
+![Choose Claude, paste an API key and edit the model ID](docs/keys-en.png)
+
+- Choose OpenAI, Google Gemini, Grok (xAI), Claude (Anthropic) or OpenRouter. If Claude Code uses an API key, enter the same `ANTHROPIC_API_KEY`. A login token cannot replace an API key.
+- Keep the default or enter a model ID available to your account. Free and paid models work. OpenRouter defaults to `openrouter/free`. Requests never fall back to another provider.
+- **Test connection** checks key or model access without sending slides, generating content or spending a local attempt. Some keys only grant generation access. Testing is optional.
+- To use a different Chat Completions service, start with `SLIDES_OPENAI_BASE_URL=https://your-host.example/v1 npm start`. Choose **OpenAI-compatible**, check the displayed host and enter the model ID.
+- GitHub Pages shows setup instructions. Start the local server to use your keys. Authenticated HTTPS hosts can enable personal keys with `allowDirectAI: true` while keeping NotebookLM off.
 
 Outline generation runs two independent proposals, two cross-critiques, and one synthesis. Later stages revise outlines, design slides, redesign selected pages, translate, and review screenshots. SSE progress, cancellation, retries, saved progress, and a durable limit of 20 attempts per rolling 24 hours are included. Design and translation can include sources, notes and selected references. During visual checks the server receives the project. The model receives selected page images, page numbers and your current instructions. Repair adds current findings and layout type. Inspect the images for sensitive material first.
 
@@ -167,7 +175,7 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 | Generate from your own sample | No | Opt-in personal noncommercial ZipVoice installation |
 | Markdown/JSON, browser versions, rehearsal, drawings, audience window, print PDF | Yes | Yes |
 | Export PPTX slides or decks, compare returned JSON or ZIP | Yes | Yes |
-| SQLite, PPTX import, PDF text extraction, optional free AI | Requires local server | Yes |
+| SQLite, PPTX import, PDF text extraction, personal API keys | Requires local server | Yes |
 | PowerPoint previews, agent projects, visual PPTX import, eSpeak NG narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
 The browser keeps drafts in IndexedDB and loads local history when you open a deck. On reload it checks pending edits against saved revisions. Image-heavy edits that exceed session storage use a separate IndexedDB recovery store. Wait for **Saved in browser** before leaving. Clearing site data removes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration uses local voices.
@@ -199,7 +207,7 @@ Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. S
 
 At 390 × 844, the material page shrank from 2,248 to 1,624 CSS pixels. Create outline fits in the first viewport. Median range detection on an 8,008-character input dropped from 101.55 to 0.012 ms. See [verification](docs/VERIFICATION.md).
 
-All 238 unit/API tests and 150 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+All 257 unit/API tests and 159 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

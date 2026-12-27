@@ -50,4 +50,4 @@ The application implements its own additive deck/workflow model, staged design a
 
 Runtime versions checked against the package registry on 2026-12-22: PptxGenJS 4.0.1, JSZip 3.10.2, fast-xml-parser 5.12.1, and image-size 2.0.3. The patched image-size version is also pinned as an override for transitive consumers. Dependency licenses remain in their installed packages.
 
-Optional AI uses the [OpenRouter free router](https://openrouter.ai/openrouter/free) with zero price caps; provider availability and free limits can change. No upstream GPU model runtime, private endpoint, account cookie, or proprietary template is bundled.
+The default [OpenRouter route](https://openrouter.ai/openrouter/free) retains zero price caps. [Optional API integrations](docs/API.md#personal-api-keys-and-sse) support direct OpenAI, Gemini, Grok and Claude requests, explicit OpenRouter models and a locally configured compatible service. No upstream GPU model runtime, private endpoint, account cookie, or proprietary template is bundled.
