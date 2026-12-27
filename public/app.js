@@ -279,7 +279,6 @@ function applyLanguage() {
   renderTemplates(); renderLibrary(); populateThemes();
   if (deck) renderEditor();
   workflowUI?.render();
-  quickStart?.translate();
 }
 function renderTemplates() {
   $('templates').replaceChildren(...themes.map(candidate => {
@@ -294,7 +293,9 @@ function renderTemplates() {
     button.append(preview, meta); button.addEventListener('click', () => createFromTheme(theme.id)); return button;
   }));
 }
+function sortedDecks() { return Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck); }
 function renderLibrary() {
+  quickStart?.translate();
   let selection = 0;
   const entries = Object.values(library).sort((a, b) => (b.modifiedAt || '').localeCompare(a.modifiedAt || ''));
   if (!entries.length) { $('deck-list').replaceChildren(element('p', t('empty'), 'empty')); return; }
@@ -978,7 +979,7 @@ async function init() {
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
   const freeAI = externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
-  workflowUI = setupWorkflow({ editBrand,editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
+  workflowUI = setupWorkflow({ editBrand,editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary:sortedDecks, getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },
@@ -986,7 +987,7 @@ async function init() {
     notify: toast, commit: candidate => { if(candidate.id === deck?.id) remember(); else { selected = 0; undoStack = []; redoStack = []; } deck = validateDeck(candidate); selected = Math.min(selected, deck.slides.length - 1); saveLocal(); renderEditor(); }
   });
   quickStart=setupQuickStart({
-    themes, namespace:NAMESPACE, getLanguage:()=>language, notify:toast,
+    themes, getLibrary:sortedDecks, namespace:NAMESPACE, getLanguage:()=>language, notify:toast,
     start:(draft,index)=>{
       openDeck(draft);
       selected=index;

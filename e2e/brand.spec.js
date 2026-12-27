@@ -53,3 +53,26 @@ for(const mobile of [false,true]){
   expect(xml).toContain('sz="3000"');
  });
 }
+test('reuse the approved identity from the start without carrying over the old content',async({page})=>{
+ await page.goto('/');
+ await page.locator('#new-deck').click();
+ await page.locator('#slide-title').fill('PRIVATE OLD TITLE');
+ await page.locator('#brand-open').click();
+ await page.locator('#brand-name').fill('Studio');
+ await page.locator('#brand-titlePt').fill('24');
+ await page.locator('#brand-apply').click();
+ await page.locator('#back').click();
+ const choice=page.locator('#quick-theme optgroup option').first();
+ await expect(choice).toContainText('Studio',{timeout:2500});
+ await page.locator('#quick-theme').selectOption(await choice.getAttribute('value'));
+ await page.locator('#quick-text').fill('本季書展\n三月開幕\n準備新書');
+ await expect(page.locator('#quick-preview text[font-size="32"]').first()).toBeVisible();
+ await page.locator('#workflow-start').click();
+ await expect(page.locator('#brief-brand option:checked')).toContainText('Studio');
+ await page.locator('#outline-create').click();
+ await page.locator('#outline-approve').click();
+ await expect(page.locator('#studio-theme')).toContainText('Studio');
+ await expect(page.locator('#workflow-preview')).not.toContainText('PRIVATE OLD TITLE');
+ await page.locator('#studio-theme').click();
+ await expect(page.locator('#brand-titlePt')).toBeDisabled();
+});

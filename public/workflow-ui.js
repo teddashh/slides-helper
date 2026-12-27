@@ -1,3 +1,4 @@
+import {brandChoices} from './brand.js';
 import {compareLayouts} from './layout-dialog.js';
 import {layoutTemplate} from './core/personal-layouts.js';
 import {editData} from './sheet-dialog.js';
@@ -156,6 +157,16 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   meta.append(language.wrap,author.wrap,date.wrap,confidentialityLabel,footer.wrap);
   more.append(make('summary',tr('語言、署名與頁尾','Language, byline & footer')),meta);
   form.append(brief.wrap,audience.wrap,purpose.wrap,count,more);panel.append(form);
+  const identity=field(tr('品牌規範','Brand standards'),'','select');
+  identity.input.id='brief-brand';
+  const kits=brandChoices(identity.input,getLibrary(),getLanguage());
+  if(kits.size){
+   identity.input.prepend(new Option(tr('使用一般風格','Use regular theme'),''));
+   const key=creating?input.brandSource:'brand:'+getDeck().id;
+   identity.input.value=kits.has(key)?key:'';
+   form.insertBefore(identity.wrap,more);
+  }
+  const chosen=()=>kits.get(identity.input.value);
   const sourceHost=make('div','','source-list');sourceHost.id='source-list';sourceList(sourceHost);
   const text=field(tr('貼上素材文字','Paste source text'),'','textarea');text.input.id='source-text';text.input.maxLength=20000;
   const name=field(tr('素材名稱','Source name'),'');name.input.id='source-name';
@@ -220,7 +231,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
    name.input.value=input.sourceName||'';text.input.value=input.sourceText||'';
    notebookName.input.value=input.notebookName||'';notebookText.input.value=input.notebookText||'';
    const capture=()=>{
-    briefStore.write({...gather(),theme:input.theme,footer:footer.input.value,sourceName:name.input.value,sourceText:text.input.value,
+    briefStore.write({...gather(),theme:input.theme,brandSource:identity.input.value,footer:footer.input.value,sourceName:name.input.value,sourceText:text.input.value,
      notebookName:notebookName.input.value,notebookText:notebookText.input.value});
    };
    for(const el of [form,name.input,text.input,notebookName.input,notebookText.input,sourceHost]){
@@ -255,7 +266,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
    }
    let next;
    try{
-    const theme=input.theme||getTheme().id;
+    const theme=chosen()?.theme||input.theme||getTheme().id;
     if(useExcerpts){
      const originals=validateInput({...data,targetLength:1}).sources;
      const excerpts=originals.map(source=>{
@@ -265,6 +276,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
      next=startWorkflow({...data,targetLength:0,sources:excerpts},theme);
      next.workflow.input.sources=originals;
     }else next=startWorkflow(data,theme);
+    if(chosen())next.brand=chosen();
    }
    catch(error){
     if(!data.targetLength||!/^(The source supports|Choose automatic length|Add more slides)/.test(error.message))throw error;
@@ -287,7 +299,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   actions.append(local,compact,hint,problem,fit);
   form.after(actions);
   box.insertBefore(make('p',tr('拖放或選取多個 DOCX、XLSX、CSV、TSV、TXT、Markdown、PNG、JPEG。本機版也可讀 PDF、PPTX。每檔 20 MiB，最多 24 份，共 12 萬字元。Excel 讀取儲存值，請先核對日期、幣別與百分比。','Drop or select DOCX, XLSX, CSV, TSV, TXT, Markdown, PNG or JPEG files. PDF and PPTX need the local app. Up to 20 MiB per file, 24 sources and 120,000 characters total. Excel uses stored values. Check dates, currencies and percentages.'),'small'),upload);
-  aiControls('outline',()=>({input:readyInput()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));
+  aiControls('outline',()=>({input:readyInput(),brand:chosen()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));
  }
  function aiControls(stage,payload,label){
   if(!externalServices)return;
@@ -333,6 +345,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
    const timeout=setTimeout(()=>controller.abort(),stage==='proof'||verify.checked?905000:180000);let completed=false;
    try{
     const data=await payload();
+    const brand=data.brand;delete data.brand;
     if(board.checked){
      const deck=stage==='design'?approveOutline(data.deck):data.deck;
      const pages=storyboardPages(deck.slides.length,data.slideIndex);
@@ -341,7 +354,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
     if(stage==='proof'&&scope.value!=='all')data.slideIndex=Number(scope.value);
     if(verify.checked)data.options={...data.options,verifyOutput:true};
     if(tools.checked)data.options={...data.options,iconTools:true};
-    const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:creating&&stage==='outline'?briefStore.read()?.theme||getTheme().id:getTheme().id,stage})});
+    const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:brand?.theme||(creating&&stage==='outline'?briefStore.read()?.theme||getTheme().id:getTheme().id),stage})});
     if(!r.ok){const result=await r.json();throw new Error(result.error||'Generation failed');}
     if(!r.body)throw new Error(tr('伺服器未回傳內容。','Missing response stream.'));
     for await(const {event,data:result} of generationEvents(r.body)){
@@ -352,6 +365,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
      if(event==='complete'){
       if(!active||!box.isConnected||getDeck()?.id!==originalId||JSON.stringify(getDeck())!==originalContent)
        throw new Error(tr('簡報已切換，未覆寫目前內容。','The active presentation changed. No output applied.'));
+      if(stage==='outline'&&brand)result.deck.brand=brand;
       accept(result.deck);completed=true;
       if(stage==='redesign')referenceImage='';
       if(stage==='outline'){planId=null;designIndex=0;}

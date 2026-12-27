@@ -126,3 +126,18 @@ export function openBrand({deck,index,theme,themes,language,download,save}){
  grid.append(form,example);footer.append(exportKit,remove,unlock,apply);
  dialog.append(header,grid,footer);dialog.onclose=()=>dialog.remove();document.body.append(dialog);refresh();dialog.showModal();
 }
+
+// Keep only a local source id in the writing draft. Copy the validated identity
+// into the new deck, without carrying over a page, a note or a recording.
+export function brandChoices(select,decks,language){
+ const choices=new Map(),group=document.createElement('optgroup');
+ group.label=language==='zh'?'沿用品牌規範':'Reuse brand standards';
+ for(const {id,title,brand} of decks){
+  if(!brand)continue;
+  const key='brand:'+id;
+  choices.set(key,brand);
+  group.append(new Option(brand.name+' · '+title.slice(0,38),key));
+ }
+ if(choices.size)select.prepend(group);
+ return choices;
+}

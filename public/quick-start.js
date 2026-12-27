@@ -1,3 +1,5 @@
+import {brandTheme} from './core/brand.js';
+import {brandChoices} from './brand.js';
 import {approveOutline,adoptWorkflow,startWorkflow} from './core/workflow.js';
 import {createDeck,createSlide} from './core/deck.js';
 import {sheetDesign} from './core/sheet.js';
@@ -15,13 +17,14 @@ const examples=[
  'Who came back to read?\n## Change in repeat visits\nRiver: 25%\nPine: 12.5%\nHarbor: -10%\n## Next steps\nObserve: Compare mornings and afternoons\nAsk: Learn when people prefer to visit\nReview: Check counts again in four weeks'
 ];
 
-export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
+export function setupQuickStart({themes,getLibrary,namespace,getLanguage,start,notify}){
  const get=id=>/** @type {any} */(document.getElementById('quick-'+id));
  const input=get('text'),theme=get('theme'),purpose=get('purpose'),format=get('format'),points=get('points');
  const preview=get('preview'),status=get('status'),create=get('create'),outline=get('outline');
  const previous=get('prev'),next=get('next'),sample=get('example'),clear=get('clear');
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  const storage=namespace+'.quick.v1';
+ let brands=new Map();
  let page=0,timer,plan,draft,restored,warning=false;
  try{restored=JSON.parse(sessionStorage.getItem(storage)||'null');}catch{/* The composer also works without storage. */}
  input.value=typeof restored?.text==='string'?restored.text:'';
@@ -59,7 +62,7 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
  function showPage(){
   const total=draft.slides.length;
   page=Math.min(Math.max(0,page),total-1);
-  renderSlide(preview,draft.slides[page],themes.find(t=>t.id===theme.value),page,total,draft.title);
+  renderSlide(preview,draft.slides[page],brandTheme(themes.find(t=>t.id===draft.theme),draft.brand),page,total,draft.title);
   get('counter').textContent=(page+1)+' / '+total;
   previous.disabled=!page;next.disabled=page===total-1;
  }
@@ -87,15 +90,17 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
    if(raw.length>20000)throw new Error(tr('請將長文分成每份 20,000 字以內的素材。','Split the text into sources of at most 20,000 characters.'));
    if(empty&&answers.some(a=>a.trim()))throw new Error(tr('已保留回答，請在上方補上主題。','Answers saved here. Add a topic above.'));
    const brief=empty?tr(...examples):readBrief();
+   const brand=brands.get(theme.value),style=brand?.theme||theme.value;
    if(sheet){
     const design=sheetDesign(raw,format.value,true,tr);
     const title=design.columns.join(' · ').slice(0,180);
-    const deck=createDeck(title,theme.value);
+    const deck=createDeck(title,style);if(brand)deck.brand=brand;
     deck.slides=[{...createSlide(title),body:dataBody(design),design}];
     draft=adoptWorkflow(deck);
    }else{
     if(brief.length>6000)throw new Error(tr('內容超過 6,000 字，請從「加入素材」分批加入。','More than 6,000 characters. Use Add sources to add separate documents.'));
-    plan=startWorkflow({brief,purpose:purpose.value,targetLength:0},theme.value);
+    plan=startWorkflow({brief,purpose:purpose.value,targetLength:0},style);
+    if(brand)plan.brand=brand;
     draft=approveOutline(plan);
    }
    showPage();
@@ -145,7 +150,8 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
  function translate(){
   const selected=theme.value||restored?.theme||'botanical',mode=purpose.value||restored?.purpose,kind=format.value||restored?.format;
   theme.replaceChildren(...themes.map(t=>new Option(themeName(t,getLanguage()),t.id)));
-  if(themes.some(t=>t.id===selected))theme.value=selected;
+  brands=brandChoices(theme,getLibrary(),getLanguage());
+  theme.value=brands.has(selected)||themes.some(t=>t.id===selected)?selected:themes[0].id;
   theme.ariaLabel=tr('簡報風格','Slide theme');
   input.ariaLabel=tr('主題、筆記或試算表','Topic, notes or spreadsheet');
   input.placeholder=tr('例如：門市每週進度\n完成兩家門市試營運\n尖峰時段排隊超過十分鐘\n下週加開自助取貨櫃檯','For example, weekly store update\nTwo stores opened\nPeak waits exceed ten minutes\nTest self-service pickup next week');
@@ -165,7 +171,8 @@ export function setupQuickStart({themes,namespace,getLanguage,start,notify}){
   if(timer)refresh(true);
   if(!input.value.trim()||format.value!=='text')return null;
   const brief=readBrief();
-  const value={purpose:purpose.value,theme:theme.value,targetLength:0};
+  const brand=brands.get(theme.value);
+  const value={purpose:purpose.value,theme:brand?.theme||theme.value,brandSource:brand?theme.value:'',targetLength:0};
   if(brief.length<=6000)return {...value,brief};
   if(brief.length>20000)throw new Error(tr('一次最多匯入 20,000 字，請先分段。','Split notes into sources of up to 20,000 characters.'));
   return {...value,brief:'',sources:[{id:crypto.randomUUID(),title:brief.split('\n')[0].slice(0,80),priority:'must',text:brief}]};
