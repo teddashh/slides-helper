@@ -48,9 +48,9 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
       }else if(node.dataObject==='bar-chart'){
         chart=addNativeChart(slide,scene,node);
       }else if(node.type==='text'){
-        const isTitle=!titleAssigned&&(node.role==='title'||(node.text===item.title&&node.size>=24&&node.role!=='cell'));
+        const isTitle=!titleAssigned&&(node.role==='title'||node.edit==='title'||(node.text===item.title&&node.size>=24&&node.role!=='cell'));
         if(isTitle)titleAssigned=true;
-        const auxiliary=node.role!=='cell'&&(node.size<16||(node.y<150&&node.size<24)||node.y>=665);
+        const auxiliary=deck.brand?Boolean(node.decoration||node.edit==='eyebrow'||node.y>=665||(!node.edit&&!node.role&&node.y<180)):node.role!=='cell'&&(node.size<16||(node.y<150&&node.size<24)||node.y>=665);
         const summary=(chart||tableId)&&node.y===632&&node.text===scene.source.summary;
         const objectName=isTitle?'slide-title':summary?'slides-helper-data-summary':auxiliary?'aux-'+node.id:'content-'+node.id;
         slide.addText(node.text,{...box,fontFace:deck.brand?node.font:/[\u2e80-\uffff]/.test(node.text)?(node.font==='Georgia'?'Noto Serif CJK TC':'Noto Sans CJK TC'):node.font,fontSize:node.size*.75,color:color(node.color,'242624'),bold:node.bold,align:node.align,margin:0,breakLine:false,...(!deck.brand?{fit:'shrink'}:{}),valign:'top',paraSpaceAfter:0,lineSpacingMultiple:1.25,objectName});

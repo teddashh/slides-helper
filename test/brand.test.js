@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import {createDeck,createSlide,validateDeck} from '../core/deck.js';
 import {composeSlide} from '../core/design.js';
 import {brandTheme} from '../core/brand.js';
-import {exportPptx} from '../lib/pptx.js';
+import {exportPptx,importPptx} from '../lib/pptx.js';
 import {selectExport} from '../core/export-selection.js';
 import {voiceSignature} from '../core/voice-timeline.js';
 import {finalizeWorkflow} from '../core/workflow.js';
@@ -74,4 +74,12 @@ test('large caption standards leave room for the full page counter through three
   assert.equal(page.size,captionPt/.75);
   assert.ok(page.w>=112&&page.y+page.h<=720);
  }
+});
+test('small branded body text is still content after an editable round trip',async()=>{
+ const d=createDeck('Annual report');
+ d.brand={...profile,titlePt:12,bodyPt:10,captionPt:16};
+ Object.assign(d.slides[0],{layout:'bullets',title:'Proposal',body:'Visible cost 12000\nStaff 5'});
+ const [slide]=(await importPptx(await exportPptx(d))).slides;
+ assert.equal(slide.title,'Proposal');
+ assert.equal(slide.body,'Visible cost 12000\nStaff 5');
 });
