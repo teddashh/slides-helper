@@ -1,23 +1,19 @@
 import {renderSlide,drawTracks} from './render.js';
-import {validateDeck} from './core/deck.js';
+import {samples,loadSample,sampleAudio} from './samples.js';
 import {brandTheme} from './core/brand.js';
 import {wavDurationMs} from './core/pptx-narration.js';
 import {browserPowerPoint} from './browser-pptx.js';
 
-async function asset(path){
- const response=await fetch(path,{signal:AbortSignal.timeout(20000)});
- if(!response.ok)throw new Error('Unavailable sample');
- return response;
-}
 let active;
-async function start(id,project,folder,name){
+async function start(sample){
+ const {id,folder,name}=sample;
  const get=key=>/** @type {any} */(document.getElementById(id+'-'+key));
  const scene=get('scene'),ink=get('ink'),play=get('play'),message=get('message');
  const prev=get('prev'),next=get('next'),pptx=get('pptx'),editable=get('editable');
  const audio=new Audio();
  audio.preload='none';
  const file=i=>folder+(i+1)+'.wav';
- const deck=validateDeck(await(await asset(project)).json());
+ const deck=await loadSample(sample);
  const theme=brandTheme({},deck.brand),count=deck.slides.length;
  let index=0,frame,finished=false,request=0;
  function show(i){
@@ -79,7 +75,7 @@ async function start(id,project,folder,name){
   pptx.disabled=editable.disabled=true;message.textContent='製作中… / Exporting…';
   try{
    const pages=withAudio?await Promise.all(deck.slides.map(async(_,i)=>{
-    const wav=new Uint8Array(await(await asset(file(i))).arrayBuffer());
+    const wav=await sampleAudio(folder,i);
     return {wav,durationMs:wavDurationMs(wav)};
    })):null;
    const blob=await browserPowerPoint(deck,{narration:pages?{pages,autoAdvance:true}:null});
@@ -92,11 +88,8 @@ async function start(id,project,folder,name){
  pptx.onclick=()=>download(true);editable.onclick=()=>download(false);
  show(0);play.disabled=pptx.disabled=editable.disabled=false;
 }
-for(const [id,project,folder,name] of [
- ['ai','./showcase/ai/project.json','./showcase/ai/','AI-support'],
- ['folio','./showcase/folio.json','./showcase/','Folio']
-]){
- start(id,project,folder,name).catch(()=>{
-  document.getElementById(id+'-message').textContent='範例載入失敗，請重新整理。 / Reload to retry the sample.';
+for(const sample of samples){
+ start(sample).catch(()=>{
+  document.getElementById(sample.id+'-message').textContent='範例載入失敗，請重新整理。 / Reload to retry the sample.';
  });
 }

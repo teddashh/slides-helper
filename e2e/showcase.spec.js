@@ -81,3 +81,26 @@ test('AI case has synchronized narration, independent brand download and native 
  await expect(page.locator('#slide-title')).toHaveValue(/該全面上線/);
  await expect(page.locator('#brand-open')).toContainText('OrgSlave');
 });
+
+test('the editable copy keeps every original take and only invalidates changed slides',async({page})=>{
+ await page.goto('http://127.0.0.1:4174/dist/#folio');
+ await expect(page.locator('#slide-title')).toHaveValue('週末，誰回來讀書？');
+ await page.fill('#slide-title','週末的讀者');
+ await page.click('#review-deck');await page.click('#workflow-finalize');await page.click('#voice-open');
+ await expect(page.locator('#voice-status')).toContainText('變更',{timeout:2200});
+ await page.click('#voice-next');
+ await expect(page.locator('#voice-status')).toContainText('2 筆');
+ await expect(page.locator('#voice-play')).toBeEnabled();
+ const result=page.waitForEvent('download');
+ await page.click('#voice-download');
+ expect(await readFile(await(await result).path())).toEqual(await readFile('public/showcase/2.wav'));
+});
+
+test('a missing soundtrack still opens an editable deck without a partial set of takes',async({page})=>{
+ await page.route('**/showcase/3.wav',route=>route.abort());
+ await page.goto('/#folio');
+ await expect(page.locator('#slide-title')).toHaveValue('週末，誰回來讀書？');
+ await expect(page.getByText('已開啟投影片，未能複製配音。')).toBeVisible();
+ await page.click('#review-deck');await page.click('#workflow-finalize');await page.click('#voice-open');
+ await expect(page.locator('#voice-status')).toHaveText('尚未錄音');
+});

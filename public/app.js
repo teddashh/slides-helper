@@ -1,3 +1,4 @@
+import {samples,loadSample,createNarratedCopy} from './samples.js';
 import {openBrand} from './brand.js';
 import {brandTheme} from './core/brand.js';
 import {openPhoto} from './photo.js';
@@ -1023,15 +1024,25 @@ async function init() {
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
   }
   try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
-  const sampleURL=location.hash==='#ai'?'./showcase/ai/project.json':location.hash==='#folio'?'./showcase/folio.json':null;
-  if(sampleURL&&!deck){
+  const example=samples.find(item=>location.hash==='#'+item.id);
+  if(example&&!deck){
     history.replaceState(null,'',location.pathname+location.search);
+    const available=()=>!deck&&!$('library').hidden;
     try{
-      const response=await fetch(sampleURL,{signal:AbortSignal.timeout(15000)});
-      if(!response.ok)throw new Error();
-      const sample=validateDeck(await response.json());
-      if(!deck&&!$('library').hidden){
-        sample.id=crypto.randomUUID();openDeck(sample);saveLocal();
+      const sample=await loadSample(example);
+      if(!available())return probeServer();
+      sample.id=crypto.randomUUID();
+      try{
+        const entry=await createNarratedCopy(documents,sample,example.folder,available);
+        if(entry){
+          library[sample.id]=entry;
+          if(available())openDeck(sample);
+        }
+      }catch{
+        if(available()){
+          openDeck(sample);saveLocal();
+          toast(language==='zh'?'已開啟投影片，未能複製配音。':'Slides opened without narration. Could not copy the audio.');
+        }
       }
     }catch{toast(language==='zh'?'無法開啟範例。請重試。':'Could not open the sample. Please retry.');}
   }
