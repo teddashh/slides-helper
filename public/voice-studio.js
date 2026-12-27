@@ -1,3 +1,4 @@
+import {HIGHLIGHTER,LIMITS} from './core/deck.js';
 import {setupVoiceClone} from './voice-clone-controls.js';
 import {renderSlide,drawTracks} from './render.js';
 import {startVoiceCapture,normalizeVoice} from './voice-capture.js';
@@ -34,6 +35,8 @@ export function openVoiceStudio(context){
      <output id="voice-time"></output>
     </div>
     <div class="voice-bar" id="voice-brush">
+     <button id="voice-pen" aria-pressed="true">${tr('畫筆','Pen')}</button>
+     <button id="voice-highlighter" aria-pressed="false">${tr('螢光筆','Highlighter')}</button>
      <input id="voice-color" type="color" value="#d64224" aria-label="${tr('畫筆顏色','Pen color')}">
      <button id="voice-undo">${tr('復原一筆','Undo stroke')}</button>
      <button id="voice-clear">${tr('清除畫記','Clear ink')}</button>
@@ -114,7 +117,7 @@ export function openVoiceStudio(context){
   el('paint').disabled=busy||!valid();
   el('play').disabled=seek.disabled=!valid()||(busy&&mode!=='paint');
   el('play').textContent=audio.paused?tr('播放','Play'):tr('暫停','Pause');
-  el('help').textContent=active()?tr('直接在投影片畫線。取消可保留舊版本。','Draw directly on the slide. Cancel to keep the previous take.'):
+  el('help').textContent=active()?tr('選畫筆或半透明螢光筆，直接在投影片上畫。取消可保留舊版本。','Use the pen or translucent highlighter on the slide. Cancel to keep the previous take.'):
    tr('可邊講邊畫，也可先錄好再補畫。每段最多 5 分鐘，匯入上限 32 MiB。','Draw while speaking or add ink later. Up to 5 minutes per take, 32 MiB per import.');
   canvas.style.pointerEvents=active()?'auto':'none';
  }
@@ -224,20 +227,38 @@ export function openVoiceStudio(context){
  audio.onpause=()=>{controls();paint();};
  audio.onseeked=paint;
  seek.oninput=()=>{pen=null;audio.currentTime=Number(seek.value);paint();};
+ const colors={pen:el('color').value,highlighter:HIGHLIGHTER.color};
+ let tool='pen';
+ for(const name of Object.keys(colors)){
+  el(name).onclick=()=>{
+   colors[tool]=el('color').value;
+   el(tool).setAttribute('aria-pressed','false');
+   tool=name;
+   el(tool).setAttribute('aria-pressed','true');
+   el('color').value=colors[tool];
+   el('color').ariaLabel=tool==='pen'?tr('畫筆顏色','Pen color'):tr('螢光筆顏色','Highlighter color');
+  };
+ }
+ const full=extra=>tracks.reduce((n,t)=>n+t.points.length,extra)>LIMITS.points;
+ const inkLimit=()=>notify(tr('畫記已達上限。','Ink limit reached.'));
  function point(e){
   const rect=canvas.getBoundingClientRect(),unit=v=>Math.max(0,Math.min(1,v));
-  return {x:unit((e.clientX-rect.left)/rect.width),y:unit((e.clientY-rect.top)/rect.height),t:Math.max(0,Math.round(clock()*1000))};
+  return {x:unit((e.clientX-rect.left)/rect.width),y:unit((e.clientY-rect.top)/rect.height),t:Math.max(0,Math.floor(clock()*1000))};
  }
  canvas.onpointerdown=e=>{
   if(!active()||pen||!e.isPrimary)return;
-  if(tracks.length>=160)return notify(tr('每頁最多 160 筆畫記。','Up to 160 strokes per page.'));
-  const start=point(e);
-  pen={color:el('color').value,width:7,points:[start,{...start,x:start.x<1?start.x+0.0001:0.9999}]};
+  if(tracks.length>=LIMITS.strokes)return notify(tr('每頁最多 160 筆畫記。','Up to 160 strokes per page.'));
+  if(full(2))return inkLimit();
+  const start=point(e),marker=tool==='highlighter';
+  // A tap needs a short path even with a flat marker tip.
+  const epsilon=marker?.008:.0001;
+  const dot={...start,x:start.x<=1-epsilon?start.x+epsilon:start.x-epsilon};
+  pen={color:el('color').value,width:marker?HIGHLIGHTER.width:7,...(marker?{tool}:{}),points:[start,dot]};
   tracks.push(pen);canvas.setPointerCapture(e.pointerId);e.preventDefault();paint();
  };
  canvas.onpointermove=e=>{
   if(!pen||!e.isPrimary)return;
-  if(tracks.reduce((n,t)=>n+t.points.length,0)>=20000){pen=null;return notify(tr('畫記已達上限。','Ink limit reached.'));}
+  if(full(1)){pen=null;return inkLimit();}
   const p=point(e);p.t=Math.max(p.t,pen.points.at(-1).t);pen.points.push(p);
   if(mode==='paint'&&audio.paused)paint();
  };

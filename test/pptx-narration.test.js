@@ -107,3 +107,19 @@ test('inconsistent clip metadata never produces a silently mistimed deck',async(
   await assert.rejects(render(sample(),narration),/narration/i);
  }
 });
+
+test('broad highlights use translucent flat joins in the native timeline without changing pen or ordinary exports',async()=>{
+ const deck=sample();
+ const pen=deck.slides[0].drawings[0];
+ const marker={...pen,tool:'highlighter',width:32,color:'#ffdf27'};
+ deck.slides[0].drawings.push(marker);
+ const xml=await slide(await render(deck,narrated),1);
+ assert.equal(xml.match(/<a:ln w="243840" cap="flat"><a:solidFill><a:srgbClr val="ffdf27"><a:alpha val="40000"\/><\/a:srgbClr>/g)?.length,2);
+ assert.match(xml,/<a:ln w="38100" cap="rnd"><a:solidFill><a:srgbClr val="B35A00"\/>/);
+ assert.equal(xml.match(/<p:cond delay="570"/g).length,2);
+ assert.doesNotMatch(await slide(await render(deck),1),/ffdf27|B35A00/);
+ for(const outOfBounds of [{...marker,width:33},{...pen,width:21},{...marker,tool:'unknown'}]){
+  deck.slides[0].drawings=[outOfBounds];
+  await assert.rejects(render(deck,narrated),/Drawing/);
+ }
+});

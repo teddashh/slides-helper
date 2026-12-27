@@ -1,3 +1,5 @@
+import {HIGHLIGHTER} from './deck.js';
+
 // The recorder and import pipeline normalize to a canonical PCM WAV. Validate
 // the complete byte range before trusting a saved clip or its claimed duration.
 export function wavDurationMs(wav){
@@ -60,7 +62,11 @@ async function addRecording(zip,page,wav,id){
 
 // The canvas is 1600×900. A PowerPoint widescreen slide is 12192000×6858000 EMU.
 // Local bounds keep each pen segment editable without a slide-sized hit box.
-function inkShape(id,{width,color},points){
+function inkShape(id,{width,color,tool},points){
+ // The flat ends of consecutive timed marker segments meet without
+ // double-painting translucent circles along an otherwise straight line.
+ const marker=tool==='highlighter';
+ const tint=marker?`><a:alpha val="${HIGHLIGHTER.opacity*100000}"/></a:srgbClr>`:'/>';
  const coords=points.map(p=>({x:Math.round(p.x*12192000),y:Math.round(p.y*6858000)}));
  const xs=coords.map(p=>p.x),ys=coords.map(p=>p.y);
  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x),h=Math.max(1,Math.max(...ys)-y);
@@ -73,7 +79,7 @@ function inkShape(id,{width,color},points){
   `<p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`+
   '<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/>'+
   `<a:pathLst><a:path w="${w}" h="${h}" fill="none">${path}${dot}</a:path></a:pathLst></a:custGeom>`+
-  `<a:noFill/><a:ln w="${Math.round(width*7620)}" cap="rnd"><a:solidFill><a:srgbClr val="${color.slice(1)}"/>`+
+  `<a:noFill/><a:ln w="${Math.round(width*7620)}" cap="${marker?'flat':'rnd'}"><a:solidFill><a:srgbClr val="${color.slice(1)}"${tint}`+
   '</a:solidFill><a:round/></a:ln></p:spPr></p:sp>';
 }
 

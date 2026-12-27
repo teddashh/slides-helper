@@ -14,7 +14,10 @@
 #voice-status{font-size:15px;line-height:1.5;padding-block:var(--s3);color:var(--accent);overflow-wrap:anywhere}
 #voice-time{font-variant-numeric:tabular-nums;font-size:14px}
 #voice-studio :is(#voice-export,#voice-paint){width:100%}
-#voice-color{width:44px;height:40px;padding:4px}
+#voice-color{width:44px;height:44px;padding:4px}
+#voice-brush [aria-pressed]{min-height:44px}
+#voice-brush [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#voice-highlighter{background:linear-gradient(to top,transparent 20%,#ffdf2766 20% 50%,transparent 50%),var(--white)}
 #voice-script{margin-bottom:0;font-size:18px;line-height:1.5}
 .voice-stage{position:relative;margin-block:var(--s3);aspect-ratio:16/9}
 .voice-stage .slide-frame{margin:0;width:100%;height:100%}

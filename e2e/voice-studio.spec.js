@@ -171,3 +171,42 @@ test('a delayed operation cannot recreate voice data after a deck was deleted',a
  await expect(page.locator('#voice-status')).toContainText('另一個分頁',{timeout:2000});
  await expect(page.locator('#voice-download')).toBeDisabled();
 });
+
+test('a translucent highlight can be added while paused, survives reopening and follows the voice clock on both screens',async({page,context})=>{
+ await prepare(page,demo);
+ await upload(page,5);
+ await page.click('#voice-paint');
+ await page.waitForFunction(()=>Number(document.querySelector('#voice-seek').value)>=.6);
+ await page.click('#voice-play');
+ await page.click('#voice-highlighter');
+ await expect(page.locator('#voice-highlighter')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#voice-color')).toHaveValue('#ffdf27');
+ await draw(page);
+ const samplePixel=canvas=>canvas.evaluate(c=>Array.from(c.getContext('2d').getImageData(c.width*.3,c.height*.45+10,1,1).data));
+ const check=async canvas=>{
+  const [red,green,blue,alpha]=await samplePixel(canvas);
+  expect(red).toBeGreaterThan(250);expect(green).toBeGreaterThan(218);expect(blue).toBeLessThan(45);
+  expect(alpha).toBe(102);
+ };
+ await check(page.locator('#voice-ink'));
+ await page.click('#voice-pen');
+ await expect(page.locator('#voice-color')).toHaveValue('#d64224');
+ await page.click('#voice-stop');
+ await expect(page.locator('#voice-status')).toContainText('1 筆');
+ await page.click('#voice-close');
+ await page.reload();await page.locator('#deck-list button').first().click();
+ await page.click('#voice-open');await expect(page.locator('#voice-play')).toBeEnabled();
+ const pptx=await JSZip.loadAsync(await download(page,'#voice-export'));
+ const xml=await pptx.file('ppt/slides/slide1.xml').async('string');
+ expect(xml).toContain('<a:srgbClr val="ffdf27"><a:alpha val="40000"/>');
+ await page.click('#voice-close');await page.click('#present');
+ const opened=context.waitForEvent('page');await page.click('#audience');
+ const audience=await opened;
+ await expect(audience.locator('#audience-slide')).toContainText('Page 1');
+ const mirror=audience.locator('canvas').first();
+ expect((await samplePixel(mirror))[3]).toBe(0);
+ await page.click('#live-voice-play');
+ await expect.poll(async()=>(await samplePixel(mirror))[3]).toBe(102);
+ await check(page.locator('#drawing'));await check(mirror);
+ await page.click('#exit-presenter');
+});

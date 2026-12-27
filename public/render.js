@@ -1,3 +1,4 @@
+import {HIGHLIGHTER} from './core/deck.js';
 import {composeSlide,wrapText} from './core/design.js';
 import {iconSVG} from './core/icons.js';
 const fallback = { id: 'editorial', name: 'Editorial', background: '#f5f0e6', foreground: '#26241e', accent: '#a84432', font: 'Georgia' };
@@ -59,8 +60,11 @@ export function drawTracks(canvas, tracks, until = Infinity) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   for (const track of tracks || []) {
-    ctx.strokeStyle = /^#[0-9a-f]{6}$/i.test(track.color) ? track.color : '#d64d36';
-    ctx.lineWidth = Math.max(1, Math.min(20, Number(track.width) || 4)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const highlight=track.tool==='highlighter';
+    const color=/^#[0-9a-f]{6}$/i.test(track.color)?track.color:'#d64d36';
+    ctx.strokeStyle=highlight?color+Math.round(255*HIGHLIGHTER.opacity).toString(16).padStart(2,'0'):color;
+    ctx.lineWidth=Math.max(1,Math.min(highlight?HIGHLIGHTER.width:20,Number(track.width)||4));
+    ctx.lineCap=highlight?'butt':'round';ctx.lineJoin='round';
     ctx.beginPath();
     let count = 0;
     for (const point of track.points || []) {

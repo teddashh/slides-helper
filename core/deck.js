@@ -3,11 +3,12 @@ import {validateDesign,COMPOSITIONS} from './design.js';
 import {validateIcons} from './icons.js';
 import {validateWorkflow} from './workflow-schema.js';
 /** @typedef {{x:number,y:number,t:number}} DrawingPoint */
-/** @typedef {{color:string,width:number,points:DrawingPoint[]}} Drawing */
+/** @typedef {{color:string,width:number,tool?:"highlighter",points:DrawingPoint[]}} Drawing */
 /** @typedef {'title'|'bullets'|'split'|'quote'|'section'} Layout */
 /** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string,photo?:any,regions?:any[],lockedRegions?:number,design?:any,icons?:any[],sections?:any[]}} Slide */
 /** @typedef {{schemaVersion:1,id:string,title:string,theme:string,brand?:any,revision:number,slides:Slide[],workflow?:any,finalized?:boolean}} Deck */
 export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000, deckBytes:20*1024*1024});
+export const HIGHLIGHTER = Object.freeze({color:'#ffdf27',width:32,opacity:.4});
 export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
 
@@ -37,7 +38,8 @@ function drawings(value) {
     if (typeof stroke.color!=='string' || !/^#[0-9a-f]{6}$/i.test(stroke.color)) throw new ValidationError('Drawing color must be a six-digit hex color');
     if (!Array.isArray(stroke.points) || !stroke.points.length || (count+=stroke.points.length)>LIMITS.points) throw new ValidationError('Invalid drawing points');
     let previous=-1;
-    return {color:stroke.color,width:number(stroke.width,'Drawing width',1,20),points:stroke.points.map(point=>{
+    const highlighter=stroke.tool==='highlighter';
+    return {...(highlighter?{tool:stroke.tool}:{}),color:stroke.color,width:number(stroke.width,'Drawing width',1,highlighter?HIGHLIGHTER.width:20),points:stroke.points.map(point=>{
       requireObject(point,'Point');
       const t=number(point.t,'Point time',0,1800000);
       if(t<previous) throw new ValidationError('Drawing times must increase');
