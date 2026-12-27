@@ -1,6 +1,13 @@
 import {readFile,readdir,stat} from 'node:fs/promises';
 import path from 'node:path';
+import assert from 'node:assert/strict';
+import icons from '../core/assets/icon-data.js';
+import publishedIcons from '../dist/core/assets/icon-data.js';
 const root=path.resolve('dist');
+// Exercise the lazy module exactly as the static UI and PowerPoint worker load it.
+assert.deepEqual(publishedIcons,icons,'Published icons differ from source');
+const vectors='core/assets/icon-data.js';
+assert((await stat(path.join(root,vectors))).size<(await stat(vectors)).size/2,'Static icons exceed half the source size');
 let checked=0;
 async function visit(directory){
  for(const entry of await readdir(directory,{withFileTypes:true})){
