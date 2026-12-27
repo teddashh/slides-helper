@@ -62,3 +62,12 @@ test('reject stale or ambiguous choices and enforce the editable workflow limit'
  source.slides=Array.from({length:31},(_,i)=>createSlide(String(i)));
  assert.throws(()=>createEdition(source,{...request,pages:source.slides.map((_,i)=>i+1)}));
 });
+
+test('follow the locked font sizes and retain the source layout if a reflow would clip text',()=>{
+ const source=project();
+ source.brand={name:'Paper',theme:'ink',background:'#FFFFFF',foreground:'#113355',accent:'#009988',font:'Arial',titlePt:24,bodyPt:36,captionPt:10};
+ source.slides[5].body='簡報檔定稿之前先確認所有文字\n第二';
+ const copy=createEdition(source,{...request,purpose:'training'});
+ assert.deepEqual(copy.brand,source.brand);
+ assert.deepEqual(copy.slides[0],source.slides[5]);
+});

@@ -1,4 +1,5 @@
 import {LIMITS,validateDeck} from './deck.js';
+import {brandTheme} from './brand.js';
 import {composeSlide,reviewDesign,sameProofContent} from './design.js';
 import {adoptWorkflow} from './workflow.js';
 import {WORKFLOW_LIMITS,WorkflowError} from './workflow-schema.js';
@@ -30,15 +31,16 @@ export function suggestPages(slides,purpose,count){
 }
 
 // Limit reflow to plain text. Positioned art, speaker ink and native data depend on geometry.
-export function editionSlide(slide,purpose,format){
+export function editionSlide(slide,purpose,format,brand){
  if(format==='original'||slide.image||slide.photo||slide.regions?.length||slide.drawings.length||slide.icons?.length||
    slide.design?.image||slide.design?.nativeData||!['bullets','split'].includes(slide.layout))return slide;
  const composition=profile(purpose).layout;
- const before=composeSlide(slide),{items}=before.source;
+ const theme=brandTheme({},brand);
+ const before=composeSlide(slide,theme),{items}=before.source;
  if(!['editorial','comparison'].includes(before.composition)||before.composition===composition||
     items.length<2||items.length>5||items.some(item=>item.icon||item.value!==undefined))return slide;
  const candidate={...slide,layout:composition==='comparison'?'split':'bullets',design:{...before.source,composition}};
- const after=composeSlide(candidate);
+ const after=composeSlide(candidate,theme);
  return reviewDesign(after).pass&&sameProofContent(before,after)?candidate:slide;
 }
 
@@ -57,7 +59,7 @@ export function createEdition(value,{audience,purpose,pages,format='adapt'}){
  // Start review afresh. Omitted pages must not be recoverable via proposals, versions or raw sources.
  const {workflow,...base}=source;
  delete base.finalized;
- const slides=pages.map(page=>editionSlide(source.slides[page-1],purpose,format));
+ const slides=pages.map(page=>editionSlide(source.slides[page-1],purpose,format,source.brand));
  const copy=adoptWorkflow({...base,slides,id:crypto.randomUUID(),revision:0,title:editionTitle(source.title,audience)});
  const input=copy.workflow.input;
  Object.assign(input,{audience:audience.trim(),purpose});
