@@ -49,3 +49,35 @@ test('the published demo fits phone, tablet and desktop, and downloads through t
  const zip=await JSZip.loadAsync(await readFile(await(await file).path()));
  expect(zip.file(/^ppt\/media\/.+wav$/)).toHaveLength(3);
 });
+
+test('AI case has synchronized narration, independent brand download and native working copy',async({page})=>{
+ await page.goto('http://127.0.0.1:4174/dist/');
+ await page.locator('#ai-example').click({timeout:3000});
+ await expect(page.locator('#ai-number')).toHaveText('1 / 8');
+ await expect(page.locator('#ai-scene')).toContainText('AI 客服');
+ await page.locator('#ai-play').click();
+ await page.locator('#ai-next').click();
+ await expect(page.locator('#ai-number')).toHaveText('2 / 8');
+ await page.locator('#folio-play').click();
+ await expect(page.locator('#ai-play')).toContainText('Resume');
+ await page.locator('#ai-prev').click();
+ await expect(page.locator('#ai-number')).toHaveText('1 / 8');
+ for(const type of ['pptx','editable']){
+  const file=page.waitForEvent('download');
+  await page.locator('#ai-'+type).click();
+  const result=await file;
+  const zip=await JSZip.loadAsync(await readFile(await result.path()),{checkCRC32:true});
+  expect(zip.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(8);
+  expect(zip.file(/^ppt\/media\/.+\.wav$/)).toHaveLength(type==='pptx'?8:0);
+  if(type==='editable'){
+   expect(zip.file(/^ppt\/charts\/chart\d+.xml$/)).toHaveLength(1);
+   expect(await zip.file('ppt/slides/slide4.xml').async('string')).toContain('<a:tbl>');
+  }else for(let i=1;i<=8;i++){
+   const wav=await zip.file('ppt/media/narration-'+i+'.wav').async('nodebuffer');
+   expect(wav.equals(await readFile('public/showcase/ai/'+i+'.wav'))).toBe(true);
+  }
+ }
+ await page.locator('#ai-edit').click();
+ await expect(page.locator('#slide-title')).toHaveValue(/該全面上線/);
+ await expect(page.locator('#brand-open')).toContainText('OrgSlave');
+});

@@ -3,11 +3,35 @@
 <body><header class="masthead"><a class="brand" href="./"><span class="brand-mark">簡</span>簡報小幫手</a><a class="quiet" href="./">開啟簡報 / Open app</a></header>
 <main id="main"><section id="library">
 <p class="eyebrow">MATERIAL · OUTLINE · DESIGN · REVIEW · PRESENT</p>
-<h1>改了一個數字，<br>其他頁照舊。</h1>
-<p lang="en">Change one figure. Keep the brand, the artwork and the rest of the deck.</p>
+<h1>先聽簡報，再動手改。</h1>
+<p lang="en">Listen to the presentation, then edit a copy with the same brand and artwork.</p>
 <p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、語音合成及選用雲端連接器由本機伺服器執行。</p>
 <p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
-<section id="folio" aria-labelledby="folio-title">
+<section id="ai" class="showcase" aria-labelledby="ai-title">
+ <div>
+  <div class="folio-stage"><div id="ai-scene" class="slide-frame"></div><canvas aria-hidden="true" width="1280" height="720" id="ai-ink"></canvas></div>
+  <div class="folio-caption"><span id="ai-number"></span><span id="ai-script" aria-live="polite"></span></div>
+ </div>
+ <div>
+  <h2 id="ai-title">AI 客服，該全面上線嗎？</h2>
+  <p>試聽 56 秒的決策簡報。從 1,000 件模擬工單追到第七天，算出什麼時候省下的錢會歸零。第 3 頁可改圖表，第 4、6 頁可改表格。</p>
+  <p lang="en">Should we expand AI support? Follow 1,000 simulated cases for seven days. Edit the chart on slide 3 and the cost tables on slides 4 and 6.</p>
+  <div class="folio-actions">
+   <button class="quiet" id="ai-prev" disabled aria-label="上一頁 / Previous slide">←</button>
+   <button class="primary" id="ai-play" disabled>播放 / Play</button>
+   <button class="quiet" id="ai-next" disabled aria-label="下一頁 / Next slide">→</button>
+  </div>
+  <div class="folio-actions">
+   <a class="quiet" href="./#ai" id="ai-edit">編輯副本 / Edit a copy</a>
+   <button id="ai-pptx" disabled>有聲簡報 / Narrated PPTX</button>
+   <button id="ai-editable" disabled>可編輯圖表 / Native chart PPTX</button>
+  </div>
+  <p class="small"><a href="./showcase/ai/project.json" download="AI-support.json">下載原稿 / Project JSON</a> · <a href="./showcase/ai/brand.json" download="OrgSlave-brand.json">下載品牌檔 / Brand JSON</a></p>
+  <div id="ai-message" role="status"></div>
+  <p class="small">模擬試算，非企業實績。視覺參考 <a href="https://orgslave.com/">orgslave.com</a>，旁白以 Kokoro 合成。<br>Sample figures and synthetic Mandarin narration. The editable deck retains native Office data.</p>
+ </div>
+</section>
+<section id="folio" class="showcase" aria-labelledby="folio-title">
  <div>
   <div class="folio-stage"><div id="folio-scene" class="slide-frame"></div><canvas aria-hidden="true" width="1280" height="720" id="folio-ink"></canvas></div>
   <div class="folio-caption"><span id="folio-number"></span><span id="folio-script" aria-live="polite"></span></div>
@@ -17,15 +41,23 @@
   <p>按播放，聽 9 秒。第二頁會依序標出「河畔」和「25%」。按「編輯副本」，把 25% 改成 28%，再錄那一頁。</p>
   <p lang="en">Play the 9-second demo. On slide two, watch the pen move from the branch name to 25%. Open a copy, change the figure and record the new line in your own voice.</p>
   <div class="folio-actions">
+   <button class="quiet" id="folio-prev" disabled aria-label="上一頁 / Previous slide">←</button>
    <button class="primary" id="folio-play" disabled>播放 / Play</button>
-   <a class="quiet" href="./#folio" id="folio-edit">編輯副本 / Edit a copy</a>
-   <button id="folio-pptx" disabled>下載有聲簡報 / Narrated PPTX</button>
+   <button class="quiet" id="folio-next" disabled aria-label="下一頁 / Next slide">→</button>
   </div>
-  <p class="small"><a href="./showcase/folio.json" download="Folio.json">下載原稿 / Project JSON</a> · <a href="https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx">可編輯圖表 / Native chart PPTX</a></p>
+  <div class="folio-actions">
+   <a class="quiet" href="./#folio" id="folio-edit">編輯副本 / Edit a copy</a>
+   <button id="folio-pptx" disabled>有聲簡報 / Narrated PPTX</button>
+   <button id="folio-editable" disabled>可編輯圖表 / Native chart PPTX</button>
+  </div>
+  <p class="small"><a href="./showcase/folio.json" download="Folio.json">下載原稿 / Project JSON</a></p>
   <div id="folio-message" role="status"></div>
-  <p class="small">虛構書站資料，中文示範使用 eSpeak NG 合成。副本含講稿，音訊隨有聲版提供。<br>Fictional data and synthetic Mandarin speech. The editable copy includes notes. The narrated file includes the audio.</p>
+  <p class="small">虛構書站資料，中文示範使用 Kokoro 合成。可編輯版含講稿與原生圖表，有聲版按旁白逐頁播放畫記。<br>Fictional data and synthetic Mandarin speech. The editable copy includes notes. The narrated file includes the audio.</p>
  </div>
 </section>
+<h2 id="brand-guide">帶入公司範本 / Use your own brand</h2>
+<p>在<a href="./">首頁</a>選「匯入公司範本」，載入 PPTX、POTX、THMX 或品牌 JSON。核對第一份母片的色票、字型、標誌與背景，補上缺少的字級，按「套用並鎖定全篇」。已經有草稿時，按畫布的「設定品牌規範」。</p>
+<p lang="en">Choose Import company template on the home page. Review the first master, adjust missing values, then apply and lock. PowerPoint theme extraction runs locally and does not reproduce every layout or effect.</p>
 <h2>明天換一批聽眾，今天怎麼改？ / A different audience tomorrow</h2>
 <ol>
 <li><strong>先確認規範 / Check the brand</strong><p>按「編輯副本」，開啟「已鎖定 · FOLIO」，檢查標誌原圖、色碼和三種字級。取消即可保留原樣。要給另一份簡報沿用，可下載品牌檔，在另一份的品牌規範載入。</p><p lang="en">Edit a copy and inspect Locked · FOLIO. Save the brand file to reuse the artwork, palette and point sizes. Install the font on the presenting device.</p></li>

@@ -1023,10 +1023,11 @@ async function init() {
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
   }
   try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
-  if(location.hash==='#folio'&&!deck){
+  const sampleURL=location.hash==='#ai'?'./showcase/ai/project.json':location.hash==='#folio'?'./showcase/folio.json':null;
+  if(sampleURL&&!deck){
     history.replaceState(null,'',location.pathname+location.search);
     try{
-      const response=await fetch('./showcase/folio.json',{signal:AbortSignal.timeout(15000)});
+      const response=await fetch(sampleURL,{signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw new Error();
       const sample=validateDeck(await response.json());
       if(!deck&&!$('library').hidden){
