@@ -1,3 +1,5 @@
+import {setupEditions} from './editions.js';
+import {setupPageHistory} from './page-history.js';
 import {setupLiveVoice} from './live-voice.js';
 import {openVoiceStudio} from './voice-studio.js';
 import {setupQuickStart} from './quick-start.js';
@@ -141,6 +143,7 @@ async function drainDeckWrites() {
       if (!library[key]) continue;
       activeWrite = {id:key, token:library[key].writeId};
       const result = await saveDeckRecord(documents, clone(library[key]), t('conflictSuffix'));
+      if (result.historySkipped) toast(language==='zh'?'簡報已儲存，裝置空間不足，未保留此頁改版紀錄。':'Deck saved. Insufficient storage for slide history.');
       if (result.conflict) {
         const latest = library[key] || result.entry;
         const newId = result.entry.deck.id;
@@ -412,7 +415,7 @@ function renderEditor() {
       if (!inputUndoTimer) remember();
       clearTimeout(inputUndoTimer);
       inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700);
-      if (deck.workflow && !pendingSlideBase) pendingSlideBase = clone(deck);
+      if (!pendingSlideBase) pendingSlideBase = clone(deck);
       deck.slides[selected] = next;
       scheduleSave();
       renderPreview();
@@ -740,7 +743,7 @@ function wire() {
       }
       if (key === 'body' && currentSlide().design?.nativeData) return;
       if (!inputUndoTimer) remember(); clearTimeout(inputUndoTimer); inputUndoTimer = window.setTimeout(() => { inputUndoTimer = 0; }, 700);
-      if (deck.workflow && !pendingSlideBase) pendingSlideBase = clone(deck);
+      if (!pendingSlideBase) pendingSlideBase = clone(deck);
       if (deck.workflow) deck.workflow.variants = [];
       currentSlide()[key] = inputValue(event); if (key === 'body') Object.assign(currentSlide(), updateSlideBody(currentSlide(), inputValue(event)));
       scheduleSave(); renderPreview();
@@ -926,7 +929,9 @@ async function init() {
   themes = resources[0].status === 'fulfilled' && Array.isArray(resources[0].value) ? resources[0].value : [safeTheme()];
   examples = resources[1].status === 'fulfilled' && Array.isArray(resources[1].value) ? resources[1].value : [];
   addHistoryControls();
+  const pageHistory=setupPageHistory({database:documents,getDeck:currentDeck,getTheme:currentTheme,getSelected:()=>selected,getLanguage:()=>language,waitForSave:()=>deckWrites,restore:(slides,index)=>commitSlides(slides,index,{full:true}),notify:toast});
   slideExportUI = setupSlideExport({getDeck:currentDeck,getSelected:()=>selected,powerPointBlob,download,filename,available:()=>STATIC_MODE||serverAvailable,notify:toast,getLanguage:()=>language});
+  setupEditions({getDeck:currentDeck,getLanguage:()=>language,getTheme:currentTheme,onCreate:candidate=>{openDeck(candidate);return saveLocal();},notify:toast});
   liveVoice=setupLiveVoice({
     db:documents,tr:(zh,en)=>language==='zh'?zh:en,canvas:$('drawing'),announce:broadcast,
     reset:()=>{stopSpeech();rehearsalUI.stop();cancelAnimationFrame(replayFrame);finishTrack();recording=false;drawingEnabled=false;updateDrawingControls();},
@@ -942,7 +947,7 @@ async function init() {
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
   const freeAI = externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
-  workflowUI = setupWorkflow({ quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
+  workflowUI = setupWorkflow({ pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },
