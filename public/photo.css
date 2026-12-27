@@ -1,0 +1,18 @@
+#photo-dialog{max-width:clamp(560px,calc(177dvh - 582px),900px)}
+#photo-dialog h2{margin:0 0 var(--s4)}
+#photo-preview.movable{cursor:move;touch-action:none;user-select:none}
+#photo-preview [data-asset=photo]{outline:2px dashed var(--accent)}
+#photo-dialog p{margin:var(--s3) 0}
+#photo-error{color:var(--accent)}
+.photo-controls{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:var(--s3)}
+.photo-controls label{margin:0;min-width:0}
+.photo-controls input{min-width:0;width:100%;min-height:44px;accent-color:var(--accent)}
+.photo-controls output{line-height:44px;font-variant-numeric:tabular-nums}
+#photo-remove{margin-right:auto;color:var(--accent)}
+#photo-dialog .dialog-actions{position:sticky;bottom:0;flex-wrap:wrap;background:var(--paper);padding-top:var(--s2)}
+@media(max-width:700px){
+ #photo-dialog{padding:var(--s4)}
+ .photo-controls{grid-template-columns:minmax(0,1fr) auto}
+ .photo-controls label:first-child{grid-column:1/-1}
+ #photo-dialog button{min-height:44px;padding-inline:var(--s2)}
+}
