@@ -104,3 +104,46 @@ test('a missing soundtrack still opens an editable deck without a partial set of
  await page.click('#review-deck');await page.click('#workflow-finalize');await page.click('#voice-open');
  await expect(page.locator('#voice-status')).toHaveText('尚未錄音');
 });
+
+test('three casts are credited and the office short plays and exports its original film stills and voice',async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await page.goto('http://127.0.0.1:4174/dist/');
+ await page.locator('#cinema-example').click({timeout:2500});
+ await expect(page.locator('.showcase')).toHaveCount(3);
+ await expect(page.locator('#ai')).toContainText('自訓');
+ await expect(page.locator('#cinema')).toContainText('Gemini');
+ await expect(page.locator('#cinema')).toContainText('Grok');
+ await expect(page.locator('#folio')).toContainText('免費');
+ await expect(page.locator('#cinema-number')).toHaveText('1 / 3');
+ for(const w of [375,768,1440]){
+  await page.setViewportSize({width:w,height:850});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ }
+ await page.click('#cinema-play');
+ for(const [i,phrase] of ['先開單','被扣兩次','真人確認退款'].entries()){
+  await expect(page.locator('#cinema-script')).toContainText(phrase,{timeout:10000});
+  await expect(page.locator('#cinema-scene')).toContainText(phrase);
+  await expect(page.locator('#cinema-number')).toHaveText((i+1)+' / 3');
+ }
+ await expect(page.locator('#cinema-play')).toContainText('Replay',{timeout:10000});
+ for(const version of ['pptx','editable']){
+  const download=page.waitForEvent('download');
+  await page.click('#cinema-'+version);
+  const zip=await JSZip.loadAsync(await readFile(await(await download).path()),{checkCRC32:true});
+  expect(zip.file(/^ppt\/media\/.*wav$/)).toHaveLength(version==='pptx'?3:0);
+  for(let n=1;n<=3;n++){
+   const slide=await zip.file('ppt/slides/slide'+n+'.xml').async('string');
+   expect(slide).toContain('<p:pic>');
+   expect(slide).toContain('<a:t>');
+   if(version==='pptx'){
+    const bytes=await zip.file('ppt/media/narration-'+n+'.wav').async('nodebuffer');
+    expect(bytes.equals(await readFile('public/showcase/cinema/'+n+'.wav'))).toBe(true);
+    expect(slide).toContain('advTm=');
+   }
+  }
+ }
+ await page.click('#cinema-edit');
+ await expect(page.locator('#brand-open')).toContainText('OrgSlave');
+ await expect(page.locator('#slide-title')).toHaveValue(/先開單/);
+ await expect(page.locator('#preview [data-asset="photo"]')).toHaveCount(1);
+});

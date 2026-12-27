@@ -4,6 +4,7 @@ import {voiceKey,voiceSignature,joinTakes} from './core/voice-timeline.js';
 // A URL fragment only selects a known example. Never fetch a location supplied by the visitor.
 export const samples=[
  {id:'ai',folder:'./showcase/ai/',project:'project.json',name:'AI-support'},
+ {id:'cinema',folder:'./showcase/cinema/',project:'project.json',name:'Office-cinema'},
  {id:'folio',folder:'./showcase/',project:'folio.json',name:'Folio'}
 ];
 

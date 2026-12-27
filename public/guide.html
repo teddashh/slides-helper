@@ -13,8 +13,9 @@
   <div class="folio-caption"><span id="ai-number"></span><span id="ai-script" aria-live="polite"></span></div>
  </div>
  <div>
+  <p class="cast">01　自訓聲音 · Gemini 角色 / Fine-tuned voice</p>
   <h2 id="ai-title">AI 客服，該全面上線嗎？</h2>
-  <p>試聽 56 秒的決策簡報。從 1,000 件模擬工單追到第七天，算出什麼時候省下的錢會歸零。第 3 頁可改圖表，第 4、6 頁可改表格。</p>
+  <p>試聽 48 秒的決策簡報。從 1,000 件模擬工單追到第七天，算出什麼時候省下的錢會歸零。第 3 頁可改圖表，第 4、6 頁可改表格。</p>
   <p lang="en">Should we expand AI support? Follow 1,000 simulated cases for seven days. Edit the chart on slide 3 and the cost tables on slides 4 and 6.</p>
   <div class="folio-actions">
    <button class="quiet" id="ai-prev" disabled aria-label="上一頁 / Previous slide">←</button>
@@ -26,9 +27,34 @@
    <button id="ai-pptx" disabled>有聲簡報 / Narrated PPTX</button>
    <button id="ai-editable" disabled>可編輯圖表 / Native chart PPTX</button>
   </div>
-  <p class="small"><a href="./showcase/ai/project.json" download="AI-support.json">下載原稿 / Project JSON</a> · <a href="./showcase/ai/brand.json" download="OrgSlave-brand.json">下載品牌檔 / Brand JSON</a> · <a href="https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave.potx">PowerPoint 範本 / POTX</a></p>
+  <p class="small"><a href="./showcase/ai/project.json" download="AI-support.json">下載原稿 / Project JSON</a> · <a href="./showcase/ai/brand.json" download="OrgSlave-brand.json">下載品牌檔 / Brand JSON</a> · <a href="https://github.com/teddashh/slides-helper/releases/download/v1.5.0/OrgSlave.potx">PowerPoint 範本 / POTX</a></p>
   <div id="ai-message" role="status"></div>
-  <p class="small">模擬試算，非企業實績。視覺參考 <a href="https://orgslave.com/">orgslave.com</a>，旁白以 Kokoro 合成。<br>Sample figures and synthetic Mandarin narration. The editable deck retains native Office data.</p>
+  <p class="small">Web ComfyUI 自訓的 BreezyVoice 角色。模擬試算，封面由 ImageGen 繪製，風格參考<a href="https://orgslave.com/">社畜救星</a>。<br>Local, fine-tuned voice named Gemini. Fictional figures. No Google TTS.</p>
+ </div>
+</section>
+<section id="cinema" class="showcase" aria-labelledby="cinema-title">
+ <div>
+  <div class="folio-stage"><div id="cinema-scene" class="slide-frame"></div><canvas aria-hidden="true" width="1280" height="720" id="cinema-ink"></canvas></div>
+  <div class="folio-caption"><span id="cinema-number"></span><span id="cinema-script" aria-live="polite"></span></div>
+ </div>
+ <div>
+  <p class="cast">02　自訓聲音 · Grok 角色 / Fine-tuned voice</p>
+  <h2 id="cinema-title">兩張收據，一通電話</h2>
+  <p>「同一筆錢扣了兩次，誰能處理？」聽 13 秒的國片小劇場。換掉來電者的台詞，重配第二幕，其他兩幕照常播放。</p>
+  <p lang="en">Two receipts, one call. Change the caller’s line and re-record just the second act of this 13-second office comedy.</p>
+  <div class="folio-actions">
+   <button class="quiet" id="cinema-prev" disabled aria-label="上一頁 / Previous slide">←</button>
+   <button class="primary" id="cinema-play" disabled>播放 / Play</button>
+   <button class="quiet" id="cinema-next" disabled aria-label="下一頁 / Next slide">→</button>
+  </div>
+  <div class="folio-actions">
+   <a class="quiet" href="./#cinema" id="cinema-edit">編輯副本 / Edit a copy</a>
+   <button id="cinema-pptx" disabled>有聲簡報 / Narrated PPTX</button>
+   <button id="cinema-editable" disabled>可編輯簡報 / Editable PPTX</button>
+  </div>
+  <p class="small"><a href="./showcase/cinema/project.json" download="Office-cinema.json">下載原稿 / Project JSON</a> · <a href="./showcase/cinema/brand.json" download="Office-cinema-brand.json">下載品牌檔 / Brand JSON</a> · <a href="https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.potx">PowerPoint 範本 / POTX</a></p>
+  <div id="cinema-message" role="status"></div>
+  <p class="small">Gemini 透過 agy CLI 編劇，Web ComfyUI 自訓的 BreezyVoice 角色配音。首尾劇照來自<a href="https://orgslave.com/">社畜救星</a>，第二幕由 ImageGen 繪製。<br>Gemini wrote the script. A local voice named Grok performed it. No xAI TTS.</p>
  </div>
 </section>
 <section id="folio" class="showcase" aria-labelledby="folio-title">
@@ -37,6 +63,7 @@
   <div class="folio-caption"><span id="folio-number"></span><span id="folio-script" aria-live="polite"></span></div>
  </div>
  <div>
+  <p class="cast">03　免費配音 · Kokoro / Free local voice</p>
   <h2 id="folio-title">講到哪，畫到哪。</h2>
   <p>按播放，聽 9 秒。第二頁會依序標出「河畔」和「25%」。按「編輯副本」，把 25% 改成 28%，再錄那一頁。</p>
   <p lang="en">Play the 9-second demo. On slide two, watch the pen move from the branch name to 25%. Open a copy, change the figure and record the new line in your own voice.</p>
@@ -55,6 +82,10 @@
   <p class="small">虛構書站資料，中文示範使用 Kokoro 合成。可編輯版含講稿與原生圖表，有聲版按旁白逐頁播放畫記。<br>Fictional data and synthetic Mandarin speech. The editable copy includes notes. The narrated file includes the audio.</p>
  </div>
 </section>
+<h2 id="voice-guide">換成你的聲音 / Make it your own</h2>
+<p>「編輯副本」會把原配音和螢光筆一起存到這台裝置。改完簡報並定稿，開啟「我的聲音與畫記」錄音、匯入音檔，或只重配有變更的頁面。公開展示不收金鑰。</p>
+<p>使用本機版，或管理員已開放個人金鑰的 HTTPS 工作台，在「雲端配音」選 Gemini 或 Grok，設定 AI 金鑰與聲線，確認用量後配這一段或補齊缺少的配音。服務商可能收費，示範中的自訓角色不隨金鑰提供。</p>
+<p lang="en">Editing a copy preserves its audio and ink on this device. Finalize, then record or import a take in Voice Studio. On a local server or an enabled HTTPS workspace, Cloud speech can use your own Gemini or Grok key after cost confirmation. The custom demo voices are separate. Public Pages accepts no keys.</p>
 <h2 id="brand-guide">帶入公司範本 / Use your own brand</h2>
 <p>在<a href="./">首頁</a>選「匯入公司範本」，載入 PPTX、POTX、THMX 或品牌 JSON。核對第一份母片的色票、字型、標誌與背景，補上缺少的字級，按「套用並鎖定全篇」。已經有草稿時，按畫布的「設定品牌規範」。</p>
 <p lang="en">Choose Import company template on the home page. Review the first master, adjust missing values, then apply and lock. PowerPoint theme extraction runs locally and does not reproduce every layout or effect.</p>
