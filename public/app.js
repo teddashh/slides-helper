@@ -1,3 +1,5 @@
+import {openBrand} from './brand.js';
+import {brandTheme} from './core/brand.js';
 import {openPhoto} from './photo.js';
 import {setupEditions} from './editions.js';
 import {setupPageHistory} from './page-history.js';
@@ -7,7 +9,7 @@ import {setupQuickStart} from './quick-start.js';
 import {chooseImportMode,regionEditor} from './regions.js';
 import {canvasLayouts,compareCanvasLayouts,fillLayoutSelect,fixedLayout} from './editor-layouts.js';
 import {updateSlideBody} from './core/design.js';
-import {isFinalized, reopenWorkflow, replaceWorkflowSlides, updateSpeaker} from './core/workflow.js';
+import {isFinalized, reviewDeck, reopenWorkflow, replaceWorkflowSlides, updateSpeaker} from './core/workflow.js';
 import { createDeck, validateDeck, fromMarkdown } from './core/deck.js';
 import { openBriefStore, checkpointDecks, recoverDecks, openDocumentStore, readDocument, writeDocument, readDeckRecords, saveDeckRecord, deleteDeckRecord } from './storage.js';
 import { setupSlideExport } from './studio-tools.js';
@@ -188,7 +190,19 @@ function toast(message) {
 function element(tag, text, className) {
   const el = document.createElement(tag); if (text != null) el.textContent = text; if (className) el.className = className; return el;
 }
-function currentTheme() { return themes.find(item => item.id === deck?.theme) || themes[0] || safeTheme(); }
+function currentTheme() {
+  return brandTheme(themes.find(item => item.id === deck?.theme) || themes[0] || safeTheme(),deck?.brand);
+}
+function editBrand(index,after=()=>{}) {
+  const source=currentDeck();
+  if(!source||isFinalized(source))return;
+  openBrand({deck:source,index,theme:currentTheme(),themes,language,download,save:brand=>{
+    if(source!==deck||isFinalized(deck))return false;
+    let next=validateDeck({...source,brand});
+    if(next.workflow?.stage==='design')next=reviewDeck(next);
+    remember();deck=next;saveLocal();renderEditor();after();return true;
+  }});
+}
 function currentSlide() { return deck?.slides[selected]; }
 /** @param {Event} event */
 function inputValue(event) { const target = event.target; return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement ? target.value : ''; }
@@ -406,6 +420,9 @@ function renderEditor() {
   $('server-versions').replaceChildren();
   $('deck-title').value = deck.title; $('slide-title').value = slide.title; $('slide-body').value = slide.body; $('slide-notes').value = slide.notes;
   $('photo-open').textContent=slide.photo?(language==='zh'?'移動或替換圖片':'Move or replace photo'):(language==='zh'?'加入圖片':'Add photo');
+  $('brand-open').dataset.locked=String(Boolean(deck.brand));
+  $('brand-open').textContent=deck.brand?(language==='zh'?'已鎖定 · ':'Locked · ')+deck.brand.name:(language==='zh'?'設定品牌規範':'Brand standards');
+  $('theme').disabled=Boolean(deck.brand);
   $('theme').value = deck.theme; $('duration').value = slide.duration;
   $('sync-deck').title = serverAvailable ? '' : t('serverNeeded');
   renderPreview(); updateUndo(); renderHistory();
@@ -763,7 +780,8 @@ function wire() {
   }
   $('deck-title').addEventListener('input', event => { flushSlideEdit(); deck.title = inputValue(event); scheduleSave(); renderPreview(); });
   $('photo-open').onclick=()=>editPhoto(selected);
-  $('theme').addEventListener('change', event => { remember(); deck.theme = inputValue(event); saveLocal(); renderPreview(); });
+  $('brand-open').onclick=()=>editBrand(selected);
+  $('theme').addEventListener('change', event => { if(deck.brand||isFinalized(deck))return; remember(); deck.theme = inputValue(event); saveLocal(); renderPreview(); });
   $('layout').addEventListener('focus', () => {
     fillLayoutSelect($('layout'), currentSlide(), language, canvasLayouts(deck, selected, currentTheme()));
   });
@@ -901,9 +919,9 @@ async function initAudience() {
     }
     if (data?.type !== 'slide') return;
     if (data.ended) { activeId=null;tracks=[];waiting.hidden = false; stage.hidden = true; return; }
-    try { const safe = validateDeck({ schemaVersion: 1, id: 'audience', title: data.title, theme: data.theme?.id || 'editorial', revision: 0, slides: [data.slide] });
+    try { const safe = validateDeck({ schemaVersion: 1, id: 'audience', title: data.title, theme: data.theme?.id || 'editorial', brand:data.theme?.brand, revision: 0, slides: [data.slide] });
       activeId=safe.slides[0].id;tracks=safe.slides[0].drawings;
-      renderSlide(slide, safe.slides[0], data.theme, data.index, data.total, safe.title); drawTracks(canvas, safe.slides[0].drawings, data.until ?? Infinity); waiting.hidden = true; stage.hidden = false;
+      renderSlide(slide, safe.slides[0], brandTheme(data.theme,safe.brand), data.index, data.total, safe.title); drawTracks(canvas, safe.slides[0].drawings, data.until ?? Infinity); waiting.hidden = true; stage.hidden = false;
     } catch { /* Ignore malformed same-origin window messages. */ }
   };
   channel.postMessage({ type: 'ready' });
@@ -960,7 +978,7 @@ async function init() {
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
   const freeAI = externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
-  workflowUI = setupWorkflow({ editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
+  workflowUI = setupWorkflow({ editBrand,editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },

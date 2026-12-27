@@ -15,7 +15,7 @@ import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({editPhoto,pageHistory,quickStart,openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
+export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -382,7 +382,7 @@ export function setupWorkflow({editPhoto,pageHistory,quickStart,openExport,getLi
    ['evidence','architecture',tr('證據比較','Evidence first'),tr('並列觀點，使用原始數據繪製圖表。','Compare ideas side by side. Chart only supplied values.')],
    ['diagram','bauhaus',tr('圖解路徑','Visual sequence'),tr('用圖示整理概念，依步驟說明關係。','Group concepts with icons and connect steps with diagrams.')]
   ].map(([id,themeId,name,description])=>{
-   const theme=getThemes().find(item=>item.id===themeId)||getTheme();
+   const theme=source.brand?getTheme():getThemes().find(item=>item.id===themeId)||getTheme();
    const plan=chooseDirection(source,id,theme.id);
    return {id,name,description,theme,plan,preview:approveOutline(plan),refs:planReferences(plan.workflow.outline,id)};
   });
@@ -638,7 +638,9 @@ export function setupWorkflow({editPhoto,pageHistory,quickStart,openExport,getLi
   const d=getDeck(),w=d.workflow;designIndex=Math.min(designIndex,d.slides.length-1);const slide=d.slides[designIndex];
   if(w.stage==='ready'){panel.append(button(tr('重新開啟設計','Reopen design'),()=>apply(reopenWorkflow(getDeck()))));return;}
   const heading=make('div','','studio-head design-heading'),toolbar=make('div','','workflow-actions');
-  const choose=button(tr('風格 · ','Theme · ')+themeName(getTheme(),getLanguage()),styleGallery);choose.id='studio-theme';
+  const showBrand=()=>{flushEdits();editBrand(designIndex,render);};
+  const choose=button((d.brand?tr('已鎖定 · ','Locked · '):tr('風格 · ','Theme · '))+themeName(getTheme(),getLanguage()),d.brand?showBrand:styleGallery);choose.id='studio-theme';
+  if(!d.brand){const identity=button(tr('品牌規範','Brand standards'),showBrand);identity.id='studio-brand';toolbar.append(identity);}
   const zoom=button(tr('預覽簡報','Preview slides'),showDraft);zoom.id='design-preview';
   const review=button(tr('檢查品質並準備交付','Review and prepare delivery'),()=>{flushEdits();view='review';render();window.scrollTo(0,0);},'primary');
   const lead=make('div','','design-lead');
@@ -747,7 +749,7 @@ export function setupWorkflow({editPhoto,pageHistory,quickStart,openExport,getLi
   renderSlide(preview,slide,getTheme(),designIndex,d.slides.length,d.title,bindText);
   function edited(){
    queueEdit(save);
-   versionState.textContent=tr('目前修改尚未儲存為版本','Current changes have no saved version');
+   versionState.textContent=tr('目前修改尚未手動儲存為版本','Current changes have no manual snapshot');
    cancelAnimationFrame(frame);
    frame=requestAnimationFrame(()=>{
     if(!preview.isConnected||!active)return;
@@ -763,7 +765,7 @@ export function setupWorkflow({editPhoto,pageHistory,quickStart,openExport,getLi
   const picture=button(slide.photo?tr('移動或替換圖片','Move or replace photo'):tr('加入圖片','Add photo'),()=>{flushEdits();editPhoto(designIndex,render);});
   picture.id='studio-photo';actions.append(picture);
   const canvas=button(tr('開啟畫布與圖示素材庫','Open canvas and icon library'),()=>{apply(save());close();selectSlide(designIndex);});canvas.id='design-open-canvas';toolbar.append(choose,canvas,zoom,review);body.append(actions);
-  const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未儲存為版本','Current changes have no saved version'),'small');versionState.id='slide-version-state';body.append(versionState);
+  const lastVersion=w.versions?.[slide.id]?.at(-1);const versionState=make('p',lastVersion&&JSON.stringify(lastVersion.slide)===JSON.stringify(slide)?tr('目前內容已有版本快照','Current content has a saved version'):tr('目前修改尚未手動儲存為版本','Current changes have no manual snapshot'),'small');versionState.id='slide-version-state';body.append(versionState);
   const versions=make('select');versions.id='slide-version-select';versions.ariaLabel=tr('此頁版本','Slide version');for(const v of w.versions?.[slide.id]||[]){const o=make('option',v.label||v.id);o.value=v.id;versions.append(o);}body.append(versions,button(tr('還原此頁版本','Restore slide version'),()=>apply(restoreSlideVersion(getDeck(),designIndex,versions.value))));
   const settings=make('aside','','redesign-panel');settings.append(make('h3',tr('重新設計這一頁','Redesign this page')));
   if(slide.image){

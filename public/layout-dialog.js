@@ -1,3 +1,4 @@
+import {brandTheme} from './core/brand.js';
 import {layoutTemplate,readTemplate,planWithTemplate} from './core/personal-layouts.js';
 import {approveOutline} from './core/workflow.js';
 import {compositionLabel} from './core/design.js';
@@ -39,7 +40,7 @@ export function compareLayouts({source,library,examples,themes,language,make,tr,
  }
  function preview(template){
   const candidate=planWithTemplate(source,template);
-  const composed=approveOutline(candidate),theme=themes.find(t=>t.id===template.theme);
+  const composed=approveOutline(candidate),theme=brandTheme(themes.find(t=>t.id===template.theme),composed.brand);
   let changed=0;
   for(const [i,slide] of composed.slides.entries()){
    const old=source.workflow.outline[i],layout=slide.design.composition;

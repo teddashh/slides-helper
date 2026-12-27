@@ -1,4 +1,4 @@
-import {raster} from './core/brand.js';
+import {inspectArtwork} from './artwork.js';
 import {renderSlide} from './render.js';
 
 const W=1280,H=720;
@@ -11,10 +11,7 @@ async function original(file){
   reader.onload=()=>resolve(String(reader.result));reader.onerror=reader.onabort=reject;
   reader.readAsDataURL(file);
  });
- const img=new Image();
- img.src=raster(data);
- await img.decode();
- return {image:data,ratio:img.naturalWidth/img.naturalHeight};
+ return {image:data,ratio:await inspectArtwork(data)};
 }
 
 export function openPhoto({slide,theme,index,total,title,language,save}){

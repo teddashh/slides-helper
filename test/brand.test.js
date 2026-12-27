@@ -9,7 +9,7 @@ import {selectExport} from '../core/export-selection.js';
 import {voiceSignature} from '../core/voice-timeline.js';
 import {finalizeWorkflow} from '../core/workflow.js';
 
-const logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+const logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAAYCAYAAACvKj4oAAAAYUlEQVR4AezYMQ4AIAhDUfT+d1YcmboW/IkMJgzQ5+SOiDO44i2Y+809LNjdFkEEzRPgiZoDyfEQlBGZNyBoDiTHQ1BGZN6AoDmQHA/BElHDC4IN0crIXwiuXHlqzf9VuwAAAP//b5oS2AAAAAZJREFUAwBXaDcxZ6Vm4wAAAABJRU5ErkJggg==';
 const profile={name:'Paper',theme:'ink',background:'#FFFFFF',foreground:'#113355',accent:'#009988',font:'微軟正黑體',titlePt:30,bodyPt:16,captionPt:10,logo};
 test('locked artwork, colors and point sizes survive edits, range export and native PPTX',async()=>{
  const d=createDeck('本季報告');d.brand=profile;d.slides.push({...createSlide('下一步'),body:'五個據點'});
@@ -45,7 +45,7 @@ test('reject invalid kits and flag overflow without changing brand sizes',()=>{
 test('repositioning a photo preserves editable text, plate and identity, including range export',async()=>{
  const deck=createDeck('原始標題');
  deck.brand=profile;
- const slide=deck.slides[0],photo={image:logo,x:400,y:180,w:240,h:240};
+ const slide=deck.slides[0],photo={image:logo,x:400,y:180,w:224,h:96};
  slide.photo=photo;
  const selected=selectExport(deck,'1');
  assert.deepEqual(selected.slides[0].photo,photo);
@@ -60,7 +60,7 @@ test('repositioning a photo preserves editable text, plate and identity, includi
  const sig=await voiceSignature(deck,slide);
  slide.photo.x=412;
  assert.notEqual(sig,await voiceSignature(deck,slide));
- for(const invalid of [{x:-1},{y:640},{h:0},{w:NaN},{image:'javascript:alert()'}]){
+ for(const invalid of [{x:-1},{y:650},{h:0},{w:NaN},{image:'javascript:alert()'}]){
   slide.photo={...photo,...invalid};assert.throws(()=>validateDeck(deck),/photo/i);
  }
 });

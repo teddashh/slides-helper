@@ -47,6 +47,6 @@ export function planWithTemplate(draft,template){
   return plan.pinned||!fits(plan,layout)?plan:{...plan,layout};
  });
  const next=updateOutline(draft,{slides});
- next.theme=template.theme;
+ next.theme=next.brand?.theme||template.theme;
  return next;
 }
