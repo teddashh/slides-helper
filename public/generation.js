@@ -45,15 +45,13 @@ export async function* generationEvents(body) {
   }
 }
 
-/** Free-model generation UI. API credentials stay in this dialog's memory. */
-export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onComplete, beforeRevise, notify, available, staticMode }) {
+export function setupGeneration({ aiSettings,onWorkflow, translate, getDeck, getTheme, onComplete, beforeRevise, notify, available }) {
   const t = translate;
   const make = (tag, key, className = '') => { const node = document.createElement(tag); if (key) { node.textContent = t(key); node.dataset.i18n = key; } node.className = className; return node; };
   const dialog = make('dialog'); dialog.id = 'generation-dialog';
   const heading = make('h2', 'aiCreate'); heading.id = 'generation-title';
   const disclosure = make('p', 'aiDisclosure');
-  const keyLabel = make('label'); keyLabel.append(make('span', 'aiKey'));
-  const keyInput = make('input'); keyInput.type = 'password'; keyInput.id = 'generation-key'; keyInput.autocomplete = 'off'; keyInput.spellcheck = false; keyInput.maxLength = 512; keyLabel.append(keyInput);
+  const access = aiSettings.field();
   const promptLabel = make('label'); promptLabel.append(make('span', 'aiPrompt'));
   const prompt = make('textarea'); prompt.id = 'generation-prompt'; prompt.rows = 6; prompt.maxLength = 6000; promptLabel.append(prompt);
   const quota = make('p', null, 'small'); quota.id = 'generation-quota';
@@ -61,7 +59,7 @@ export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onCo
   const actions = make('div', null, 'dialog-actions');
   const cancel = make('button', 'cancel'); cancel.type = 'button'; cancel.id = 'generation-cancel';
   const submit = make('button', 'aiGenerate', 'primary'); submit.type = 'button'; submit.id = 'generation-submit'; actions.append(cancel, submit);
-  dialog.append(heading, disclosure, keyLabel, promptLabel, quota, status, actions); document.body.append(dialog);
+  dialog.append(heading, disclosure, access, promptLabel, quota, status, actions); document.body.append(dialog);
   let revise = false, controller = null, busy = false;
   const quotaText = value => `${t('aiQuota')} ${value.remaining} / ${value.limit}`;
   const open = async editing => {
@@ -71,25 +69,25 @@ export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onCo
     }
     if (!available()) return notify(t('serverNeeded'));
     revise = editing; heading.textContent = t(editing ? 'aiRevise' : 'aiCreate'); status.textContent = ''; prompt.value = '';
-    dialog.showModal(); prompt.focus();
+    aiSettings.sync(); dialog.showModal(); prompt.focus();
     try { const response = await fetch('./api/generation/status', { signal: AbortSignal.timeout(5000) }); if (response.ok) quota.textContent = quotaText(await response.json()); } catch { quota.textContent = t('networkError'); }
   };
   const create = make('button', 'aiCreate', 'quiet'); create.id = 'ai-create'; create.addEventListener('click', () => open(false));
   const edit = make('button', 'aiRevise'); edit.id = 'ai-revise'; edit.addEventListener('click', () => open(true));
   document.querySelector('.intro-actions').append(create); document.querySelector('.editor-actions').append(edit);
-  if (staticMode) { create.disabled = true; edit.disabled = true; create.title = t('serverNeeded'); edit.title = t('serverNeeded'); }
   const close = () => { controller?.abort(); dialog.close(); };
-  cancel.addEventListener('click', close); dialog.addEventListener('cancel', () => controller?.abort()); dialog.addEventListener('close', () => controller?.abort());
+  cancel.addEventListener('click', close); dialog.addEventListener('cancel', () => controller?.abort()); dialog.addEventListener('close', () => { controller?.abort(); aiSettings.sync(); });
   submit.addEventListener('click', async () => {
     if (busy) return;
-    if (!keyInput.value.trim() || !prompt.value.trim()) { status.textContent = t('aiRequired'); return; }
-    busy = true; submit.disabled = true; keyInput.disabled = true; prompt.disabled = true; status.textContent = t('aiWorking');
+    const credentials = aiSettings.credentials();
+    if (!credentials.apiKey || !credentials.model || !prompt.value.trim()) { status.textContent = t('aiRequired'); return; }
+    busy = true; submit.disabled = true; access.inert = true; prompt.disabled = true; status.textContent = t('aiWorking');
     controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), 65000);
     const original = revise ? structuredClone(getDeck()) : null;
-    const payload = { prompt: prompt.value.trim(), apiKey: keyInput.value.trim(), theme: getTheme(), ...(original ? { deck: original } : {}) };
+    const payload = { prompt: prompt.value.trim(), ...credentials, theme: getTheme(), ...(original ? { deck: original } : {}) };
     let completed = false;
     try {
-      const response = await fetch('./api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
+      const response = await fetch('./api/generate', { method: 'POST', redirect:'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
       if (!response.ok) { const error = await response.json(); throw new Error(error.error || t('networkError')); }
       if (!response.body) throw new Error(t('networkError'));
       for await (const {event,data} of generationEvents(response.body)) {
@@ -108,6 +106,6 @@ export function setupGeneration({ onWorkflow, translate, getDeck, getTheme, onCo
       }
       if (!completed) throw new Error(t('aiIncomplete'));
     } catch (error) { if (!completed) status.textContent = error.name === 'AbortError' ? t('aiCancelled') : error.message; }
-    finally { clearTimeout(timeout); controller = null; busy = false; submit.disabled = false; keyInput.disabled = false; prompt.disabled = false; }
+    finally { clearTimeout(timeout); controller = null; busy = false; submit.disabled = false; access.inert = false; prompt.disabled = false; }
   });
 }

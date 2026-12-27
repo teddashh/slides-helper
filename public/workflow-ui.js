@@ -16,7 +16,7 @@ import {captureSlide,captureStoryboard} from './studio-tools.js';
 import {renderSlide,themeName} from './render.js';
 const make=(tag,text='',className='')=>{const n=/** @type {any} */(document.createElement(tag));n.textContent=text;n.className=className;return n;};
 const clone=value=>structuredClone(value);
-export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
+export function setupWorkflow({aiSettings,editBrand,editPhoto,pageHistory,quickStart,openExport,getLibrary,download,getExamples,canRender,briefStore,getThemes,selectSlide,onFinalized,externalServices=true,notebooksEnabled=externalServices,getDeck,getSelected,getTheme,getLanguage,commit,notify,available,iconUI}){
  const panel=make('section','','workflow');panel.id='workflow';panel.hidden=true;document.getElementById('main').append(panel);
  const tr=(zh,en)=>getLanguage()==='zh'?zh:en;
  let planId=null,creating=false,saveDraft=null,draftTimer=0;
@@ -28,7 +28,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   },350);
  }
  let exportController=null,materialController=null,notebookPanel=null;
- let sources=[],busy=false,controller=null,view='material',active=false,referenceImage='',key='';
+ let sources=[],busy=false,controller=null,view='material',active=false,referenceImage='';
  const field=(label,value='',kind='input')=>{const wrap=make('label'),input=make(kind);wrap.append(make('span',label),input);input.value=value;if(kind==='textarea')input.rows=4;return {wrap,input};};
  const button=(label,fn,className='')=>{const b=make('button',label,className);b.type='button';b.addEventListener('click',()=>{try{const r=fn();if(r?.catch)r.catch(e=>notify(e.message));}catch(e){notify(e.message);}});return b;};
  let submitted=null;
@@ -45,7 +45,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
  function apply(next){accept(next);render();}
  function close(){
   flushEdits();
-  key='';referenceImage='';
+  aiSettings?.closeStudio();referenceImage='';
   for(const input of panel.querySelectorAll('input[type=password]'))input.value='';
   iconUI.mount();notebookPanel?.dispose();notebookPanel=null;exportController?.abort();materialController?.abort();controller?.abort();active=false;panel.hidden=true;document.getElementById('editor').hidden=!getDeck();document.getElementById('library').hidden=Boolean(getDeck());}
  function open(fresh=false,reviewOnly=false){if(!fresh&&!reviewOnly&&getDeck()&&!getDeck().workflow)commit(adoptWorkflow(getDeck()));creating=fresh;planId=null;referenceImage='';sources=clone((fresh?briefStore.read()?.sources:getDeck()?.workflow?.input.sources)||[]);designIndex=getSelected();active=true;panel.hidden=false;document.getElementById('editor').hidden=true;document.getElementById('library').hidden=true;view=reviewOnly?'review':fresh?'material':getDeck()?.workflow?.stage==='outline'?'outline':getDeck()?.workflow?'design':'material';render();}
@@ -299,19 +299,16 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   actions.append(local,compact,hint,problem,fit);
   form.after(actions);
   box.insertBefore(make('p',tr('拖放或選取多個 DOCX、XLSX、CSV、TSV、TXT、Markdown、PNG、JPEG。本機版也可讀 PDF、PPTX。每檔 20 MiB，最多 24 份，共 12 萬字元。Excel 讀取儲存值，請先核對日期、幣別與百分比。','Drop or select DOCX, XLSX, CSV, TSV, TXT, Markdown, PNG or JPEG files. PDF and PPTX need the local app. Up to 20 MiB per file, 24 sources and 120,000 characters total. Excel uses stored values. Check dates, currencies and percentages.'),'small'),upload);
-  aiControls('outline',()=>({input:readyInput(),brand:chosen()}),tr('使用免費 AI 策劃大綱','Plan with free AI'));
+  aiControls('outline',()=>({input:readyInput(),brand:chosen()}),tr('使用AI 策劃大綱','Plan with AI'));
  }
  function aiControls(stage,payload,label){
   if(!externalServices)return;
   const box=make('details','','ai-stage');box.append(make('summary',label));
   const disclosure=stage==='review'||stage==='proof'
-   ?tr('伺服器會收到整份專案。送往 OpenRouter 免費模型的內容限於選取頁面的畫面、頁碼和本次指示。修正時會附上本輪問題及版面類型。請檢查畫面上的敏感資訊。','The server receives the project. OpenRouter free models receive the selected page images, page numbers and these instructions. Repairs add current findings and layout type. Check for sensitive information visible on the page.')
-   :tr('本階段的素材與簡報內容可能包含講稿。送出後會交給 OpenRouter 免費模型。改稿會附上目前頁面、相關指示和審查意見，參考設計會附上所選圖片。','OpenRouter free models receive source and slide content for this stage, which can include speaker notes. Redesign includes the current slide, relevant instructions and findings, plus any reference image you select.');
+   ?tr('伺服器會收到整份專案。送往 選定的 AI 服務的內容限於選取頁面的畫面、頁碼和本次指示。修正時會附上本輪問題及版面類型。請檢查畫面上的敏感資訊。','The server receives the project. The selected AI service receives the selected page images, page numbers and these instructions. Repairs add current findings and layout type. Check for sensitive information visible on the page.')
+   :tr('本階段的素材與簡報內容可能包含講稿。送出後會交給 選定的 AI 服務。改稿會附上目前頁面、相關指示和審查意見，參考設計會附上所選圖片。','The selected AI service receives source and slide content for this stage, which can include speaker notes. Redesign includes the current slide, relevant instructions and findings, plus any reference image you select.');
   box.append(make('p',disclosure+tr(' 金鑰隨請求送出，頁面只暫存在記憶體。',' Your key is sent with the request and held in page memory.'),'small'));
-  const credential=field('OpenRouter API key',key);credential.input.type='password';credential.input.autocomplete='off';credential.input.oninput=()=>{
-   key=credential.input.value;
-   for(const input of panel.querySelectorAll('.ai-stage input[type=password]'))if(input!==credential.input)input.value=key;
-  };
+  const access=aiSettings.field(stage);
   const verify=make('input');verify.type='checkbox';verify.id='verify-'+stage;
   const scope=make('select');
   if(stage==='proof'){
@@ -323,7 +320,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
    const row=make('label','','inline-label');row.append(verify,make('span',tr('改完後自動審查 PPTX 成品並修正','Automatically check and repair the exported PowerPoint')));box.append(row);
   }
   if(stage==='proof'||stage==='redesign'||stage==='design'){
-   box.append(make('p',tr('PPTX 審查會傳送選取頁面的成品圖。每頁最多修正兩輪，每輪都會重新輸出及複審。需支援看圖的免費模型，可能有多次請求。','PowerPoint checks send the rendered pages in scope. Up to two repairs per page, each followed by another export and review. Requires a free vision model and may make multiple requests.'),'small'));
+   box.append(make('p',tr('PPTX 審查會傳送選取頁面的成品圖。每頁最多修正兩輪，每輪都會重新輸出及複審。需支援看圖的模型，可能有多次請求。','PowerPoint checks send the rendered pages in scope. Up to two repairs per page, each followed by another export and review. Requires a vision model and may make multiple requests.'),'small'));
   }
   const board=make('input');board.type='checkbox';board.id='storyboard-'+stage;
   if(['design','redesign'].includes(stage)){
@@ -339,7 +336,9 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   const status=make('p','','stage-status');status.role='status';status.id=`stage-status-${stage}`;
   const quota=make('p','','small');
   const submit=button(label,async()=>{
-   if(busy)return;if(!key.trim())throw new Error(tr('請填入免費模型金鑰。','Enter your free-model API key.'));
+   if(busy)return;
+   const credentials=aiSettings.credentials();
+   if(!credentials.apiKey||!credentials.model)throw new Error(tr('請填入金鑰與模型 ID。','Enter your API key and model ID.'));
    flushEdits();const originalId=getDeck()?.id;const originalContent=JSON.stringify(getDeck());busy=true;controller=new AbortController();
    const controls=[...panel.querySelectorAll('input,textarea,select,button'),document.getElementById('language')].filter(node=>node!==cancel).map(node=>[node,node.disabled]);for(const [node] of controls)node.disabled=true;
    const timeout=setTimeout(()=>controller.abort(),stage==='proof'||verify.checked?905000:180000);let completed=false;
@@ -354,7 +353,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
     if(stage==='proof'&&scope.value!=='all')data.slideIndex=Number(scope.value);
     if(verify.checked)data.options={...data.options,verifyOutput:true};
     if(tools.checked)data.options={...data.options,iconTools:true};
-    const r=await fetch('./api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,apiKey:key,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:brand?.theme||(creating&&stage==='outline'?briefStore.read()?.theme||getTheme().id:getTheme().id),stage})});
+    const r=await fetch('./api/generate',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,...credentials,prompt:prompt.input.value||tr('依照素材完成此階段。','Complete this stage from the supplied material.'),theme:brand?.theme||(creating&&stage==='outline'?briefStore.read()?.theme||getTheme().id:getTheme().id),stage})});
     if(!r.ok){const result=await r.json();throw new Error(result.error||'Generation failed');}
     if(!r.body)throw new Error(tr('伺服器未回傳內容。','Missing response stream.'));
     for await(const {event,data:result} of generationEvents(r.body)){
@@ -377,7 +376,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
    finally{clearTimeout(timeout);busy=false;controller=null;for(const [node,disabled] of controls)node.disabled=disabled;if(completed)render();}
   },'primary');submit.disabled=!available();
   const cancel=button(tr('取消生成','Cancel generation'),()=>controller?.abort());
-  box.append(credential.wrap,prompt.wrap,submit,cancel,status,quota);panel.append(box);
+  box.append(access,prompt.wrap,submit,cancel,status,quota);panel.append(box);
   box.addEventListener('toggle',async()=>{if(!box.open||!available())return;try{const r=await fetch('./api/generation/status',{signal:AbortSignal.timeout(5000)});if(r.ok){const q=await r.json();quota.textContent=tr(`剩餘 ${q.remaining} / ${q.limit} 次`,`${q.remaining} / ${q.limit} attempts remaining`);}}catch{quota.textContent=tr('無法取得額度','Quota unavailable');}});
  }
  function directionStudies(source){
@@ -564,8 +563,8 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   actions.append(button(tr('儲存大綱','Save outline'),()=>apply(save())),approve);
   const head=make('div','','studio-head');head.append(make('h2',tr('大綱與分頁','Outline and pages')),actions);panel.insertBefore(head,revising?titleBar:proposals);
   if(revising)return;
-  aiControls('revise-outline',()=>({deck:save()}),tr('讓免費 AI 修改大綱','Revise outline with free AI'));
-  aiControls('design',()=>({deck:save()}),tr('確認大綱並讓免費 AI 逐頁設計','Approve and design with free AI'));
+  aiControls('revise-outline',()=>({deck:save()}),tr('讓AI 修改大綱','Revise outline with AI'));
+  aiControls('design',()=>({deck:save()}),tr('確認大綱並讓AI 逐頁設計','Approve and design with AI'));
  }
  let designIndex=0;
  function styleGallery(){
@@ -797,7 +796,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
    rail.children[designIndex].scrollIntoView({block:'nearest',inline:'nearest'});
    if(slide.regions?.length)aiControls('redesign',async()=>({
     deck:save(),slideIndex:designIndex,options:{currentImage:await captureSlide(patch,getTheme(),designIndex,d.slides.length,d.title)}
-   }),tr('讓免費 AI 修訂分區文字','Revise imported text with free AI'));
+   }),tr('讓AI 修訂分區文字','Revise imported text with AI'));
    return;
   }
   const composition=field(tr('版型','Composition'),slide.design?.composition||'editorial','select');for(const id of COMPOSITIONS){const option=make('option',compositionLabel(id,getLanguage()));option.value=id;composition.input.append(option);}composition.input.value=slide.design?.composition||'editorial';composition.input.id='redesign-layout';
@@ -868,7 +867,7 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
     preference.takeFrom=preference.keepFrom.includes('layout')?[]:['layout'];
    }
    return {deck,slideIndex,options:{...preference,currentImage}};
-  },tr('讓免費 AI 重新設計此頁','Redesign this page with free AI'));
+  },tr('讓AI 重新設計此頁','Redesign this page with AI'));
 
  }
  async function inspectRendered(d,activeView){
@@ -1131,8 +1130,8 @@ export function setupWorkflow({editBrand,editPhoto,pageHistory,quickStart,openEx
   manual.append(button(tr('儲存翻譯版本','Save translated edition'),()=>apply(setLanguageVariant(getDeck(),{language:target.value,title:translatedTitle.input.value,slides:translations.map(r=>({id:r.id,title:r.title.value,body:r.body.value,notes:r.notes.value,items:r.items.map(i=>({label:i.label.value,detail:i.detail.value})),columns:r.columns.map(c=>c.value),rows:r.rows.map(cells=>cells.map(c=>c.value)),designText:Object.fromEntries(Object.entries(r.designText).map(([k,v])=>[k,v.value])),sections:r.sections.map(section=>({id:section.id,title:section.title.value,script:section.script.value}))}))}))));languages.append(manual);panel.append(languages);
   const reviewSlide=make('select');reviewSlide.id='review-slide';reviewSlide.ariaLabel=tr('審查哪一頁','Slide to review');d.slides.forEach((slide,index)=>{const o=make('option',`${index+1}. ${slide.title}`);o.value=String(index);reviewSlide.append(o);});panel.append(reviewSlide);
   if(w.stage==='design'&&canRender())aiControls('proof',()=>({deck:getDeck()}),tr('讓 AI 逐頁審查並修正 PPTX','Review and repair PowerPoint with AI'));
-  aiControls('review',async()=>({deck:getDeck(),slideIndex:Number(reviewSlide.value),options:{referenceImage:await captureSlide(getDeck().slides[Number(reviewSlide.value)],getTheme(),Number(reviewSlide.value),d.slides.length,d.title)}}),tr('免費 AI 視覺審查此頁','Review this rendered slide with free AI'));
-  aiControls('translate',()=>({deck:getDeck(),language:target.value}),tr('使用免費 AI 翻譯','Translate with free AI'));
+  aiControls('review',async()=>({deck:getDeck(),slideIndex:Number(reviewSlide.value),options:{referenceImage:await captureSlide(getDeck().slides[Number(reviewSlide.value)],getTheme(),Number(reviewSlide.value),d.slides.length,d.title)}}),tr('AI 視覺審查此頁','Review this rendered slide with AI'));
+  aiControls('translate',()=>({deck:getDeck(),language:target.value}),tr('使用AI 翻譯','Translate with AI'));
  }
  function render(){
   editSheet.textContent=tr('編輯試算表資料','Edit spreadsheet data');

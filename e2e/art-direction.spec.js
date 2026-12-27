@@ -34,7 +34,7 @@ test('selected page proof returns to review without touching delivery approval',
  await page.locator('.workflow-steps button').last().click();
  const box=page.locator('.ai-stage').filter({has:page.locator('#stage-status-proof')});
  await box.locator('summary').click({timeout:2500});
- await box.locator('select').selectOption('1');
+ await box.locator('#proof-scope').selectOption('1');
  await box.locator('input[type=password]').fill('test-only-key');
  await box.locator('button.primary').click();
  await expect(page.locator('.workflow-log')).toContainText('powerpoint',{timeout:20000});

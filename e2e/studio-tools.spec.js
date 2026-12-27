@@ -8,8 +8,8 @@ async function create(page){
 }
 test('staged free AI receives the rendered slide and preserves a retry after provider failure',async({page})=>{
  test.setTimeout(90000);await create(page);await page.getByRole('button',{name:'檢查品質並準備交付',exact:true}).click();
- const box=page.locator('.ai-stage').filter({has:page.locator('#stage-status-review')});await box.locator('summary').click();await box.locator('input[type=password]').fill('test-free-key');await box.locator('textarea').fill('MOCK_ERROR');await box.getByRole('button',{name:'免費 AI 視覺審查此頁',exact:true}).click();await expect(page.locator('#stage-status-review')).toContainText('rate limit');
- await box.locator('textarea').fill('Review the actual screenshot.');await box.getByRole('button',{name:'免費 AI 視覺審查此頁',exact:true}).click();await expect(page.locator('.workflow-log')).toContainText('visual-review');await expect(page.locator('#review-slide')).toBeVisible();
+ const box=page.locator('.ai-stage').filter({has:page.locator('#stage-status-review')});await box.locator('summary').click();await box.locator('input[type=password]').fill('test-free-key');await box.locator('textarea').fill('MOCK_ERROR');await box.getByRole('button',{name:'AI 視覺審查此頁',exact:true}).click();await expect(page.locator('#stage-status-review')).toContainText('rate limit');
+ await box.locator('textarea').fill('Review the actual screenshot.');await box.getByRole('button',{name:'AI 視覺審查此頁',exact:true}).click();await expect(page.locator('.workflow-log')).toContainText('visual-review');await expect(page.locator('#review-slide')).toBeVisible();
  await page.locator('#review-render').click();await expect(page.locator('#review-summary')).toContainText('實際渲染檢查通過');
 });
 test('single-slide export excludes unrelated slides and source workflow; printing waits for icons',async({page})=>{

@@ -16,6 +16,7 @@ import { setupSlideExport } from './studio-tools.js';
 import { setupRehearsal } from './rehearsal-ui.js';
 import { setupWorkflow } from './workflow-ui.js';
 import { setupIcons } from './icon-ui.js';
+import { setupAISettings } from './ai-settings.js';
 import { setupGeneration } from './generation.js';
 import { strings } from './i18n.js';
 import { renderSlide, drawTracks, safeTheme, themeName } from './render.js';
@@ -978,8 +979,10 @@ async function init() {
   iconUI = setupIcons({ getSlide: currentSlide, getLanguage: () => language, update: patch => changeSlide(patch, { full: true }), notify: toast });
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
-  const freeAI = externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
-  workflowUI = setupWorkflow({ editBrand,editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary:sortedDecks, getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
+  const direct = Boolean(document.querySelector('meta[name="direct-ai"][content="enabled"]'));
+  const cloudAI = direct || externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
+  const aiSettings = cloudAI ? setupAISettings({getLanguage:()=>language,direct,staticMode:STATIC_MODE}) : null;
+  workflowUI = setupWorkflow({ aiSettings,editBrand,editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary:sortedDecks, getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: cloudAI && !STATIC_MODE, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },
@@ -997,8 +1000,8 @@ async function init() {
       return true;
     }
   });
-  if (freeAI) setupGeneration({ onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable, staticMode: STATIC_MODE });
-  else {
+  if (cloudAI && !STATIC_MODE) setupGeneration({ aiSettings,onWorkflow: () => workflowUI.open(), translate: t, getDeck: currentDeck, getTheme: () => deck?.theme || themes[0]?.id || 'editorial', onComplete: candidate => { openDeck(validateDeck(candidate)); saveLocal(); }, beforeRevise: snapshot, notify: toast, available: () => serverAvailable });
+  else if (!cloudAI) {
     const notice = element('p', t('externalDisabled'), 'small');
     notice.dataset.i18n = 'externalDisabled';
     document.querySelector('.intro-copy').after(notice);

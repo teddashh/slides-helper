@@ -10,7 +10,7 @@ test('a human can resolve a failed exported page with a real local render and no
  page.on('request',request=>{if(request.method()==='POST')requests.push(request.url());});
  await page.route('**/',async route=>{
   const response=await route.fetch();
-  await route.fulfill({response,body:(await response.text()).replace('<head>','<head><meta name="external-services" content="disabled">')});
+  await route.fulfill({response,body:(await response.text()).replace('<meta name="direct-ai" content="enabled">','<meta name="external-services" content="disabled">')});
  });
  await page.goto('/');
  await page.locator('#file-input').setInputFiles({name:'failed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(deck))});
