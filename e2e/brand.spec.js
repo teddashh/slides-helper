@@ -156,3 +156,20 @@ test('a THMX color scheme leaves missing type sizes visible in the English brand
  await page.locator('#brand-apply').click();
  await expect(page.locator('#brand-open')).toContainText('House');
 });
+
+test('start from a company template before drafting, with no blank project on cancel',async({page})=>{
+ await page.goto('/');
+ await page.locator('#start-brand').click({timeout:3000});
+ await expect(page.locator('#brand-choose-office')).toBeVisible();
+ await page.locator('#brand-close').click();
+ await expect(page.locator('#library')).toBeVisible();
+ await page.locator('#start-brand').click();
+ await page.locator('#brand-import').setInputFiles('public/showcase/ai/brand.json');
+ await expect(page.locator('#brand-name')).toHaveValue(/OrgSlave/);
+ await page.locator('#brand-apply').click();
+ await expect(page.locator('#brand-open')).toHaveAttribute('data-locked','true');
+ await expect(page.locator('#slide-title')).toHaveValue('');
+ await page.locator('#slide-title').fill('測試公司');
+ await expect(page.locator('#preview [data-asset=brand-logo]')).toHaveCount(1);
+ await expect(page.locator('#preview [data-asset=brand-master]')).toHaveCount(1);
+});
