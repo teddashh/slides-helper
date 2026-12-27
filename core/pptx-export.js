@@ -1,4 +1,5 @@
 import {brandTheme} from './brand.js';
+import {writeBrandMaster} from './pptx-brand.js';
 import {validateDeck} from './deck.js';
 import {readExportPages} from './export-selection.js';
 import {checkNarration,addNarration} from './pptx-narration.js';
@@ -85,15 +86,7 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
   const output=await pptx.write({outputType:'uint8array',compression:true});
   if(!(output instanceof Uint8Array))throw new Error('PPTX export did not return bytes');
   const zip=await JSZip.loadAsync(output);
-  if(deck.brand){
-    const path='ppt/theme/theme1.xml';
-    let xml=await zip.file(path).async('string');
-    const {background,foreground,accent}=deck.brand;
-    for(const [key,value] of Object.entries({dk1:foreground,lt1:background,dk2:foreground,lt2:background,accent1:accent,accent2:accent,accent3:accent,accent4:accent,accent5:accent,accent6:accent,hlink:accent,folHlink:accent})){
-      xml=xml.replace(new RegExp('<a:'+key+'>[^]*?</a:'+key+'>'),'<a:'+key+'><a:srgbClr val="'+value.slice(1)+'"/></a:'+key+'>');
-    }
-    zip.file(path,xml);
-  }
+  let logo='';
   for(const [index,{icons,images,chart,tableId}]of replacements.entries()){
     if(chart)await finishNativeChart(zip,JSZip,index+1,chart);
     if(images.length)await linkImages(zip,index+1,images);
@@ -108,8 +101,13 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
     });
     if(deck.brand)xml=xml.replace(/<p:pic>[^]*?<\/p:pic>/g,pic=>/name="brand-(logo|master)"/.test(pic)?
       pic.replace(/<a:picLocks\b/,'<a:picLocks noMove="1" noResize="1" noRot="1" noCrop="1"'):pic);
+    if(deck.brand?.logo){
+      if(!logo)logo=xml.match(/<p:pic>[^]*?<\/p:pic>/g)?.find(pic=>pic.includes('name="brand-logo"'))||'';
+      xml=xml.replace('<p:sld ','<p:sld showMasterSp="0" ');
+    }
     if(narration)xml=await addNarration(zip,xml,index,deck.slides[index].drawings,narration);
     zip.file(name,xml);
   }
+  if(deck.brand)await writeBrandMaster(zip,deck.brand,media,logo);
   return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
 }

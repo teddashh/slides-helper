@@ -47,7 +47,7 @@ test('PowerPoint resolves the first linked master and its mapped theme, styles a
  const folio=await officeBrand('Folio.pptx',await readFile('docs/Folio.pptx'),JSZip,XMLParser);
  assert.equal(folio.fields.accent,'#C94425');
  assert.equal(folio.fields.font,'Noto Sans CJK TC');
- assert.equal(folio.fields.logo,undefined);
+ assert.equal(folio.fields.foreground,'#183C3C');
 });
 
 test('standalone Office themes leave unknown or transformed values for review',async()=>{

@@ -126,8 +126,8 @@ export function openBrand({deck,index,theme,themes,language,download,save}){
    logo:tr('標誌','Logo'),master:tr('底圖','Artwork')};
   const missing=Object.keys(labels).filter(key=>!(key in values)).map(key=>labels[key]).join(tr('、',', '));
   review.textContent=(/\.thmx$/i.test(file.name)?tr('已讀取主題。','Theme imported. '):tr('已讀取主題與第一組母片的可用規範。','Read available styles from the theme and first master. '))+
-    tr('請手動確認','Check ')+missing+
-    tr('。不會複製整頁版面。','. Full slide layouts are not copied.')+
+    (missing?tr('請手動確認'+missing+'。','Check '+missing+'. '):tr('已讀取所有品牌欄位。','All brand fields were read. '))+
+    tr('不會複製整頁版面。','Full slide layouts are not copied.')+
     (choices.length>1?tr('字型欄可選擇來源字型，全篇共用一種。',' Choose one source font for the whole deck in the Font field.'):'');
   review.hidden=false;
  });

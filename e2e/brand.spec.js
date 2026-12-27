@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
+import {createDeck} from '../core/deck.js';
+import {exportPptx} from '../lib/pptx.js';
 const demo=process.env.STATIC_EXPORT_URL||'http://127.0.0.1:4174/dist/';
 const logo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADgAAAAYCAYAAACvKj4oAAAAYUlEQVR4AezYMQ4AIAhDUfT+d1YcmboW/IkMJgzQ5+SOiDO44i2Y+809LNjdFkEEzRPgiZoDyfEQlBGZNyBoDiTHQ1BGZN6AoDmQHA/BElHDC4IN0crIXwiuXHlqzf9VuwAAAP//b5oS2AAAAAZJREFUAwBXaDcxZ6Vm4wAAAABJRU5ErkJggg==','base64');
 async function downloaded(page,selector){
@@ -87,27 +89,25 @@ test('a PowerPoint template stays local, previews before lock and exports the ap
  await page.locator('#brand-open').click();
  const upload=page.locator('#brand-office');
  await expect(upload).toBeAttached({timeout:1500});
- const zip=await JSZip.loadAsync(await readFile('docs/Folio.pptx'));
- const master='ppt/slideMasters/slideMaster1.xml';
- const picture='<p:pic><p:nvPicPr><p:cNvPr name="Logo"/></p:nvPicPr><p:blipFill><a:blip r:embed="art"/></p:blipFill></p:pic>';
  const jpeg=await page.evaluate(()=>{
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,320,180);
   return canvas.toDataURL('image/jpeg');
  });
- zip.file('ppt/media/art.jpg',Buffer.from(jpeg.split(',')[1],'base64'));
- const bg='<p:bg><p:bgPr><a:blipFill><a:blip r:embed="paper"/></a:blipFill></p:bgPr></p:bg>';
- zip.file(master,(await zip.file(master).async('string')).replace('<p:spTree>',bg+'<p:spTree>').replace('</p:spTree>',picture+'</p:spTree>'));
- const rels='ppt/slideMasters/_rels/slideMaster1.xml.rels';
- zip.file(rels,(await zip.file(rels).async('string')).replace('</Relationships>','<Relationship Id="art" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/approved.png"/><Relationship Id="paper" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/art.jpg"/></Relationships>'));
- zip.file('ppt/media/approved.png',logo);
+ const deck=createDeck('河畔');
+ deck.brand={name:'Paper',theme:'editorial',background:'#FFFBF0',foreground:'#183C3C',accent:'#C94425',
+  font:'Noto Sans CJK TC',titlePt:44,bodyPt:21,captionPt:12,logo:'data:image/png;base64,'+logo.toString('base64'),master:jpeg};
+ const zip=await JSZip.loadAsync(await exportPptx(deck));
+ const types='[Content_Types].xml';
+ zip.file(types,(await zip.file(types).async('string')).replace('presentationml.presentation.main+xml','presentationml.template.main+xml'));
  const file={name:'出版部.potx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.template',buffer:await zip.generateAsync({type:'nodebuffer'})};
  await upload.setInputFiles(file);
  await expect(page.locator('#brand-name')).toHaveValue('出版部');
  await expect(page.locator('#brand-accent')).toHaveValue('#C94425');
  await expect(page.locator('#brand-font')).toHaveValue('Noto Sans CJK TC');
  await expect(page.locator('#brand-titlePt')).toHaveValue('44');
- await expect(page.locator('#brand-review')).toContainText('小字');
+ await expect(page.locator('#brand-captionPt')).toHaveValue('12');
+ await expect(page.locator('#brand-review')).toContainText('已讀取所有品牌欄位');
  await expect(page.locator('#brand-dialog [data-asset="brand-logo"]')).toHaveCount(1);
  expect(await page.locator('#brand-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  await page.locator('#brand-close').click();

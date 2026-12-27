@@ -51,6 +51,12 @@ function typeStyles(master,theme,fields){
    add(children(nodes,'font').find(node=>attr(node,'script')==='Hant'));
   }
  }
+ const footers=children(nested(master,'cSld','spTree'),'sp').filter(node=>attr(child(nested(node.sp,'nvSpPr','nvPr'),'ph'),'type')==='ftr');
+ if(footers.length===1){
+  const run=child(nested(footers[0].sp,'txBody','lstStyle','lvl1pPr'),'defRPr');
+  const pt=Number(attr(run,'sz'))/100;
+  if(Number.isInteger(pt)&&pt>=6&&pt<=16)fields.captionPt=pt;
+ }
  if(fonts.size)fields.font=[...fonts][0];
  return [...fonts];
 }
