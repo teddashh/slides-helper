@@ -1014,6 +1014,17 @@ async function init() {
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
   }
   try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
+  if(location.hash==='#folio'&&!deck){
+    history.replaceState(null,'',location.pathname+location.search);
+    try{
+      const response=await fetch('./showcase/folio.json',{signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw new Error();
+      const sample=validateDeck(await response.json());
+      if(!deck&&!$('library').hidden){
+        sample.id=crypto.randomUUID();openDeck(sample);saveLocal();
+      }
+    }catch{toast(language==='zh'?'無法開啟範例。請重試。':'Could not open the sample. Please retry.');}
+  }
   await probeServer();
 }
 init().catch(error => toast(error.message));

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="素材、大綱、逐頁設計、審查、定稿與演練：簡報小幫手完整使用指南。"><title>使用指南 · Slides Helper</title><link rel="stylesheet" href="./styles.css"></head>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="素材、大綱、逐頁設計、審查、定稿與演練：簡報小幫手完整使用指南。"><title>使用指南 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./showcase.css"><script type="module" src="./showcase.js"></script></head>
 <body><header class="masthead"><a class="brand" href="./"><span class="brand-mark">簡</span>簡報小幫手</a><a class="quiet" href="./">開啟簡報 / Open app</a></header>
 <main id="main"><section id="library">
 <p class="eyebrow">MATERIAL · OUTLINE · DESIGN · REVIEW · PRESENT</p>
@@ -7,6 +7,24 @@
 <p lang="en">One deck, from source material through design and review to presentation.</p>
 <p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、語音合成及選用雲端連接器由本機伺服器執行。</p>
 <p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
+<section id="folio" aria-labelledby="folio-title">
+ <div>
+  <div class="folio-stage"><div id="folio-scene" class="slide-frame"></div><canvas aria-hidden="true" width="1280" height="720" id="folio-ink"></canvas></div>
+  <div class="folio-caption"><span id="folio-number"></span><span id="folio-script" aria-live="polite"></span></div>
+ </div>
+ <div>
+  <h2 id="folio-title">講到哪，畫到哪。</h2>
+  <p>按播放，留意第二頁的 25%。試著把原稿改成 28%，再用自己的聲音重錄那一頁。</p>
+  <p lang="en">Listen for the 25% figure on slide two. Open a copy, change the figure and record the new line in your own voice.</p>
+  <div class="folio-actions">
+   <button class="primary" id="folio-play" disabled>播放 / Play</button>
+   <a class="quiet" href="./#folio" id="folio-edit">編輯副本 / Edit a copy</a>
+   <button id="folio-pptx" disabled>下載有聲簡報 / Narrated PPTX</button>
+  </div>
+  <div id="folio-message" role="status"></div>
+  <p class="small">虛構書站資料，中文示範使用 eSpeak NG 合成。副本含講稿，音訊隨有聲版提供。<br>Fictional data and synthetic Mandarin speech. The editable copy includes notes. The narrated file includes the audio.</p>
+ </div>
+</section>
 <h2>從一段筆記開始 / Start with a note</h2>
 <p><a href="./">回到首頁</a>，按「試用範例」或貼入筆記，第一行寫主題，分段用 <code>## 小標</code>。只有主題時，用工作進度、提案或教學提示補充。貼上 Excel 範圍可改選圖表、表格或文字。</p>
 <p lang="en"><a href="./">Open the app</a> and try the example or paste notes with a title and <code>## Headings</code>. Choose prompts for a progress report, proposal or lesson. For copied spreadsheet cells, choose a chart, table or text.</p>
