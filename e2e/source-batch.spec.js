@@ -68,3 +68,15 @@ test('an explicit local digest keeps the complete long reference, short required
  expect(deck.slides.map(s=>s.body).join(' ')).toMatch(/135,600/);
  expect(deck.slides.map(s=>s.body).join(' ')).toMatch(/星期三/);
 });
+
+test('a hidden note from Word cannot enter the Pages preview, source archive or exported slides',async({page})=>{
+ const note='<w:p><w:r><w:t>核准報價 42</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>INTERNAL-ONLY</w:t></w:r></w:p>';
+ await page.goto('http://127.0.0.1:4174/dist/');await page.click('#workflow-start');
+ await page.setInputFiles('#source-upload',{name:'quote.docx',mimeType:'application/octet-stream',buffer:await quoteDocument(note)});
+ await expect(page.locator('#source-list textarea')).toHaveValue('核准報價 42');
+ await page.click('#outline-create');await page.click('#outline-approve');await page.click('#design-open-canvas');
+ const download=page.waitForEvent('download');await page.click('#export-json');
+ const project=await readFile(await (await download).path(),'utf8');
+ expect(project).toContain('核准報價 42');
+ expect(project).not.toContain('INTERNAL-ONLY');
+});
