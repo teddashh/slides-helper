@@ -64,3 +64,14 @@ test('repositioning a photo preserves editable text, plate and identity, includi
   slide.photo={...photo,...invalid};assert.throws(()=>validateDeck(deck),/photo/i);
  }
 });
+test('large caption standards leave room for the full page counter through three digits',()=>{
+ for(const captionPt of [14,15,16]){
+  const deck=createDeck('簡報');deck.brand={...profile,captionPt};
+  deck.slides.push({...createSlide('決議'),body:'核准預算'});
+  assert.ok(finalizeWorkflow(deck).finalized);
+  const scene=composeSlide(deck.slides[1],brandTheme({},deck.brand),199,200,'簡報');
+  const page=scene.nodes.find(n=>n.text==='200 / 200');
+  assert.equal(page.size,captionPt/.75);
+  assert.ok(page.w>=112&&page.y+page.h<=720);
+ }
+});
