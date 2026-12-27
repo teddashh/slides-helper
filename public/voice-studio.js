@@ -67,6 +67,7 @@ export function openVoiceStudio(context){
     <h3>${tr('帶著聲音交付','Share with narration')}</h3>
     <label class="voice-auto"><input type="checkbox" checked id="voice-auto">${tr('播完自動換頁','Advance after playback')}</label>
     <button id="voice-export">${tr('下載有聲 PPTX','Download narrated PPTX')}</button>
+    ${deck.slides.some(s=>s.design?.nativeData)?'<p class="small">'+tr('畫過重點的圖表與表格會使用可編輯文字與圖形對齊筆跡。另存一般 PPTX 可保留原生資料。','Marked charts and tables use editable text and shapes to keep ink aligned. Download a standard PPTX for native data.')+'</p>':''}
     <p class="small">${tr('聲音與畫記只存本機瀏覽器。只有有聲版會嵌入錄音與同步筆跡，不含講稿。請用 PowerPoint 投影片放映播放。','Takes stay in this browser. Only this file embeds recordings and timed ink. Notes are excluded. Use PowerPoint Slide Show.')}</p>
    </div>
   </div>`;

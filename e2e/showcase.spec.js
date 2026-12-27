@@ -19,7 +19,9 @@ test('a listener can pause real speech and ink, download that exact show and edi
  const download=page.waitForEvent('download');
  await page.locator('#folio-pptx').click();
  const zip=await JSZip.loadAsync(await readFile(await(await download).path()));
- expect(zip.file(/^ppt\/charts\/chart[0-9]+\.xml$/)).toHaveLength(1);
+ expect(zip.file(/^ppt\/charts\/chart[0-9]+\.xml$/)).toHaveLength(0);
+ const marked=await zip.file('ppt/slides/slide2.xml').async('string');
+ expect(marked).toContain('<a:t>25%</a:t>');
  for(let i=1;i<=3;i++){
   const xml=await zip.file('ppt/slides/slide'+i+'.xml').async('string');
   expect(xml).toContain('name="brand-logo"');expect(xml).toContain('advTm=');

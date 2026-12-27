@@ -39,13 +39,16 @@ export async function writePowerPoint(value,{PptxGenJS,JSZip,iconDrawing,loadIma
   for(const [index,item]of deck.slides.entries()){
     const slide=pptx.addSlide(),scene=composeSlide(item,theme,source?source.pages[index]-1:index,source?.total??deck.slides.length,deck.title);
     slide.background={color:color(scene.background,'FFFFFF')};let titleAssigned=false,chart,tableId;const icons=[],images=[];
+    // Native Office data objects recalculate axis and cell geometry on open.
+    // Keep editable scene shapes at the recorded positions on marked pages.
+    const pinData=Boolean(narration&&item.drawings.length);
     for(const node of scene.nodes){
       const box={x:node.x/96,y:node.y/96,w:node.w/96,h:node.h/96};
-      if(node.dataObject==='part')continue;
-      if(node.dataObject==='table'){
+      if(!pinData&&node.dataObject==='part')continue;
+      if(!pinData&&node.dataObject==='table'){
         tableId=scene.nodes.indexOf(node)+2;
         addNativeTable(slide,scene,node,box);
-      }else if(node.dataObject==='bar-chart'){
+      }else if(!pinData&&node.dataObject==='bar-chart'){
         chart=addNativeChart(slide,scene,node);
       }else if(node.type==='text'){
         const isTitle=!titleAssigned&&(node.role==='title'||node.edit==='title'||(node.text===item.title&&node.size>=24&&node.role!=='cell'));

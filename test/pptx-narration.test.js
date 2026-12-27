@@ -123,3 +123,20 @@ test('broad highlights use translucent flat joins in the native timeline without
   await assert.rejects(render(deck,narrated),/Drawing/);
  }
 });
+test('only inked spreadsheet slides pin data geometry to their spoken coordinates',async()=>{
+ for(const design of [
+  {composition:'bar-chart',columns:['Site','Value'],items:[{label:'Harbor',detail:'25%',value:25}]},
+  {composition:'table',columns:['Site','Value'],rows:[['Harbor','25%']]}
+ ]){
+  const deck=sample();
+  for(const item of deck.slides){item.layout='bullets';item.design={...design,nativeData:true};}
+  const object=design.composition==='table'?/<a:tbl>/:/<c:chart /;
+  const plain=await render(deck,undefined),show=await render(deck,narrated);
+  assert.match(await slide(plain,1),object);
+  assert.match(await slide(show,2),object);
+  assert.match(await slide(show,3),object);
+  const page=await slide(show,1);
+  assert.doesNotMatch(page,object);
+  assert.match(page,/<a:t>25%<\/a:t>/);assert.match(page,/<a:t>Harbor<\/a:t>/);
+ }
+});
