@@ -1,18 +1,26 @@
 import {createNotebookHandler} from './lib/notebooks.js';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
+import {createVoiceClone} from './lib/voice-clone.js';
 import {narrationCapabilities} from './lib/speech.js';
 import http from 'node:http';
+import {createRequire} from 'node:module';
 import {readFile,stat,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Worker} from 'node:worker_threads';
 import {visualImportAvailable} from './lib/visual-import.js';
-import {GenerationService} from './lib/generation.js';
+import {GenerationService,compatibleURL} from './lib/generation.js';
 import {DeckStore,StoreError} from './lib/store.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+// Match the three pinned browser builds shipped by scripts/build.mjs.
+// Local and mounted pages can export audio without uploading it to the server.
+const require=createRequire(import.meta.url);
+const pptxAssets=new Map([
+  ['jszip','dist/jszip.min.js'],['pptxgenjs','dist/pptxgen.min.js'],['fast-xml-parser','lib/fxparser.min.js']
+].map(([pkg,source])=>['/powerpoint/'+path.basename(source),path.resolve(path.dirname(require.resolve(pkg)),'..',source)]));
+const mime={'.wav':'audio/wav','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const pptxType='application/vnd.openxmlformats-officedocument.presentationml.presentation';
 function json(response,status,value){response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});response.end(JSON.stringify(value));}
 async function body(request,limit){
@@ -20,20 +28,22 @@ async function body(request,limit){
   for await(const chunk of request){bytes+=chunk.length;if(bytes>limit)throw new StoreError('Request body exceeds allowed size',413);chunks.push(chunk);}
   return Buffer.concat(chunks);
 }
-async function readJson(request){
+async function readJson(request,limit=20*1024*1024){
   if(!request.headers['content-type']?.startsWith('application/json'))throw new StoreError('Content-Type must be application/json',415);
-  const raw=await body(request,20*1024*1024);
+  const raw=await body(request,limit);
   let value;
   try{value=JSON.parse(raw.toString('utf8'));}catch{throw new StoreError('Invalid JSON body',400);}
   if(!value||typeof value!=='object'||Array.isArray(value))throw new StoreError('Expected a JSON object',400);
   return value;
 }
 
-export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,externalServices=true,allowFreeAI=false,storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={}}={}){
+export function createApp({database=path.join(root,'data/slides.sqlite'),publicDirectory=path.join(root,'public'),embedded=false,externalServices=true,allowFreeAI=false,allowDirectAI=!embedded&&externalServices,compatibleBase='',storageNamespace='',generationFetch=globalThis.fetch,notebookOptions={},zipvoiceDirectory=process.env.SLIDES_ZIPVOICE_DIR}={}){
   if(storageNamespace&&!/^[a-zA-Z0-9_-]{1,80}$/.test(storageNamespace))throw new Error('Invalid storage namespace');
+  const base=compatibleURL(embedded?'':compatibleBase);
   const notebookDirectory=database===':memory:'?path.join(tmpdir(),'slides-notebooks-'+randomUUID()):path.resolve(database)+'.notebooks';
   const notebooks=createNotebookHandler({directory:notebookDirectory,...notebookOptions});
-  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch,render:(deck,signal)=>convert('proof',deck,signal)});const workers=new Set();const cancellations=new Set();
+  const voiceClone=createVoiceClone(embedded?'':zipvoiceDirectory);
+  const store=new DeckStore(database);const generation=new GenerationService({database:store.db,fetchImpl:generationFetch,compatibleBase:base,render:(deck,signal)=>convert('proof',deck,signal)});const workers=new Set();const cancellations=new Set();
   async function convert(operation,value,signal=undefined){
     if(workers.size>=2)throw new StoreError('Two conversions are already running. Try again shortly.',429);
     return new Promise((resolve,reject)=>{
@@ -76,13 +86,32 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       const method=request.method;
       let url;
       try{url=new URL(request.url,`http://${request.headers.host}`);}catch{throw new StoreError('Invalid request URL',400);}
+      const loopback=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.socket?.remoteAddress);
+      const local=loopback&&/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/.test(request.headers.host);
+      const direct=allowDirectAI===true&&(local||(embedded&&request.protocol==='https'));
       if(externalServices!==true && (/^\/api\/notebooks(?:\/|$)/.test(url.pathname) ||
-          (allowFreeAI!==true && /^\/api\/(?:generate|generation)(?:\/|$)/.test(url.pathname)))){
+          (!direct && allowFreeAI!==true && /^\/api\/(?:generate|generation)(?:\/|$)/.test(url.pathname)))){
         throw new StoreError('External services are disabled by the administrator.',403);
       }
       if(await notebooks(request,response,url))return;
       if(url.pathname==='/api/health'&&method==='GET')return json(response,200,{ok:true,storage:'sqlite',gpu:false,visualImport:await visualImportAvailable()});
       if(url.pathname==='/api/narration'&&method==='GET')return json(response,200,await narrationCapabilities());
+      if(url.pathname==='/api/voice-clone'){
+        const available=loopback&&voiceClone.available();
+        if(method==='GET')return json(response,200,{available});
+        if(!available)throw new StoreError('Voice conditioning is disabled on this host.',403);
+        if(method!=='POST')throw new StoreError('Method not allowed',405);
+        const payload=await readJson(request,700000);
+        const controller=new AbortController(),cancel=()=>controller.abort();
+        response.once('close',cancel);
+        if(response.destroyed)cancel();
+        try{
+          const wav=await voiceClone.run(payload,controller.signal);
+          response.writeHead(200,{'Content-Type':'audio/wav','Cache-Control':'no-store','Content-Length':wav.length});
+          response.end(wav);
+        }finally{response.off('close',cancel);}
+        return;
+      }
       const conversionRoutes={'/api/narration':'narration','/api/material':'material','/api/export/pptx':url.searchParams.get('mode')==='handoff'?'handoff':url.searchParams.get('mode')==='proof'?'proof':'export','/api/import/pptx':url.searchParams.get('mode')==='editable'?'editable':url.searchParams.get('mode')==='visual'?'visual':'import'};
       if(method==='POST'&&Object.hasOwn(conversionRoutes,url.pathname)){
         const operation=conversionRoutes[url.pathname];
@@ -98,8 +127,16 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
         }finally{response.removeListener('close',cancel);}return;
       }
       if(url.pathname==='/api/generation/status'&&method==='GET')return json(response,200,generation.status());
+      if(url.pathname==='/api/generation/check'&&method==='POST'){
+        if(!direct)throw new StoreError('Direct model checks are disabled on this host',403);
+        const input=await readJson(request,4096),controller=new AbortController();
+        const cancel=()=>controller.abort();
+        response.once('close',cancel);if(response.destroyed)cancel();
+        try{return json(response,200,await generation.check(input,controller.signal,direct));}
+        finally{response.removeListener('close',cancel);}
+      }
       if(url.pathname==='/api/generate'&&method==='POST'){
-        const task=generation.begin(await readJson(request));
+        const task=generation.begin(await readJson(request),direct);
         const cancel=()=>task.cancel();response.once('close',cancel);if(response.destroyed)task.cancel();
         response.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});response.flushHeaders();
         const event=(name,value)=>{if(!response.destroyed)response.write(`event: ${name}\ndata: ${JSON.stringify(value)}\n\n`);};
@@ -124,6 +161,11 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       }
       if(url.pathname.startsWith('/api/'))throw new StoreError('API route not found',404);
       if(method!=='GET'&&method!=='HEAD')throw new StoreError('Method not allowed',405);
+      if(pptxAssets.has(url.pathname)){
+        const data=await readFile(pptxAssets.get(url.pathname));
+        response.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Content-Length':data.length,'Cache-Control':'no-cache'});
+        response.end(method==='HEAD'?undefined:data);return;
+      }
       let pathname;
       try{pathname=decodeURIComponent(url.pathname);}catch{throw new StoreError('Invalid path encoding',400);}
       if(pathname.includes('\0'))throw new StoreError('Invalid path',400);
@@ -137,9 +179,11 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
       let content=await readFile(target);
       if(path.extname(target)==='.html'){
         const namespace=storageNamespace?`<meta name="storage-namespace" content="${storageNamespace}">`:'';
+        const providers=direct?'<meta name="direct-ai" content="enabled">'+
+          (base?'<meta name="compatible-base" content="'+base+'">':''):'';
         const policy=externalServices===true?'':'<meta name="external-services" content="disabled">'+
           (allowFreeAI===true?'<meta name="free-ai" content="enabled">':'');
-        content=Buffer.from(content.toString('utf8').replace('</head>',namespace+policy+'</head>'));
+        content=Buffer.from(content.toString('utf8').replace('</head>',namespace+policy+providers+'</head>'));
       }
       response.writeHead(200,{'Content-Type':mime[path.extname(target)],'Content-Length':content.length,'Cache-Control':'no-cache'});
       response.end(method==='HEAD'?undefined:content);
@@ -151,7 +195,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
     }
   };
   let closed=false;
-  const closeStore=()=>{if(closed)return;closed=true;notebooks.close();if(database===':memory:'&&!('directory' in notebookOptions))void rm(notebookDirectory,{recursive:true,force:true});generation.close();for(const cancel of cancellations)cancel();store.close();};
+  const closeStore=()=>{if(closed)return;closed=true;voiceClone.cancel();notebooks.close();if(database===':memory:'&&!('directory' in notebookOptions))void rm(notebookDirectory,{recursive:true,force:true});generation.close();for(const cancel of cancellations)cancel();store.close();};
   const server=Object.assign(http.createServer(handleRequest),{handleRequest,closeStore});
   server.requestTimeout=30000;server.headersTimeout=10000;server.keepAliveTimeout=5000;
   server.on('close',server.closeStore);
@@ -160,7 +204,7 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const port=Number(process.env.PORT||4173);
   if(!Number.isSafeInteger(port)||port<1||port>65535)throw new Error('PORT must be between 1 and 65535');
-  const server=createApp({database:process.env.SLIDES_DATABASE||path.join(root,'data/slides.sqlite')});
+  const server=createApp({compatibleBase:process.env.SLIDES_OPENAI_BASE_URL,database:process.env.SLIDES_DATABASE||path.join(root,'data/slides.sqlite')});
   server.listen(port,'127.0.0.1',()=>console.log(`簡報小幫手 http://127.0.0.1:${port}`));
   // Stop admission, then let pending writes drain before interrupting long
   // conversions. The 'close' handler still owns worker cleanup and SQLite.

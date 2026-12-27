@@ -1,12 +1,14 @@
+import {validateBrand,raster} from './brand.js';
 import {validateDesign,COMPOSITIONS} from './design.js';
 import {validateIcons} from './icons.js';
 import {validateWorkflow} from './workflow-schema.js';
 /** @typedef {{x:number,y:number,t:number}} DrawingPoint */
-/** @typedef {{color:string,width:number,points:DrawingPoint[]}} Drawing */
+/** @typedef {{color:string,width:number,tool?:"highlighter",points:DrawingPoint[]}} Drawing */
 /** @typedef {'title'|'bullets'|'split'|'quote'|'section'} Layout */
-/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string,regions?:any[],lockedRegions?:number,design?:any,icons?:any[],sections?:any[]}} Slide */
-/** @typedef {{schemaVersion:1,id:string,title:string,theme:string,revision:number,slides:Slide[],workflow?:any,finalized?:boolean}} Deck */
+/** @typedef {{id:string,layout:Layout,title:string,body:string,notes:string,duration:number,drawings:Drawing[],image?:string,photo?:any,regions?:any[],lockedRegions?:number,design?:any,icons?:any[],sections?:any[]}} Slide */
+/** @typedef {{schemaVersion:1,id:string,title:string,theme:string,brand?:any,revision:number,slides:Slide[],workflow?:any,finalized?:boolean}} Deck */
 export const LIMITS = Object.freeze({slides:200, title:300, body:8000, notes:20000, strokes:160, points:20000, deckBytes:20*1024*1024});
+export const HIGHLIGHTER = Object.freeze({color:'#ffdf27',width:32,opacity:.4});
 export const LAYOUTS = Object.freeze(['title','bullets','split','quote','section']);
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
 
@@ -36,7 +38,8 @@ function drawings(value) {
     if (typeof stroke.color!=='string' || !/^#[0-9a-f]{6}$/i.test(stroke.color)) throw new ValidationError('Drawing color must be a six-digit hex color');
     if (!Array.isArray(stroke.points) || !stroke.points.length || (count+=stroke.points.length)>LIMITS.points) throw new ValidationError('Invalid drawing points');
     let previous=-1;
-    return {color:stroke.color,width:number(stroke.width,'Drawing width',1,20),points:stroke.points.map(point=>{
+    const highlighter=stroke.tool==='highlighter';
+    return {...(highlighter?{tool:stroke.tool}:{}),color:stroke.color,width:number(stroke.width,'Drawing width',1,highlighter?HIGHLIGHTER.width:20),points:stroke.points.map(point=>{
       requireObject(point,'Point');
       const t=number(point.t,'Point time',0,1800000);
       if(t<previous) throw new ValidationError('Drawing times must increase');
@@ -88,6 +91,14 @@ export function validateSlide(value) {
   requireObject(value,'Slide');
   if(!LAYOUTS.includes(value.layout)) throw new ValidationError('Unsupported slide layout');
   if(value.image!==undefined&&(typeof value.image!=='string'||value.image.length>3*1024*1024||!/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value.image)))throw new ValidationError('Slide image must be a PNG or JPEG data URL under 3 MB');
+  let photo;
+  if(value.photo!==undefined){
+    requireObject(value.photo,'Photo');
+    const x=number(value.photo.x,'Photo x',0,1272),y=number(value.photo.y,'Photo y',0,712);
+    const w=number(value.photo.w,'Photo width',8,1280-x),h=number(value.photo.h,'Photo height',8,720-y);
+    try{photo={image:raster(value.photo.image),x,y,w,h};}
+    catch(error){throw new ValidationError('Invalid photo. '+error.message);}
+  }
   let sections;
   if(value.sections!==undefined){
     if(!Array.isArray(value.sections)||value.sections.length>50)throw new ValidationError('A slide can have at most 50 speaker sections');
@@ -97,7 +108,7 @@ export function validateSlide(value) {
       return {id:sectionId,title:text(section.title,'Section title',300),script:text(section.script,'Section script',20000),duration:number(section.duration,'Section duration',0,3600),kind:section.kind};
     });
   }
-  return {id:id(value.id,'Slide id'),layout:value.layout,title:text(value.title,'Slide title',LIMITS.title),body:text(value.body,'Slide body',LIMITS.body),notes:text(value.notes,'Speaker notes',LIMITS.notes),duration:number(value.duration,'Slide duration',0,3600),drawings:drawings(value.drawings),...(value.image!==undefined?{image:value.image}:{}),...validatedRegions(value),...(value.design!==undefined?{design:validatedDesign(value.design)}:{}),...(value.icons!==undefined?{icons:validatedIcons(value.icons)}:{}),...(sections!==undefined?{sections}:{})};
+  return {id:id(value.id,'Slide id'),layout:value.layout,title:text(value.title,'Slide title',LIMITS.title),body:text(value.body,'Slide body',LIMITS.body),notes:text(value.notes,'Speaker notes',LIMITS.notes),duration:number(value.duration,'Slide duration',0,3600),drawings:drawings(value.drawings),...(value.image!==undefined?{image:value.image}:{}),...(photo?{photo}:{}),...validatedRegions(value),...(value.design!==undefined?{design:validatedDesign(value.design)}:{}),...(value.icons!==undefined?{icons:validatedIcons(value.icons)}:{}),...(sections!==undefined?{sections}:{})};
 }
 /** @param {any} value @returns {Deck} */
 export function validateDeck(value) {
@@ -106,9 +117,14 @@ export function validateDeck(value) {
   if (!Array.isArray(value.slides) || !value.slides.length || value.slides.length>LIMITS.slides) throw new ValidationError(`A deck needs 1–${LIMITS.slides} slides`);
   if(!Number.isSafeInteger(value.revision) || value.revision<0) throw new ValidationError('Invalid revision');
   const seen=new Set();
+  /** @type {Deck} */
   const deck={schemaVersion:/** @type {1} */(1),id:id(value.id,'Deck id'),title:text(value.title,'Title',LIMITS.title),theme:id(value.theme,'Theme'),revision:value.revision,slides:value.slides.map(value=>{const slide=validateSlide(value);if(seen.has(slide.id))throw new ValidationError('Slide ids must be unique');seen.add(slide.id);return slide;}),...(value.workflow!==undefined?{workflow:validateWorkflow(value.workflow,validateSlide,COMPOSITIONS)}:value.finalized===true?{finalized:true}:{})};
+  if(value.brand!==undefined){
+    try{deck.brand=validateBrand(value.brand);deck.theme=deck.brand.theme;}
+    catch(error){throw new ValidationError('Invalid brand profile. '+error.message);}
+  }
   let imageBytes=0;
-  function countImages(value){if(!value||typeof value!=='object')return;for(const [key,item] of Object.entries(value)){if(key==='image'&&typeof item==='string')imageBytes+=item.length;else if(item&&typeof item==='object')countImages(item);}}
+  function countImages(value){if(!value||typeof value!=='object')return;for(const [key,item] of Object.entries(value)){if(['image','master','logo'].includes(key)&&typeof item==='string')imageBytes+=item.length;else if(item&&typeof item==='object')countImages(item);}}
   countImages(deck);if(imageBytes>12*1024*1024)throw new ValidationError('Deck images including sources and versions exceed the 12 MB encoded budget');
   if(new TextEncoder().encode(JSON.stringify(deck)).length>LIMITS.deckBytes)throw new ValidationError('Deck exceeds the 20 MB storage budget');
   return deck;

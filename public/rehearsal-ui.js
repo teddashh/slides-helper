@@ -7,7 +7,7 @@ function audioDatabase(){return databasePromise??=new Promise((resolve,reject)=>
 async function readClip(key){const db=await audioDatabase();return new Promise((resolve,reject)=>{const request=db.transaction('audio').objectStore('audio').get(key);request.onsuccess=()=>resolve(request.result?.blob||null);request.onerror=()=>reject(request.error);});}
 async function saveClip(key,blob){const db=await audioDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction('audio','readwrite'),store=tx.objectStore('audio');store.put({key,blob,created:Date.now()});const request=store.getAll();request.onsuccess=()=>{const entries=request.result.sort((a,b)=>b.created-a.created);let bytes=0;entries.forEach((entry,index)=>{bytes+=entry.blob.size;if(index>=8||bytes>40*1024*1024)store.delete(entry.key);});};tx.oncomplete=()=>resolve(undefined);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
 
-/** @param {{getSlide:Function,getLanguage:Function,update:Function,onSectionChange:Function,notify:Function}} context */
+/** @param {{getSlide:Function,getLanguage:Function,update:Function,onSectionChange:Function,onAudioPlay:Function,notify:Function}} context */
 export function setupRehearsal(context){
  const text=(zh,en)=>context.getLanguage()==='en'?en:zh;
  const staticMode=document.querySelector('meta[name="slides-mode"]')?.getAttribute('content')==='static';
@@ -19,7 +19,7 @@ export function setupRehearsal(context){
  const narrationActions=node('div',{class:'speaker-controls'});narrationActions.append(generate,cancel,download);narration.append(narrationTitle,select,voiceSelect,speed,narrationActions,audio,hint);details.append(narration);
  const live=node('div',{id:'live-section-controls'}),liveSelect=node('select',{id:'live-section','aria-label':'Speaker section'}),liveActions=node('div',{class:'speaker-controls'}),prev=button('←',()=>choose(selected-1),'section-previous'),next=button('→',()=>choose(selected+1),'section-next'),kind=node('span',{id:'live-section-kind',class:'small'}),liveAudio=node('audio',{id:'live-section-audio',controls:'',preload:'metadata'});
  liveActions.append(prev,kind,next);live.append(liveSelect,liveActions,liveAudio);document.querySelector('.speaker-panel')?.prepend(live);
- for(const player of [audio,liveAudio]){player.style.width='100%';player.addEventListener('play',()=>{for(const other of [audio,liveAudio])if(other!==player)other.pause();});}
+ for(const player of [audio,liveAudio]){player.style.width='100%';player.addEventListener('play',()=>{context.onAudioPlay();for(const other of [audio,liveAudio])if(other!==player)other.pause();});}
  select.addEventListener('change',()=>choose(Number(select.value)));liveSelect.addEventListener('change',()=>choose(Number(liveSelect.value)));
  voiceSelect.addEventListener('change',()=>{voice=voiceSelect.value;void loadClip();});speed.addEventListener('change',()=>{rate=Math.max(80,Math.min(300,Number(speed.value)||175));speed.value=String(rate);void loadClip();});
  function current(){const slide=context.getSlide();if(slide?.id!==slideId){slideId=slide?.id||'';selected=0;stop();lastKey='';}selected=Math.max(0,Math.min(selected,(slide?.sections?.length||1)-1));return slide?.sections?.[selected]||null;}
@@ -72,5 +72,5 @@ export function setupRehearsal(context){
   session++;controller?.abort();controller=null;lastKey='';slideId='';selected=0;
   setClip(null);details.open=false;
  }
- status();return {render,liveRender,current,stop,deactivate,refreshScript:loadClip};
+ status();return {render,liveRender,current,choose,stop,deactivate,refreshScript:loadClip};
 }

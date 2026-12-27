@@ -9,7 +9,7 @@ export function addNativeTable(slide,scene,header,box){
     // Empty cells have no scene text node, but still need an Office cell.
     const size=text?labels.next().value.size:16;
     return {text,options:{
-      bold:index===0,fontFace:/[\u2e80-\uffff]/.test(text)?'Noto Sans CJK TC':'Arial',fontSize:size*.75,
+      bold:index===0,fontFace:scene.brand?scene.brand.font:/[\u2e80-\uffff]/.test(text)?'Noto Sans CJK TC':'Arial',fontSize:size*.75,
       color:index?fg:bg,fill:{color:index===0?fg:index%2?panel:bg}
     }};
   }));
@@ -37,11 +37,11 @@ export function addNativeChart(slide,scene,axis){
   slide.addChart('bar',[{name:series,labels,values}],{
     objectName:'slides-helper-native-bar',altText:category,x:text.x/96,y:axis.y/96,w:(scene.width-2*text.x)/96,h:axis.h/96,
     barDir:'bar',barGrouping:'clustered',barGapWidthPct:Math.max(50,Math.round(100*(axis.h/items.length/36-1))),
-    chartColors:[accent],showValue:true,dataLabelColor:fg,dataLabelFontSize:15,dataLabelFontBold:true,
+    chartColors:[accent],showValue:true,dataLabelColor:fg,dataLabelFontSize:scene.brand?.bodyPt||15,dataLabelFontFace:scene.brand?.font,dataLabelFontBold:true,
     dataLabelFormatCode:format,valLabelFormatCode:format,valAxisLabelFormatCode:format,
     catAxisOrientation:'maxMin',catAxisLabelPos:'low',catAxisLineColor:axis.color.slice(1),
     catAxisLabelFontSize:Math.min(...parts.filter(n=>n.type==='text').map(n=>n.size))*.75,
-    catAxisLabelFontFace:labels.some(label=>/[\u2e80-\uffff]/.test(label))?'Noto Sans CJK TC':'Arial',
+    catAxisLabelFontFace:scene.brand?scene.brand.font:labels.some(label=>/[\u2e80-\uffff]/.test(label))?'Noto Sans CJK TC':'Arial',
     catAxisLabelColor:fg,valAxisHidden:true,valGridLine:{style:'none'}
   });
   return {category,series,formats,format};

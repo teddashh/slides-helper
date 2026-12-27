@@ -1,0 +1,16 @@
+#page-history-dialog{max-width:1080px}
+#page-history-dialog :is(.page-summary,.page-compare,section){display:grid;gap:var(--s4);grid-template-columns:minmax(0,1fr)}
+#page-history-dialog .page-summary{padding:var(--s4) var(--s5)}
+#page-history-dialog select,#page-history-dialog button,#page-history{min-height:44px;max-width:100%}
+#page-history-dialog .page-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+#page-history-dialog .slide-frame{margin-top:var(--s2)}
+#page-history-dialog p{margin:0;overflow-wrap:anywhere}
+#page-history-dialog del,#page-history-dialog ins{display:block;max-height:10rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:var(--s2) var(--s3);border-left:2px solid var(--line);background:var(--white)}
+#page-history-dialog del{color:var(--muted)}
+#page-history-dialog ins{border-color:var(--accent);text-decoration:none}
+#page-history-dialog .workflow-actions{margin:0;justify-content:flex-end}
+@media(max-width:700px){
+ #page-history-dialog .page-summary{padding:var(--s3)}
+ #page-history-dialog .page-pair{grid-template-columns:minmax(0,1fr)}
+ #page-history-dialog .primary{width:100%;white-space:normal}
+}

@@ -1,17 +1,39 @@
 # Verification record
 
-Verified 2026-12-24 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
+Verified 2026-12-26 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
 
-- **197 unit/API tests and 113 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
+- **257 unit/API tests and 159 Chromium tests passed**, zero failures or skips. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
 - All twelve static templates completed review, approval and private practice at 390, 768 and 1440 px. A two-tab test blocks an IndexedDB write during an immediate reload and verifies the recovered draft. Tests also cover silent draft preview, direct page correction, approval after reload, private practice isolation and the omission of scripts from audience messages.
 - Acceptance covers material → competing outlines → editable plans → design → review → versions → bilingual editions → finalization → presentation. Additional paths cover existing rich-deck adoption, structural edit reconciliation, required sources, component replacement, icon copy/paste, all AI stages, single-slide export, talk/demo scripts, and WAV playback/download.
 - CPU tests exercise actual LibreOffice/Poppler conversions, disconnect cancellation and child reaping, malformed archives, input/output limits, and three consecutive cancelled PDF subprocesses. SQLite tests cover conflicts, revision history, and isolation. Browser tests cover cross-tab drafts, oversized edits followed by reload, audience privacy, and drawing replay.
 - NotebookLM tests cover owner-scoped credentials, imports, task generation/polling/resumption/cancellation, global process admission and transient retry. The installed `notebooklm-py` 0.8.7 API and CLI were inspected; a real Python adapter ran against an offline fake package. No real Google session was used.
 - All 6,870 catalog icons passed native-vector conversion validation. All 72 example slides passed layout-bounds checks. A real LibreOffice-rendered PPTX, twelve-theme content contact sheet, icon picker, workflow editor, and mobile NotebookLM panel were inspected.
 - Browser/server rendering shares scene geometry. A screenshot regression verifies that local theme artwork survives the actual PNG capture used by visual review.
-- The final static artifact is 20,842,160 bytes, below the 20 MiB limit, with 102 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
+- The final static artifact is 20,898,953 bytes, below the 20 MiB limit, with 175 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
 - CodeGraph was refreshed after functional changes and checked for circular imports and affected callers. One independent adversarial review found a HIGH history-list memory issue: full snapshots were loaded merely to return titles. A covering summary index and projection fix it without changing stored decks or API responses. A red-to-green allocation test also verifies pre-upgrade databases, history order, restore, and delete.
 - Public tracked text and reachable commit history are scanned for known private identifiers and credential patterns. This release check does not establish coverage of every possible secret format.
+
+## Personal API keys
+
+- Real loopback HTTP services and isolated SQLite databases exercised OpenAI, Gemini, Grok, Claude, OpenRouter with an explicit model, and a configured compatible host. Each mock handled credential checks, drafting, five outline requests, design and visual review. No live provider keys or billable calls were used.
+- Chromium verified separate keys, switching providers, removal, reload, cancellation and JSON export. Both languages fit 320, 390, 768 and 1440 pixel viewports. The API checks include wrong-provider keys, escaped credential echoes, blocked destinations, rejection before quota and the original zero-price route.
+
+## FOLIO report
+
+- Using the real guide at 390, 768 and 1440 CSS pixels, the document fit each viewport. Chromium played the three tracks from local eSpeak NG renders, paused and resumed the first page, then advanced to pages two and three. Each embedded WAV matched the corresponding input byte for byte.
+- A live edit moved the cover illustration one pixel left, changed the second-page value from 25% to 28%, then restored that slide to 25%. The illustration stayed put. The third slide and the brand were unchanged. The audience copy retained the brand in two slides.
+- Both the standard and narrated downloads opened in LibreOffice. The standard deck retained a native workbook. In the marked export we checked the rendered chart positions against the two highlights after Office recalculated its axis. This run did not use Microsoft PowerPoint desktop or a live Google account.
+- Hidden Word runs, ambiguous styles and hidden spreadsheet data have regression coverage. Real Writer and Calc fixtures supplied Chinese deadlines and quote values. The NotebookLM adapter runs against isolated account fixtures.
+
+## Voice and timed ink
+
+- The unpacked static build imported three downloaded WAVs at 390 px and exported all three unchanged with manual slide advance. Reimport checks every byte of the header and both size fields before reusing 16 kHz mono PCM. A Chromium test covers loud samples that previously changed by one quantization step.
+- A one-minute 16 kHz mono 16-bit WAV with bounded sample values took 48.8 ms to import through Web Audio and 6.1 ms with the validated direct path on the same machine. These are medians of nine alternating runs after a warmup pair. Both paths produced the same output for this timing fixture. The measurement excludes microphone access, synthesis and export.
+
+- Chromium recorded a simulated microphone, imported WAV files and retained both earlier and newly added ink. Reopening a saved recording preserved the WAV bytes. Concurrent changes and deletion in other tabs rejected stale writes. Tests also cover local and static export with speaker notes excluded, PNG/JPEG preservation, interrupted capture and a clean ordinary PPTX.
+- A two-window test paused and resumed a prerecorded talk, checked the audience ink clock and advanced to the next slide. A separate three-slide local run used synthetic reference speech and real CPU inference. Three embedded tracks matched the three downloaded WAV files byte for byte. No human voice or speaker-similarity claim was involved.
+- A timed PowerPoint fixture passed presentation XML schema checks. In a LibreOffice Impress slide show the observed intervals between three marks were 501 and 1,102 ms for targets of 500 and 1,100 ms. Four one-second intervals of captured virtual-sink audio correlated with the original synthetic WAV above 0.994. These are observations on this host. Desktop Microsoft PowerPoint was not available.
+- To repeat the optional model check after [installation](../README.en.md#optional-local-speech-generation), install ffmpeg and eSpeak NG and run `SLIDES_TEST_ZIPVOICE_DIR="$HOME/.local/share/slides-helper/zipvoice" node --test test/voice-clone.test.js`. This uses synthetic speech. Baseline CI does not fetch model weights.
 
 ## Authoring and recovery
 

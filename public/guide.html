@@ -1,12 +1,39 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="素材、大綱、逐頁設計、審查、定稿與演練：簡報小幫手完整使用指南。"><title>使用指南 · Slides Helper</title><link rel="stylesheet" href="./styles.css"></head>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="素材、大綱、逐頁設計、審查、定稿與演練：簡報小幫手完整使用指南。"><title>使用指南 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./showcase.css"><script type="module" src="./showcase.js"></script></head>
 <body><header class="masthead"><a class="brand" href="./"><span class="brand-mark">簡</span>簡報小幫手</a><a class="quiet" href="./">開啟簡報 / Open app</a></header>
 <main id="main"><section id="library">
 <p class="eyebrow">MATERIAL · OUTLINE · DESIGN · REVIEW · PRESENT</p>
-<h1>從素材到設計，<br>從定稿到上台。</h1>
-<p lang="en">One deck, from source material through design and review to presentation.</p>
-<p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、配音及選用雲端連接器由本機伺服器執行。</p>
+<h1>改了一個數字，<br>其他頁照舊。</h1>
+<p lang="en">Change one figure. Keep the brand, the artwork and the rest of the deck.</p>
+<p>核心流程免 GPU、免 API 金鑰。線上展示可直接完成大綱、設計、圖示、審查與演練；文件轉換、語音合成及選用雲端連接器由本機伺服器執行。</p>
 <p lang="en">The core workflow runs without a GPU or API key. Try outlines, design, icons, review, and rehearsal here. Document conversion, CPU audio, and optional cloud connectors use the local server.</p>
+<section id="folio" aria-labelledby="folio-title">
+ <div>
+  <div class="folio-stage"><div id="folio-scene" class="slide-frame"></div><canvas aria-hidden="true" width="1280" height="720" id="folio-ink"></canvas></div>
+  <div class="folio-caption"><span id="folio-number"></span><span id="folio-script" aria-live="polite"></span></div>
+ </div>
+ <div>
+  <h2 id="folio-title">講到哪，畫到哪。</h2>
+  <p>按播放，聽 9 秒。第二頁會依序標出「河畔」和「25%」。按「編輯副本」，把 25% 改成 28%，再錄那一頁。</p>
+  <p lang="en">Play the 9-second demo. On slide two, watch the pen move from the branch name to 25%. Open a copy, change the figure and record the new line in your own voice.</p>
+  <div class="folio-actions">
+   <button class="primary" id="folio-play" disabled>播放 / Play</button>
+   <a class="quiet" href="./#folio" id="folio-edit">編輯副本 / Edit a copy</a>
+   <button id="folio-pptx" disabled>下載有聲簡報 / Narrated PPTX</button>
+  </div>
+  <p class="small"><a href="./showcase/folio.json" download="Folio.json">下載原稿 / Project JSON</a> · <a href="https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx">可編輯圖表 / Native chart PPTX</a></p>
+  <div id="folio-message" role="status"></div>
+  <p class="small">虛構書站資料，中文示範使用 eSpeak NG 合成。副本含講稿，音訊隨有聲版提供。<br>Fictional data and synthetic Mandarin speech. The editable copy includes notes. The narrated file includes the audio.</p>
+ </div>
+</section>
+<h2>明天換一批聽眾，今天怎麼改？ / A different audience tomorrow</h2>
+<ol>
+<li><strong>先確認規範 / Check the brand</strong><p>按「編輯副本」，開啟「已鎖定 · FOLIO」，檢查標誌原圖、色碼和三種字級。取消即可保留原樣。要給另一份簡報沿用，可下載品牌檔，在另一份的品牌規範載入。</p><p lang="en">Edit a copy and inspect Locked · FOLIO. Save the brand file to reuse the artwork, palette and point sizes. Install the font on the presenting device.</p></li>
+<li><strong>改數字、移圖片 / Edit one object</strong><p>選第二頁，按「編輯試算表資料」，把 25% 改成 28%。回封面按「移動或替換圖片」拖動圖案。原生文字與圖片可分開改，照片內的字仍是影像。</p><p lang="en">Use Edit spreadsheet data on page two to change 25% to 28%. Move the illustration on the cover independently. Text inside a photograph stays part of that image.</p></li>
+<li><strong>換一批資料 / Bring new evidence</strong><p>回首頁選「加入素材與設定」，拖入 DOCX、XLSX 或貼上會議紀錄。核對原文和試算表數值，再建立大綱。可從先前的簡報沿用品牌。本機連接器還能從 NotebookLM 匯入整本、指定項目或只取摘要。</p><p lang="en">Drop in DOCX or XLSX files or paste a discussion. Check the source and saved spreadsheet values. Reuse the same identity in your new outline. The local connector can import a notebook, selected items or its summary.</p></li>
+<li><strong>只帶需要的頁面 / Make the shorter cut</strong><p>按「建立分眾版」，輸入聽眾與用途，選頁、調序並另存。原稿留在「我的簡報」。若要找回 25%，打開原稿的「此頁修改紀錄」。每頁在此瀏覽器最多保留 30 筆舊版，大型圖片可能減少筆數。</p><p lang="en">Create an audience edition, preview a different order and save a draft. The original stays in your library. Slide change log restores an earlier value, with up to 30 earlier versions per page in this browser. Large images can reduce that number.</p></li>
+<li><strong>用自己的聲音 / Record the revision</strong><p>定稿後照新版講稿錄音，重聽時畫螢光筆。一般 PPTX 保留原生圖表與表格。有聲檔中，畫過重點的資料頁用可編輯文字與圖形保留位置，避免播放軟體重排數字後筆跡偏移。</p><p lang="en">Approve the deck and record the new line. Highlight it while listening back. Standard PPTX keeps native data. On marked pages in a narrated file, editable text and shapes hold the chart or table in place under your ink.</p></li>
+</ol>
 <h2>從一段筆記開始 / Start with a note</h2>
 <p><a href="./">回到首頁</a>，按「試用範例」或貼入筆記，第一行寫主題，分段用 <code>## 小標</code>。只有主題時，用工作進度、提案或教學提示補充。貼上 Excel 範圍可改選圖表、表格或文字。</p>
 <p lang="en"><a href="./">Open the app</a> and try the example or paste notes with a title and <code>## Headings</code>. Choose prompts for a progress report, proposal or lesson. For copied spreadsheet cells, choose a chart, table or text.</p>
@@ -32,11 +59,18 @@
 <li><strong>素材與目標 / Material and brief</strong><p>加入必用資料與參考資料，設定聽眾、語言、用途、頁數及封面。支援貼上文字、文件與圖片；NotebookLM 匯出內容也能直接加入。</p><p lang="en">Add required sources and references; set audience, language, purpose, page count, and cover details. Paste text or add documents and images, including exported NotebookLM material.</p></li>
 <li><strong>大綱與提案 / Outline and proposals</strong><p>比較本機產生的三種提案。從側欄選一頁，新增、調序或刪除頁面。為每頁指定來源圖片，編寫圖片與圖解方案，在候選版型看見自己的文字，再鎖定構圖。</p><p lang="en">Compare three local proposals. Use the sidebar to insert, reorder or remove slides. Select an original image, edit the image and diagram plans and compare layouts with your content before pinning one.</p></li>
 <li><strong>逐頁設計 / Slide design</strong><p>點「風格」，用封面與內頁比較 12 種主題。取消可保留原設計。直接編輯文字、圖表和數值，替換一個元件，或指定參考圖要保留的內容、圖像和版面。回大綱調整順序時，未修改頁面的設計、講稿和版本會跟著移動。</p><p lang="en">Preview twelve themes on your cover and a content slide. Apply one or cancel to keep the original. Edit text, charts and values, replace a component or specify what to keep from a reference image. Reordering the outline keeps unaffected designs, scripts and versions together.</p></li>
-<li><strong>預覽與修訂 / Preview and revise</strong><p>按「預覽」後用方向鍵翻頁，按「修改此頁」繼續設計。這時沒有計時器，也不會傳送畫面。設計工作室可還原逐頁版本、編輯雙語版本及選用免費模型審查截圖。</p><p lang="en">Choose Preview and use the arrow keys. Select Edit slide to return to a page. Preview runs without a timer or audience connection. In the studio you can restore slide versions, edit language editions and request a free-model screenshot review.</p></li>
+<li><strong>預覽與修訂 / Preview and revise</strong><p>按「預覽」後用方向鍵翻頁，按「修改此頁」繼續設計。這時沒有計時器，也不會傳送畫面。設計工作室可還原逐頁版本、編輯雙語版本及選用支援看圖的模型審查截圖。</p><p lang="en">Choose Preview and use the arrow keys. Select Edit slide to return to a page. Preview runs without a timer or audience connection. In the studio you can restore slide versions, edit language editions and request a screenshot review with a vision model.</p></li>
 <li><strong>檢查與定稿 / Review &amp; finalize</strong><p>在畫布按「檢查與定稿」，核對縮圖與頁序，按縮圖可放大。補上缺少的標題與必用資料，修正文字溢位，再按「確認定稿」。可直接匯出、列印或按「開始簡報」正式放映。若要改版面，按「返回製作」並重新定稿。</p><p lang="en">Check the slide order and select thumbnails to enlarge them. Fix missing titles, required material and overflow. Choose Finalize deck. You can export, print or choose Present. Use Return to editing for design changes and finalize again.</p></li>
 <li><strong>選用演練室 / Optional rehearsal</strong><p>定稿後按「準備演練」，再安排講稿、講解與示範段落、時間和語音。調整講稿或計時會保留定稿。「開始試講」只在講者端播放，按 Esc 回演練室。按「返回定稿」即可選擇正式放映。</p><p lang="en">After approval, choose Prepare rehearsal to set scripts, demo sections, timings and narration. Script and timing changes preserve approval. Start practice is private. Press Esc to return to rehearsal, then Back to final deck to present.</p></li>
 </ol>
 <figure style="margin:2rem 0"><img loading="lazy" src="./design-studio.png" width="1440" height="942" alt="植物圖譜封面與逐頁設計工作室 / Botanical cover in the design studio" style="display:block;width:100%;height:auto"><figcaption>從縮圖選一頁，按預覽下方的「挑選圖示」。<br><span lang="en">Select a thumbnail, then open the icon picker under the preview.</span></figcaption></figure>
+<hr><h2>錄一次，播放時同步畫重點 / Voice and timed ink</h2>
+<p>先定稿，開啟「我的聲音與畫記」。選一頁，照講稿錄音或匯入音檔。試著說出三個數字，選「播放錄音，補畫重點」，在聽到各數字時畫底線。可暫停、拖曳時間軸再下筆，儲存後試聽。</p>
+<p>現場放映按「播放我的聲音」。聲音從講者裝置播出，觀眾看到同步筆跡。要帶走聲音，選「下載有聲 PPTX」後用投影片放映播放。未錄完或內容已改的頁面會先列出，確認後靜音、手動換頁。</p>
+<p>錄音只存在目前瀏覽器，清除網站資料前請下載 WAV 或有聲檔。一般 PPTX 與 JSON 不含錄音。有聲檔不含講稿文字，音訊可被取出。個人本機版另可選用非商業用途的 ZipVoice，錄 3 至 15 秒本人聲音，核對逐字稿並同意後補齊缺少的配音。</p>
+<p lang="en">After approval, open <strong>Voice &amp; ink</strong>. Record or import speech. Choose <strong>Play and draw highlights</strong> and underline each figure as you hear it. Pause or seek to fine-tune the timing. Save, then preview. The speaker device plays the audio and the audience sees the ink.</p>
+<p lang="en">Choose <strong>Download narrated PPTX</strong> and use Slide Show. Incomplete or changed slides require confirmation and advance manually without audio. The file omits written notes. Recipients can extract the audio. Save WAV files before clearing browser data. Ordinary JSON and PPTX files exclude recordings. Personal localhost installations can optionally fill missing takes with ZipVoice using a consented 3–15 second sample for noncommercial use.</p>
+
 <hr><h2>同一份大綱，三種設計 / Three treatments of one outline</h2>
 <p>用「街角書站」試做一份三頁簡報。第一頁介紹書站，第二頁比較自助借書與還書，第三頁邀請讀者試用。在大綱按「比較三種視覺提案」，選第二頁。看哪一種最能讓讀者分辨兩個動作，再採用方向。已鎖定的頁面會保留。</p>
 <p lang="en">Try a three-slide neighborhood library pitch. Introduce the kiosk, compare borrowing and returning a book, then invite readers to try it. Choose Compare three visual directions in the outline and select page two. Pick the clearest treatment for the two actions. Pinned layouts stay in place.</p>
@@ -58,13 +92,15 @@
 <p lang="en">Extract your own project. Read <code>SKILL.md</code> and compare slide two with its neighbors. Run <code>node resume.mjs --icons book</code> to find icons. Follow the instructions to write <code>revised.json</code>. Import it, inspect the changes and approve when ready.</p></details>
 <p>收到 JSON 或 ZIP 改稿後，在原專案的審查畫面按「比較 AI 改稿」。左右對照、選擇頁面、確認衝突，再由你定稿。可以從版本紀錄還原修改前的頁面。</p>
 <p lang="en">In the original project, select Compare agent revision during review. Open the returned JSON or ZIP, compare both versions, select slides and resolve conflicts before approval. Slide history keeps the previous version.</p>
-<p>啟用免費 AI 後，改稿可沿用歷次指示與審查意見。可以關閉封面和相鄰頁縮圖，或允許模型搜尋本機圖庫。選「讓 AI 逐頁審查並修正 PPTX」會傳送所選頁面的成品圖，可檢查單頁或整份。每頁最多兩次修正，修改後重新匯出。審查模型只收到選取頁面畫面、頁碼和當次指示，修正時另附本輪問題與版型。若有未通過的頁面，可重查或在本機檢視最新成品，按「人工核對此頁」填寫理由。改動視覺或順序後須重查。</p>
+<p>選擇 AI 服務後，改稿可沿用歷次指示與審查意見。可以關閉封面和相鄰頁縮圖，或允許模型搜尋本機圖庫。選「讓 AI 逐頁審查並修正 PPTX」會傳送所選頁面的成品圖，可檢查單頁或整份。每頁最多兩次修正，修改後重新匯出。審查模型只收到選取頁面畫面、頁碼和當次指示，修正時另附本輪問題與版型。若有未通過的頁面，可重查或在本機檢視最新成品，按「人工核對此頁」填寫理由。改動視覺或順序後須重查。</p>
 <p lang="en">Optional AI redesign uses prior instructions and review findings. You can switch off cover and neighboring thumbnails or allow local icon searches. Review and repair PowerPoint with AI sends renders of the chosen slide or deck. It allows two repairs per page and re-exports after changes. Review requests include only page images, page numbers and current instructions. Repairs add current findings and layout. Recheck a flagged page or inspect its latest local rendering and record your reason for manual sign-off. Repeat after visual changes or reordering.</p>
-<hr><h2>免費 AI 與 NotebookLM / Optional connected tools</h2>
+<hr><h2>AI 金鑰與 NotebookLM / Optional connected tools</h2>
 <p>受管理環境可由管理員停用外部 AI 與 NotebookLM。你仍可用「匯入檔案」載入舊作品的 PPTX，或直接貼上筆記。</p>
 <p lang="en">Administrators can disable external AI and NotebookLM. Use Import file to open an earlier PPTX on the local server, or paste notes directly.</p>
-<p>各階段由你明確送出。OpenRouter 固定免費路由、價格上限為零，沒有付費備援；頁面僅在記憶體暫存金鑰，送出時隨請求傳送。大綱包含兩份獨立提案、兩次交叉修訂與一次整合，後續可逐頁設計、重設、翻譯及審查。支援 SSE 進度與取消，每個資料庫限制滾動 24 小時 20 次流程。</p>
-<p lang="en">Explicitly send each stage through the free-only OpenRouter route. The page holds the key in memory and sends it with the request. Outline generation uses two proposals, two cross-critiques, and one synthesis. Later stages design, redesign, translate, and review, with SSE progress, cancellation, and 20 attempts per rolling 24 hours.</p>
+<p>本機版按右上角「AI 金鑰」，選 OpenAI、Gemini、Grok、Claude 或 OpenRouter，貼上金鑰，選填模型 ID，再按「完成」。Claude Code 使用 API 金鑰時可沿用 ANTHROPIC_API_KEY。各家的金鑰分開保留，重整分頁即清除。靜態展示頁不收金鑰。</p>
+<p lang="en">In the local app, open AI keys in the top bar, select OpenAI, Gemini, Grok, Claude or OpenRouter, paste your key and choose Done. You can change the model ID. Use ANTHROPIC_API_KEY for Claude. Keys stay separate and clear on reload. This static demo does not collect keys.</p>
+<p>免費與付費模型都可以選。測試連線不會傳送投影片。送出大綱後，模型會提出兩份方案、交叉修訂兩次，再整合為一份。後續設計、翻譯與審查沿用目前選擇，也能隨時換服務。每個資料庫在滾動 24 小時內可執行 20 次流程。</p>
+<p lang="en">Choose free or paid models. A connection check sends no slides. One outline uses two proposals, two cross-critiques and a synthesis. Keep or switch services for design, translation and review. Each database allows 20 workflows per rolling 24 hours.</p>
 <p>NotebookLM 本機連接器提供帳號管理、筆記本與來源選取、報告／筆記／資訊圖匯入，以及報告或學習指南的產生、查詢和恢復。登入檔只存本機帳號目錄，不進入簡報或備份。取消本機等待無法撤回 Google 已接受的工作。</p>
 <p lang="en">The optional local NotebookLM connector manages connections, browses notebooks, imports sources/reports/notes/infographics, and generates or resumes reports and study guides. Login files remain in the local account directory, outside decks and backups. Cancelling local polling cannot recall a job Google already accepted.</p>
 <hr><h2>本機執行與備份 / Run locally and back up</h2>
@@ -78,8 +114,8 @@
 <hr><h2>已驗證 / Verified</h2>
 <p>390 × 844 手機版素材頁高度由 2,248 降至 1,624 像素，首屏即可建立大綱。中斷第一次寫入後，重整仍能找回原文。</p>
 <p lang="en">At 390 × 844 the material page shrank from 2,248 to 1,624 CSS pixels. Create outline is visible before scrolling. Notes survived a failed first database write and a reload.</p>
-<p>30 頁視覺審查的模型文字從 923,072 降至 1,281 位元組，不含截圖或送到伺服器的專案。197 項單元／API、113 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
-<p lang="en">For 30 visual checks, model-bound text fell from 923,072 to 1,281 bytes, excluding images and the server-bound project. 197 unit/API and 113 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
+<p>30 頁視覺審查的模型文字從 923,072 降至 1,281 位元組，不含截圖或送到伺服器的專案。257 項單元／API、159 項瀏覽器測試通過，涵蓋素材到定稿、元件替換、圖示貼上、版本還原、雙語交付、CPU 匯入／配音、取消清理、帳號隔離及 NotebookLM 模擬流程。390／768／1440 px 檢查無水平溢位。</p>
+<p lang="en">For 30 visual checks, model-bound text fell from 923,072 to 1,281 bytes, excluding images and the server-bound project. 257 unit/API and 159 browser tests passed, covering material-to-finalization, component replacement, icon paste, version restore, bilingual handoff, CPU import/audio, cancellation cleanup, account isolation, and simulated NotebookLM operations.</p>
 <p>30 頁含 480 個圖示的簡報，匯出中位數從 176.85 降至 149.04 毫秒。三頁 Atlas 範例共用一份原圖，檔案縮小 66.5%，逐頁轉圖相同。</p>
 <p lang="en">Median export time for 480 icons across 30 slides fell from 176.85 to 149.04 ms. Sharing artwork reduced a three-slide Atlas file by 66.5% with identical page renders.</p>
 <p>30 頁成品審查重用版面範例後，資料準備與模擬回覆中位數由 221.48 降至 101.92 毫秒。暖機後交錯量測七組，排除轉檔、網路與推論時間。</p>

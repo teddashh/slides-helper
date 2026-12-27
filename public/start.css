@@ -60,3 +60,4 @@
  .brief-count input{width:4rem}
  .brief-actions .primary{width:100%}
 }
+#listen-example{color:var(--accent);font-size:14px;text-underline-offset:4px;padding:10px 4px;margin-left:auto}

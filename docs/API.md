@@ -10,6 +10,8 @@ JSON writes require `Content-Type: application/json`. Most routes accept bodies 
 
 Set `externalServices: false` in `createApp` to block generation, quota and NotebookLM routes with HTTP 403 before credential handling or network access. The browser removes provider controls and retains local design and manual imports. This is a server option, never a request parameter. Standalone use defaults to enabled with separate user-provided credentials. Setting the option does not migrate or erase previously saved connections.
 
+The standalone loopback app enables personal keys by default. In an authenticated embedded app set `allowDirectAI:true` to enable direct generation and checks over HTTPS or loopback. Keep `externalServices:false` to leave NotebookLM off. Set the request protocol from a trusted server or proxy configuration. Keep credentials out of access logs and request-body captures.
+
 For free generation alone, set `createApp({embedded:true, externalServices:false, allowFreeAI:true})`. This opens generation and quota endpoints with the existing zero-price policy and user-supplied key. NotebookLM remains blocked. The host must authenticate and isolate accounts.
 
 ## Deck and slide schema
@@ -116,7 +118,7 @@ The optional `deck.workflow` contains:
 
 | Field | Shape / purpose |
 | --- | --- |
-| `version`, `stage`, `engine` | `1`; `outline`, `design` or `ready`; `local` or `free-ai` |
+| `version`, `stage`, `engine` | `1`; `outline`, `design` or `ready`; `local`, `free-ai` or `direct-ai` |
 | `input` | Validated brief/source settings, concrete `targetLength`, and `lengthMode` (`auto` or `fixed`) |
 | `proposals`, `selectedProposal` | Up to five `{id,label,summary,slides}` proposals and selected index |
 | `outline` | Ordered plans `{id,title,intent,keyPoints,visual,imagePlan,diagramPlan,layout,pinned,sourceIds,imageSourceId?}`; `visual` is `image` or `diagram` |
@@ -144,6 +146,35 @@ Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableL
 `adoptWorkflow(deck)` brings an existing deck into design review without regenerating slides or duplicating assets into initial history. `replaceWorkflowSlides(deck,slides)` reconciles insertions, removals, reorderings and edits with plans, histories and reports; changed content invalidates translations and reopens a finalized design. Both enforce the 30-slide workflow limit without truncating the source deck. Larger ordinary decks remain editable outside the workflow.
 
 `setLanguageVariant(deck,variant)` accepts a complete translated edition with matching slide/section IDs, design labels, tables and numeric evidence. `getLanguageVariant(deck,'en'|'zh')` creates a separate deck with a new deck ID and preserved images, icons and geometry. Selecting `language: "both"` does not itself create translations: request/import each edition explicitly.
+
+## Visual identity, photo layers and editions
+
+Schema version 1 accepts an optional `brand` on the deck. The reusable file contains only `format: "slides-helper/brand/1"` and this validated profile.
+
+```js
+const branded = validateDeck({
+  ...deck,
+  brand: {
+    name: 'FOLIO', theme: 'editorial', font: 'Noto Sans CJK TC',
+    background: '#FFFBF0', foreground: '#183C3C', accent: '#C94425',
+    titlePt: 42, bodyPt: 19, captionPt: 12
+  }
+})
+```
+
+Use an installed font, a bundled theme ID and whole points. Title accepts 12–72, body 8–36 and small type 6–16. Optional `logo` and `master` are PNG/JPEG data URLs up to 512 KiB and 3 MiB encoded. The editor accepts 16:9 artwork and places the mark at bottom left. The brand controls the theme, explicit text sizes and palette. Existing raster content keeps its own pixels. Text-only model requests include the palette and sizing, without kit names or image bytes. A requested screenshot or a full agent project can contain the actual artwork.
+
+A slide may also have `photo: {image,x,y,w,h}`. Use the same PNG/JPEG encoding as the master. Coordinates are pixels within 1280 × 720 with a minimum box of 8 × 8. The renderer fits the original inside the box. All source and revision images together share the existing encoded image budget. `selectExport` carries the identity and photo with the selected slides.
+
+```js
+import {createEdition} from './core/editions.js'
+const short = createEdition(branded, {
+  audience: 'Committee', purpose: 'project_report', pages: [1, 3],
+  format: 'original'
+})
+```
+
+Pass up to 30 distinct one-based page numbers in presentation order. Use `adapt` for compatible layouts or `original` for the source layout. A new deck ID separates its storage, review and recordings. It retains selected speaker notes. Check those before sharing. In IndexedDB each changed slide retains up to 30 local previous versions with an 8 MiB target, keeping the newest when space permits. Typing is grouped after 250 ms of inactivity. Restoring an earlier page leaves the rest of the deck intact. The automatic history is separate from manual workflow versions, JSON backups and server revisions. Deleting a project removes its local slide history.
 
 ## Spreadsheet data, layouts and selected export
 
@@ -208,14 +239,29 @@ node resume.mjs --render revised.json checked.zip 4173
 
 A layout patch can contain `title`, `body`, `notes` or a complete `design`. On imported region slides, patch by zero-based index, e.g. `{"regions":[{"index":2,"text":"300"}]}`. A plain `body` edit cannot identify a cell. Use a fourth argument after the new JSON filename to select an earlier revision as input. Both commands require fresh output paths. The editor reopens approved projects for review. Rendering sends the deck to the selected loopback port. Open the original in **Review & deliver → Compare agent revision** and select the returned JSON or ZIP. Deck and slide IDs must match. The original slide order and locked areas are retained. Compare previews and explicitly resolve conflicts before applying selected slides. The comparison reads project data and never runs scripts inside an archive. Compare the changed page and neighbors, then approve manually.
 
-## Optional free AI and SSE
+## Personal API keys and SSE
+
+Choose a provider and optionally override its model. These IDs are defaults, subject to availability on the provider account.
+
+| Provider | Default model | API |
+| --- | --- | --- |
+| `openai` | `gpt-5.4-mini` | [Chat Completions](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
+| `gemini` | `gemini-3.1-flash-lite` | [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite) |
+| `xai` | `grok-4.7` | [Grok](https://docs.grok.com/developers/quickstart) |
+| `anthropic` | `claude-haiku-4-5` | [Claude Messages](https://platform.claude.com/docs/en/models/haiku-4-5/overview) |
+| `openrouter` | `openrouter/free` | [OpenRouter](https://openrouter.ai/openrouter/free) |
+| `compatible` | Enter a model ID | Local administrator supplies `SLIDES_OPENAI_BASE_URL` including its API version path. Requires HTTPS or HTTP loopback, bearer authentication, Chat Completions and JSON object mode. |
+
+`POST /api/generation/check` takes only `{provider, apiKey, model?}` in at most 4 KiB of JSON and returns `{ok:true, provider, model}`. The server requests model metadata, the OpenRouter key endpoint or the configured compatible service's model list. It discards the response body and follows no redirects. One check runs at a time with a ten-second timeout. A successful GET does not establish billing credit or generation permissions.
 
 `GET /api/generation/status` returns `{limit,used,remaining,active,resetAt,model}`. `POST /api/generate` accepts:
 
 ```js
 {
   prompt: 'Preserve the measured evidence and improve the selected slide.',
-  apiKey,                        // supplied in memory by the caller
+  provider: 'openai',
+  model: 'gpt-5.4-mini',           // optional for built-in providers
+  apiKey,                          // supplied in memory by the caller
   deck,                          // validated deck from the editor
   stage: 'redesign',
   slideIndex: 1,                  // zero-based
@@ -249,9 +295,9 @@ Redesign options are `composition`, `comment` (1,000 characters maximum), `direc
 
 Visual review scores content, style and coherence from 1–5; any score ≤2 or a failed verdict produces a blocking report. The browser review stage needs a screenshot supplied by its caller. The proof stage renders the PPTX on the server. The browser capture includes local template artwork and icons.
 
-Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–256 ASCII letters, digits, `.`, `_` or `-`. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Default deadlines are 60 seconds for legacy generation, 180 seconds for staged operations and 900 seconds for requests that include PowerPoint review.
+Each request requires a nonempty `prompt` of at most 6,000 characters and an API key of 8–1,024 printable ASCII characters without whitespace. Plain legacy request text is limited to 64,000 encoded bytes; staged context to 180,000. Provider responses are limited to 1 MiB. Default deadlines are 60 seconds for legacy generation, 180 seconds for staged operations and 900 seconds for requests that include PowerPoint review.
 
-The server fixes the endpoint to OpenRouter's `openrouter/free` model, requests zero maximum prompt/completion prices, and rejects custom endpoint/model/provider settings. There is no paid fallback. Free model availability, image support and provider quotas may still limit a request.
+Omitting both provider and model retains the original zero-price OpenRouter request. A model override requires an explicit provider. The server sets destinations, never follows redirects and never retries through a different service. Each stage can make multiple calls to the selected service. API keys stay in tab and request memory. The application excludes them from deck data, revisions, exports and attempt records.
 
 One active generation is allowed per service, with 20 accepted attempts per rolling 24 hours stored in SQLite. An outline's multiple provider calls count as one application attempt. Failed or cancelled accepted attempts still count; invalid input, an oversized rich deck or a finalized design revision is rejected before quota consumption. `resetAt` is the oldest counted attempt's expiry, not a simultaneous reset of all attempts.
 
@@ -273,7 +319,7 @@ Without `stage`, an existing workflow routes to outline revision or design. Deck
 
 ## Material extraction and local narration
 
-`POST /api/material?name=source.pdf` accepts the raw file body and returns `{name,text,characters}`. Supported formats are PDF, PPTX, and UTF-8 TXT/MD/Markdown/CSV. Input is limited to 20 MiB and extracted text to 120,000 characters. PDF extraction uses CPU `pdftotext` with a 15-second deadline. This endpoint extracts text; attach original PNG/JPEG charts separately or use visual PPTX import when their appearance must be retained. Split returned text into source entries of at most 20,000 characters before starting a workflow.
+`POST /api/material?name=source.pdf` accepts the raw file body and returns `{name,text,characters}`. Supported formats are DOCX, XLSX, PDF, PPTX and UTF-8 TXT/MD/Markdown/CSV. Browser batches also handle TSV, JPEG and PNG. Each document error can be retried separately. Office import skips hidden fields and rejects ambiguous hidden Word styles. Check spreadsheet display formats against the source. Input is limited to 20 MiB and extracted text to 120,000 characters. PDF extraction uses CPU `pdftotext` with a 15-second deadline. This endpoint extracts text; attach original PNG/JPEG charts separately or use visual PPTX import when their appearance must be retained. Split returned text into source entries of at most 20,000 characters before starting a workflow.
 
 `GET /api/narration` returns `{available,voices,maxCharacters:6000,format:"audio/wav"}`. `POST /api/narration` accepts `{text,voice?,rate?}` and returns a downloadable WAV:
 
@@ -287,6 +333,21 @@ curl --fail http://127.0.0.1:4173/api/narration \
 Install eSpeak NG, or point `SLIDES_ESPEAK` at its executable. Voices: `en-us`, `en-gb`, `cmn`, `yue`, `es`, `fr`, `de`. Rate is an integer from 80–300 words/minute, default 175; text is 1–6,000 characters. Synthesis is local CPU work, limited to 20 seconds and 20 MiB of WAV output. It does not upload speaker scripts to a cloud voice provider. The browser also offers device speech and caches up to eight WAV clips / 40 MiB per browser account namespace.
 
 Material, narration and PowerPoint conversion share two worker slots per app instance; saturation returns 429. Disconnecting cancels the conversion. General conversion deadlines are 30 seconds, or 120 seconds for visual PPTX import.
+
+## Personal narration and timed ink
+
+The studio stores per-slide or per-section takes in the browser's account-scoped IndexedDB. A take is a mono 16 kHz PCM WAV and timed strokes in normalized slide coordinates. The project version and take ID are compared in one write transaction. Changing the script or visual content disables the old recording. Deleting the local project removes its takes. Use HTTPS or localhost and separate browser profiles on shared computers.
+
+The narrated download runs in a browser worker. It joins complete sections at sample boundaries, applies the same offsets to their strokes, and embeds one WAV per complete slide. Timing uses native presentation XML. A stroke with tool `highlighter` supports widths through 32 px and opacity 0.4. Data groups on inked pages use editable shapes to keep the labels at the marked coordinates. Ordinary PPTX and unmarked pages retain native charts and tables. Partial or outdated slides require confirmation and advance manually without ink or audio. Automatic advance is optional. Limits are 32 MiB per imported file, five minutes per take, 30 minutes per slide and 128 MiB total audio. A narrated PPTX contains extractable audio but no written speaker notes. No voice recording enters a server export, a normal project, history or JSON backup.
+
+### Optional localhost model
+
+Recording works without a model. For noncommercial use only, see the [ZipVoice terms](https://huggingface.co/k2-fsa/ZipVoice#4-license) and [setup instructions](../README.en.md#optional-local-speech-generation). Do not proxy the personal server to other users. The embedded service disables this endpoint even when the environment is configured.
+
+`GET /api/voice-clone` returns `{available:boolean}`. When available, `POST /api/voice-clone` accepts JSON with `text` (1–600 characters), `referenceText` (1–300 characters), `referenceWav` (base64 of a 3–15 second mono 16 kHz signed 16-bit PCM WAV with a 44-byte header), and `consent:true`. Use your own voice only. The response is a 24 kHz mono PCM WAV with `Cache-Control: no-store`. The local worker receives input through stdin. Its reference is never saved by the app. The studio drops the reference on close. It saves completed takes even if the remaining batch is cancelled.
+
+An invalid or quiet sample returns 400, a disabled host 403, an occupied worker 429, a timed-out job 408 and a synthesis failure 422. Only one job runs per instance. Closing the request aborts synthesis. The separate eSpeak NG endpoint retains its original contract.
+
 
 ## NotebookLM connections and material
 

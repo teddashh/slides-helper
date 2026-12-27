@@ -1,4 +1,5 @@
-import { validateDeck, LIMITS } from './core/deck.js';
+import {voicePrefix} from './core/voice-timeline.js';
+import { validateDeck, validateSlide, LIMITS } from './core/deck.js';
 
 /** Durable browser documents use IndexedDB so visual decks do not hit localStorage's small quota. */
 export function openDocumentStore(namespace) {
@@ -52,8 +53,86 @@ function nextRecord(candidate, previous, conflictSuffix) {
   return { entry: record, conflict, previous };
 }
 
+// Revisions live beside the deck. They never enter exports, agent prompts,
+// project size validation, or the library scan. Slide IDs survive reordering.
+const pageKey=(deckId,slideId)=>`page:${deckId}:${slideId}`;
+const removedKey=deckId=>'removed:'+deckId;
+export const PAGE_LIMIT=30;
+
+export function changedFields(before,after){
+  if(!after)return ['removed'];
+  return [...new Set([...Object.keys(before),...Object.keys(after)])].filter(key=>{
+    const a=before[key],b=after[key];
+    return a!==b&&(typeof a!=='object'||JSON.stringify(a)!==JSON.stringify(b));
+  });
+}
+
+// Pool original artwork once per page even when its text changes many times.
+// The per-page byte guard also bounds dense ink, tables and long scripts.
+function packPage(rows){
+  const images=[],items=[];
+  let bytes=0;
+  for(const row of rows.slice(0,PAGE_LIMIT)){
+    const count=images.length;
+    const encoded=JSON.stringify(row,(key,value)=>{
+      if(key!=='image'||typeof value!=='string')return value;
+      const i=images.indexOf(value);
+      if(i>=0)return i;
+      bytes+=value.length;
+      return images.push(value)-1;
+    });
+    bytes+=encoded.length*2;
+    if(items.length&&bytes>8*1024*1024){images.length=count;break;}
+    items.push(encoded);
+  }
+  return {images,items};
+}
+function unpackPage(data){
+  if(!data)return [];
+  return data.items.map(text=>JSON.parse(text,(key,value)=>
+    key==='image'&&typeof value==='number'?data.images[value]:value));
+}
+export async function readPageHistory(database,deckId,slideId){
+  const rows=unpackPage(await readDocument(database,pageKey(deckId,slideId)));
+  for(const row of rows){
+    row.slide=validateSlide(row.slide);
+    if(row.slide.id!==slideId)throw new Error('Invalid slide history');
+  }
+  return rows;
+}
+export async function removedPages(database,deckId){
+  return await readDocument(database,removedKey(deckId))||[];
+}
+function saveChanges(store,result){
+  const {previous,entry,conflict}=result;
+  if(conflict||!previous)return;
+  const {id,slides}=entry.deck;
+  const next=new Map(slides.map(slide=>[slide.id,slide]));
+  const removed=[],at=Date.now();
+  for(const [index,slide] of previous.deck.slides.entries()){
+    const current=next.get(slide.id),fields=changedFields(slide,current);
+    if(!fields.length)continue;
+    if(!current)removed.push({id:slide.id,title:slide.title,index});
+    const key=pageKey(id,slide.id),request=store.get(key);
+    request.onsuccess=()=>{
+      const rows=unpackPage(request.result);
+      rows.unshift({slide,index,fields,at});
+      store.put(packPage(rows),key);
+    };
+  }
+  if(removed.length||slides.length!==previous.deck.slides.length){
+    const key=removedKey(id),request=store.get(key);
+    request.onsuccess=()=>{
+      const rows=[...removed,...(request.result||[]).filter(row=>!next.has(row.id))];
+      const keep=Math.max(PAGE_LIMIT,removed.length);
+      for(const row of rows.slice(keep))store.delete(pageKey(id,row.id));
+      store.put(rows.slice(0,keep),key);
+    };
+  }
+}
+
 /** Compare and write in one transaction; a stale tab creates a recoverable draft. */
-export function saveDeckRecord(database, entry, conflictSuffix) {
+export function saveDeckRecord(database, entry, conflictSuffix, withHistory=true) {
   const candidate = { ...entry, deck: validateDeck(entry.deck) };
   return new Promise((resolve, reject) => {
     const transaction = database.transaction('documents', 'readwrite');
@@ -63,11 +142,18 @@ export function saveDeckRecord(database, entry, conflictSuffix) {
     request.onsuccess = () => {
       try { result = nextRecord(candidate, request.result, conflictSuffix); }
       catch (error) { transaction.abort(); reject(error); return; }
+      if(withHistory)saveChanges(store,result);
       store.put(result.entry, `deck:${result.entry.deck.id}`);
     };
     transaction.oncomplete = () => resolve(result);
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
+    transaction.onabort = () => {
+      // Quota abort rolls back the entire transaction, including the new deck.
+      // A second compare-and-write must still respect an intervening tab.
+      if(withHistory&&transaction.error?.name==='QuotaExceededError'){
+        saveDeckRecord(database,candidate,conflictSuffix,false)
+          .then(saved=>resolve({...saved,historySkipped:true}),reject);
+      }else reject(transaction.error);
+    };
   });
 }
 
@@ -93,7 +179,7 @@ export function checkpointDecks(database, entries, activeWrite, overflow=null) {
 
 // Consume checkpoints exactly once, in the same transaction as the recovered
 // write. Only the interrupted tab's own preceding write may advance its base.
-export async function recoverDecks(database, conflictSuffix, overflow=null) {
+export async function recoverDecks(database, conflictSuffix, overflow=null, withHistory=true) {
   const oversized=new Map();
   if(overflow){
     await new Promise((resolve,reject)=>{
@@ -130,8 +216,9 @@ export async function recoverDecks(database, conflictSuffix, overflow=null) {
         const previous = request.result;
         if (previous?.writeId !== entry.writeId || !previous) {
           if (parent && previous?.writeId === parent) entry.storageRevision = previous.storageRevision;
-          const {entry: recovered} = nextRecord(entry, previous, conflictSuffix);
-          store.put(recovered, 'deck:' + recovered.deck.id);
+          const result=nextRecord(entry, previous, conflictSuffix);
+          if(withHistory)saveChanges(store,result);
+          store.put(result.entry, 'deck:' + result.entry.deck.id);
         }
         cursor.delete();
         cursor.continue();
@@ -145,6 +232,9 @@ export async function recoverDecks(database, conflictSuffix, overflow=null) {
       resolve(true);
     };
     tx.onabort = () => reject(tx.error);
+  }).catch(error=>{
+    if(withHistory&&error?.name==='QuotaExceededError')return recoverDecks(database,conflictSuffix,overflow,false);
+    throw error;
   });
   // Remove only records that are now committed in the primary database.
   if(oversized.size){
@@ -167,6 +257,11 @@ export function deleteDeckRecord(database, id, expectedRevision) {
     let deleted = false;
     request.onsuccess = () => {
       if ((request.result?.storageRevision || 0) !== expectedRevision) return;
+      const prefix=voicePrefix(id);
+      store.delete(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+      const pages=pageKey(id,'');
+      store.delete(IDBKeyRange.bound(pages,pages+'\uffff'));
+      store.delete(removedKey(id));
       store.delete(`deck:${id}`); store.delete(`history:${id}`); deleted = true;
     };
     transaction.oncomplete = () => resolve(deleted);
@@ -266,4 +361,25 @@ export async function openBriefStore(database,namespace,onError){
   select(null,null);write(value);return true;
  }
  return {read:()=>current,write,start,alternatives,resume};
+}
+
+// Takes are private, scoped to a browser/account. Do not include them in the
+// project, sync queue or history. A late retake must not replace a newer one.
+export function writeVoiceTake(db,project,key,previous,value){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('documents','readwrite'),store=tx.objectStore('documents');
+  const parent=store.get(`deck:${project.id}`);
+  const request=store.get(key);
+  let changed=false;
+  request.onsuccess=()=>{
+   // IndexedDB runs the two reads in order under this transaction's write lock.
+   const entry=parent.result;
+   if(!entry||entry.storageRevision!==project.storageRevision||entry.writeId!==project.writeId)return;
+   if(request.result?.id!==previous?.id)return;
+   if(value)store.put(value,key);else store.delete(key);
+   changed=true;
+  };
+  tx.oncomplete=()=>changed?resolve(value):reject(new Error('另一個分頁已更動簡報或錄音，這次未儲存。請重新載入。 / The deck or recording changed in another tab. Not saved. Reload first.'));
+  tx.onabort=()=>reject(tx.error||new Error('錄音未儲存。 / Recording was not saved.'));
+ });
 }

@@ -1,3 +1,4 @@
+import {HIGHLIGHTER} from './core/deck.js';
 import {composeSlide,wrapText} from './core/design.js';
 import {iconSVG} from './core/icons.js';
 const fallback = { id: 'editorial', name: 'Editorial', background: '#f5f0e6', foreground: '#26241e', accent: '#a84432', font: 'Georgia' };
@@ -21,7 +22,7 @@ export function coverURL(cover) {
 }
 export function renderSlide(container, slide, theme, index = 0, total = 1, title = '', bindText = undefined) {
   const scene=composeSlide(slide,safeTheme(theme),index,total,title);
-  if(slide.image&&!slide.regions?.length&&!(slide.icons||[]).length){
+  if(!theme?.brand&&!slide.photo&&slide.image&&!slide.regions?.length&&!(slide.icons||[]).length){
     const img=document.createElement('img');img.src=slide.image;img.alt=slide.title;img.style.cssText='width:100%;height:100%;object-fit:contain;display:block;background:white';container.replaceChildren(img);return;
   }
   const ns='http://www.w3.org/2000/svg';
@@ -49,6 +50,7 @@ export function renderSlide(container, slide, theme, index = 0, total = 1, title
       const target=element;
       tasks.push(iconSVG(node.icon,node.color).then(svg=>target.setAttribute('href','data:image/svg+xml;base64,'+btoa(svg))));
     }
+    if(node.asset)element.setAttribute('data-asset',node.asset);
     if(element)root.append(element);
   }
   container.replaceChildren(root);
@@ -58,8 +60,11 @@ export function drawTracks(canvas, tracks, until = Infinity) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   for (const track of tracks || []) {
-    ctx.strokeStyle = /^#[0-9a-f]{6}$/i.test(track.color) ? track.color : '#d64d36';
-    ctx.lineWidth = Math.max(1, Math.min(20, Number(track.width) || 4)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const highlight=track.tool==='highlighter';
+    const color=/^#[0-9a-f]{6}$/i.test(track.color)?track.color:'#d64d36';
+    ctx.strokeStyle=highlight?color+Math.round(255*HIGHLIGHTER.opacity).toString(16).padStart(2,'0'):color;
+    ctx.lineWidth=Math.max(1,Math.min(highlight?HIGHLIGHTER.width:20,Number(track.width)||4));
+    ctx.lineCap=highlight?'butt':'round';ctx.lineJoin='round';
     ctx.beginPath();
     let count = 0;
     for (const point of track.points || []) {

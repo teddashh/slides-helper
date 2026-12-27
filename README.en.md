@@ -1,8 +1,30 @@
 # Slides Helper · 簡報小幫手
 
-Paste notes or spreadsheet cells, preview the slides and click the text to edit it. Download a draft immediately. Present or rehearse after approval. The core workflow needs no GPU or API key.
+The figure changed from 25% to 28% half an hour before the meeting. Edit the number, keep the artwork and the approved typography, select three slides for the decision, then record the changed page again.
 
-[Try the demo](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
+[Play the 9-second example](https://teddashh.github.io/slides-helper/guide.html#folio) · [Open the editor](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
+
+[Edit the sample](https://teddashh.github.io/slides-helper/#folio) · [Get 1.3.0 and example files](https://github.com/teddashh/slides-helper/releases/tag/v1.3.0) · [Bring your own API keys](#bring-your-own-api-keys)
+
+![Timed ink marks the branch name and 25% on the second slide of the library report](docs/folio.jpg)
+
+[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.pptx) · [PPTX with a native chart](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx) · [MP4 preview](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.mp4) · [Editable JSON](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-brand.json)
+
+On slide two, watch the highlighter follow the Mandarin narration from the branch name to 25%. Choose **Edit a copy** to change the figure while preserving the original. The example uses fictional figures and eSpeak NG speech. The core workflow needs no GPU or paid API.
+
+## One source, two audiences
+
+1. **Keep the approved identity.** Open Brand standards on the canvas or in slide design. Supply the original logo and 16:9 artwork, three HEX colors, a font and three point sizes. Preview pages and lock the deck. Text that does not fit needs a copy or layout change. Reuse the identity from the home theme menu or share a brand file.
+2. **Change just one thing.** Edit text and icons separately. Use Add photo to move, scale or replace an image. Spreadsheet charts and tables retain native data in a standard PPTX. Words baked into a picture remain pixels. The local visual importer can put recognized text regions over the original artwork.
+3. **Bring the work you already have.** Drop Word files, Excel quotes, text and images into Add sources & settings. Paste a chat transcript. Extract key sentences locally while keeping the long originals for reference. Retry only failed files. The local server also reads PDF and PPTX and offers a NotebookLM connector for a notebook, selected documents or its summary.
+4. **Tailor the report.** Choose Create audience edition, set the audience, purpose and count, then reorder and preview slides. Create a three-page decision brief or an eight-page team walkthrough. Selected notes and art carry over along with the brand. Raw sources, past revisions and recordings stay with the original project. Use Slide change log to compare and restore a page or recover a deletion.
+5. **Finish the slides before rehearsing.** In Voice & ink, record the script or import speech. Replay it while marking key phrases with the highlighter. Play the talk continuously or hand over a narrated PPTX. See the optional setup and license below for synthesis from your own sample.
+
+[Brand settings](docs/brand.jpg) · [Audience preview](docs/edition.jpg) · [Compare 25% with 28%](docs/history.jpg)
+
+A brand lock prevents accidental edits. Authors can unlock it, and recipients can edit an exported file. Install the font on the presentation device. A brand file includes artwork, so check sharing permission. A layout-only template omits it.
+
+The current browser keeps up to 30 automatic revisions per slide. Typing is grouped. Large artwork or ink can reduce that count. Automatic history and recordings stay out of JSON.
 
 ## Make a three-slide draft
 
@@ -32,6 +54,32 @@ Paste notes or spreadsheet cells, preview the slides and click the text to edit 
 2. **Paste spreadsheet data** in slide design. Paste Excel cells or CSV with column names, up to 10 rows and 6 columns. For bars, use labels and one numeric series with consistent percentage or number units. Preview, then insert a slide or replace it with a saved version. Edit fields directly. Translations keep numbers in their original cells.
 3. **Edit data in PowerPoint** exports a native table or a single-series bar chart with an embedded workbook. Choose **Audience copy** and enter `1,3-4` to keep original page numbers and omit notes by default. Check visible content and the workbook before sharing. Regular full and single-slide exports retain speaker notes.
 
+## Record your voice and time the highlights
+
+After approval, choose **Voice & ink**. Use HTTPS or localhost for microphone access. Try a slide with three figures and underline each one as you say it.
+
+![Speaker notes, playback and three timed highlights](docs/voice-studio.jpg)
+
+1. **Record a take.** Choose a slide or script section, press **Record voice** and draw as you speak. Select **Stop and save** or import an existing recording. Each take can run up to five minutes. Imports are limited to 32 MiB.
+2. **Add highlights.** Use **Play and draw highlights** to pause, scrub, undo or add a stroke without recording again. Changes to notes or layout disable old takes. You can still save the WAV.
+3. **Present or share.** Select **Play my voice** in the speaker window. Sound comes from the speaker device. The audience sees the timed ink. To present elsewhere, choose **Download narrated PPTX** and use PowerPoint Slide Show. Turn off **Advance after playback** for manual navigation. Incomplete or changed slides are listed for confirmation before export. They remain silent and advance manually.
+
+Takes and their ink live in this browser. Regular PPTX files, JSON and server history do not back up recordings. Save WAV files or a narrated deck before clearing site data. The narrated deck excludes written notes, but recipients can extract the audio. Use separate browser profiles on shared computers.
+
+Choose Highlighter for translucent ink. In a narrated file, marked charts and tables use editable text and shapes to keep the ink aligned when Office recalculates positions. Save a standard PPTX to edit spreadsheet data.
+
+### Optional local speech generation
+
+Recording works without a model. To generate speech in Mandarin or English, review the [ZipVoice noncommercial model terms](https://huggingface.co/k2-fsa/ZipVoice#4-license) first. On a personal machine with Python 3.12+ and uv, run the following commands. Installation needs internet access.
+
+```sh
+python3 scripts/install-zipvoice.py --accept-noncommercial
+SLIDES_ZIPVOICE_DIR="$HOME/.local/share/slides-helper/zipvoice" npm start
+```
+
+Under **Read in my voice · Local AI**, record or import 3–15 seconds of your own speech, check the transcript and give consent. Generate one script or **Fill missing recordings**. The batch skips existing takes, demos, empty scripts and sections over 600 characters. Cancel to keep completed takes. Closing the studio clears the reference. Check names, numbers and sentence endings before sharing. Switch to a direct recording if necessary. Managed and static sites disable this model.
+
+
 ## Run locally
 
 Install Node.js 24 or later:
@@ -58,7 +106,7 @@ sudo apt-get install libreoffice-impress poppler-utils fonts-noto-cjk espeak-ng
 1. **Collect material.** Set the topic, audience, language, cover details and slide count. Add text, PDF, PPTX or images. Mark sources as required or reference. Use 0 for automatic pagination or 1 for an infographic. Open **Add sources & settings** to resume the current tab’s brief, pick a different draft or choose **Discard material draft**.
 2. **Plan the outline.** Compare the three local proposals. Select a page in the sidebar to insert, reorder or remove slides. Link an original image, edit the image and diagram plans and compare layouts with your own content. Pin a composition and choose **Approve outline and design**.
 3. **Design each slide.** Open the [theme picker](docs/theme-picker.png) to compare twelve styles on your cover and a content page. Apply a theme to the whole deck when ready. Edit text, labels, tables and values, replace a component or specify which parts of a reference image to adopt. Going back to reorder the outline retains designs, scripts and versions on unaffected slides.
-4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional free-model screenshot reviews.
+4. **Preview and revise.** Select **Preview**, use the arrow keys to move through the draft and choose **Edit slide** to return to that page. Preview has no timer or audience connection. The studio supports per-slide versions and optional screenshot reviews with a vision model.
 5. **Review & finalize.** Check the order and content in the thumbnail grid. Select a thumbnail to enlarge it. Fix missing titles, missing required material and text overflow before selecting **Finalize deck**. Blank decks, templates and imports can use the same review directly from the canvas.
 6. **Choose how to present.** Select **Present** to go live. For a private run, select **Prepare rehearsal** to edit scripts, timings, demo sections and CPU narration. **Start practice** keeps the session on the speaker’s screen. Press Esc to return to rehearsal, then **Back to final deck**.
 
@@ -80,13 +128,15 @@ In the outline, select **Compare three visual directions** and choose an interio
 
 **Hand off a project.** Choose **Download agent project** for an editable PPTX, slide previews, design decisions, sources, versions and [agent instructions](skills/slides-helper/SKILL.md). Review the archive before sharing it, including speaker notes and earlier instructions. After extraction, run `node resume.mjs --icons book` and use the [single-slide example](docs/API.md#agent-handoff) to write a new revision.
 
+Use up to 24 sources and 120,000 characters. Outline from excerpts selects up to four original sentences per long source. Check totals, conditions and dates. Excel uses saved values. Check percentages and currency formatting. When a hidden style prevents reliable extraction, paste only the visible text you intend to share.
+
 ## Templates and icons
 
 - **12 classic themes, 72 editable examples:** editorial, Swiss grid, ink, Bauhaus, Art Deco, botanical, architecture, ocean, terracotta, forest, monochrome, and academic. Six ImageGen backgrounds keep text separate. [Artwork prompts](templates/PROMPTS.md).
 - **14 compositions:** cover, editorial, comparison, process, timeline, metrics, bar chart, table, image, quote, section, icon grid, cycle, and hub.
 - **6,870 bundled icons.** Search in English or Chinese or browse by category in the studio or canvas. The [icon picker](docs/icon-library.png) ranks matching names and translations ahead of related tags. Insert an icon and drag it on the slide, or set its coordinates, size, color and rotation. Copy and paste across slides to make independent layers. Vector data loads on first use. [Provenance and notices](core/assets/README.md)
 
-Browser previews and PPTX share layout geometry. Text, diagrams, and icons export as editable objects. Visual PPTX import keeps slide images and notes; text import reflows extracted content. JSON retains workflow artifacts, sources, and versions. PowerPoint animations and embedded media are not imported.
+Browser previews and PPTX share layout geometry. Text, diagrams, and icons export as editable objects. Visual PPTX import keeps slide images and notes; text import reflows extracted content. JSON retains workflow artifacts, sources and manual versions. PowerPoint animations and embedded media are not imported.
 
 ## Managed deployments
 
@@ -94,9 +144,17 @@ Hosts can set `createApp({ embedded: true, externalServices: false })` to disabl
 
 Add `allowFreeAI: true` to the settings above to allow the free model with a user-supplied key while keeping NotebookLM disabled.
 
-## Optional free AI
+## Bring your own API keys
 
-Each stage sends explicitly through your OpenRouter key. The model is fixed to `openrouter/free`, with zero price caps and no paid fallback. The page keeps the key in memory and sends it with each request.
+On the local server, choose **AI keys** in the top bar, select a service, paste its key and click **Done**. Create, outline, design, review and translate with that selection. You can enter several keys and switch services while editing. Reloading or closing the tab clears them. Use **Remove key** or **Clear all** to forget them sooner.
+
+![Choose Claude, paste an API key and edit the model ID](docs/keys-en.png)
+
+- Choose OpenAI, Google Gemini, Grok (xAI), Claude (Anthropic) or OpenRouter. If Claude Code uses an API key, enter the same `ANTHROPIC_API_KEY`. A login token cannot replace an API key.
+- Keep the default or enter a model ID available to your account. Free and paid models work. OpenRouter defaults to `openrouter/free`. Requests never fall back to another provider.
+- **Test connection** checks key or model access without sending slides, generating content or spending a local attempt. Some keys only grant generation access. Testing is optional.
+- To use a different Chat Completions service, start with `SLIDES_OPENAI_BASE_URL=https://your-host.example/v1 npm start`. Choose **OpenAI-compatible**, check the displayed host and enter the model ID.
+- GitHub Pages shows setup instructions. Start the local server to use your keys. Authenticated HTTPS hosts can enable personal keys with `allowDirectAI: true` while keeping NotebookLM off.
 
 Outline generation runs two independent proposals, two cross-critiques, and one synthesis. Later stages revise outlines, design slides, redesign selected pages, translate, and review screenshots. SSE progress, cancellation, retries, saved progress, and a durable limit of 20 attempts per rolling 24 hours are included. Design and translation can include sources, notes and selected references. During visual checks the server receives the project. The model receives selected page images, page numbers and your current instructions. Repair adds current findings and layout type. Inspect the images for sensitive material first.
 
@@ -112,11 +170,15 @@ Paste exported notes/source text or upload downloaded documents. The optional lo
 
 | Feature | GitHub Pages | Local Node.js |
 | --- | --- | --- |
+| Brand lock, independent photos, audience drafts, slide history | Yes | Yes |
+| Batch DOCX, XLSX, text and image intake | Yes | Yes |
 | Source text, rule-based outlines, design/review, icons, manual language editions | Yes | Yes |
+| Recording, imported audio, timed ink and narrated PPTX | Yes | Yes |
+| Generate from your own sample | No | Opt-in personal noncommercial ZipVoice installation |
 | Markdown/JSON, browser versions, rehearsal, drawings, audience window, print PDF | Yes | Yes |
 | Export PPTX slides or decks, compare returned JSON or ZIP | Yes | Yes |
-| SQLite, PPTX import, PDF text extraction, optional free AI | Requires local server | Yes |
-| PowerPoint previews, agent projects, visual PPTX import, WAV narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
+| SQLite, PPTX import, PDF text extraction, personal API keys | Requires local server | Yes |
+| PowerPoint previews, agent projects, visual PPTX import, eSpeak NG narration, NotebookLM connector | Requires local server | With the corresponding CPU tools |
 
 The browser keeps drafts in IndexedDB and loads local history when you open a deck. On reload it checks pending edits against saved revisions. Image-heavy edits that exceed session storage use a separate IndexedDB recovery store. Wait for **Saved in browser** before leaving. Clearing site data removes local drafts. Download JSON backups. SQLite keeps the latest 50 revisions and rejects stale writes. Presenter and audience windows use the same browser and origin. Device narration uses local voices.
 
@@ -147,7 +209,7 @@ Median export time for 30 slides with 480 icons fell from 176.85 to 149.04 ms. S
 
 At 390 × 844, the material page shrank from 2,248 to 1,624 CSS pixels. Create outline fits in the first viewport. Median range detection on an 8,008-character input dropped from 101.55 to 0.012 ms. See [verification](docs/VERIFICATION.md).
 
-All 197 unit/API tests and 113 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
+All 257 unit/API tests and 159 browser tests passed. Across 30 visual checks the text sent to the model fell from 923,072 to 1,281 bytes, excluding screenshots and the project sent to the server. In the earlier benchmark, preparing 30 slide reviews and processing simulated replies fell from 221.48 to 101.92 ms at the median, excluding conversion, network and inference. Median outline navigation on a 30-slide deck fell from 18.2 to 6.5 ms. Local library data loading for 64 decks with ten revisions each fell from 123.8 to 6.8 ms. These timings cover individual operations. [Measurements and verification](docs/VERIFICATION.md)
 
 ## Demo and license
 

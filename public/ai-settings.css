@@ -1,0 +1,24 @@
+#ai-settings-dialog{max-width:560px;max-height:92dvh;overflow-wrap:anywhere}
+#ai-settings-dialog h2{font:500 26px/1.2 var(--serif);margin:0}
+#ai-settings-dialog>p{margin:12px 0}
+#ai-settings-dialog label{display:grid;gap:4px;margin-top:12px}
+#ai-settings-dialog :is(input,button),.ai-access :is(input,select,button){min-height:44px;min-width:0;max-width:100%}
+#ai-settings-dialog footer,.provider-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ai-settings-dialog footer{padding-top:14px;border-top:1px solid var(--line)}
+#ai-done{margin-left:auto}
+.provider-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.provider-picker button{padding:8px;text-align:left;white-space:normal;font-size:14px}
+.provider-picker [aria-pressed=true]{color:var(--white);background:var(--ink);border-color:var(--ink)}
+.provider-picker .has-key::after{content:" ✓"}
+#ai-check-result{font-size:14px;min-height:1.6em}
+.ai-access{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin:16px 0}
+.ai-access small{grid-column:1/-1;color:var(--muted);overflow-wrap:anywhere}
+.ai-access :is(select,input){margin:0;width:100%}
+@media(max-width:600px){
+ #ai-settings-dialog{padding:16px}
+ #ai-settings-dialog :is(input,select),.ai-access :is(input,select){font-size:16px}
+ .ai-access{grid-template-columns:minmax(0,1fr) auto}
+ .ai-access input{grid-column:1/-1;grid-row:2}
+ .masthead .header-actions button{padding-inline:7px}
+}
+@media(max-width:370px){.masthead:has(#ai-settings){padding-inline:10px}.masthead:has(#ai-settings) .brand{font-size:15px}}
