@@ -1,15 +1,15 @@
 # Verification record
 
-Verified 2026-12-26 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
+Verified 2026-12-27 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak NG. Tests use real local HTTP servers and SQLite; external model and NotebookLM responses are simulated.
 
-- The suite covers **262 unit/API tests and 164 Chromium scenarios**. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
+- The suite covers **266 unit/API tests and 170 Chromium scenarios**. ESLint and TypeScript checkJS reported zero errors. Dependency audit reported zero known vulnerabilities.
 - All twelve static templates completed review, approval and private practice at 390, 768 and 1440 px. A two-tab test blocks an IndexedDB write during an immediate reload and verifies the recovered draft. Tests also cover silent draft preview, direct page correction, approval after reload, private practice isolation and the omission of scripts from audience messages.
 - Acceptance covers material → competing outlines → editable plans → design → review → versions → bilingual editions → finalization → presentation. Additional paths cover existing rich-deck adoption, structural edit reconciliation, required sources, component replacement, icon copy/paste, all AI stages, single-slide export, talk/demo scripts, and WAV playback/download.
 - CPU tests exercise actual LibreOffice/Poppler conversions, disconnect cancellation and child reaping, malformed archives, input/output limits, and three consecutive cancelled PDF subprocesses. SQLite tests cover conflicts, revision history, and isolation. Browser tests cover cross-tab drafts, oversized edits followed by reload, audience privacy, and drawing replay.
 - NotebookLM tests cover owner-scoped credentials, imports, task generation/polling/resumption/cancellation, global process admission and transient retry. The installed `notebooklm-py` 0.8.7 API and CLI were inspected; a real Python adapter ran against an offline fake package. No real Google session was used.
 - All 6,870 catalog icons passed native-vector conversion validation. All 72 example slides passed layout-bounds checks. A real LibreOffice-rendered PPTX, twelve-theme content contact sheet, icon picker, workflow editor, and mobile NotebookLM panel were inspected.
 - Browser/server rendering shares scene geometry. A screenshot regression verifies that local theme artwork survives the actual PNG capture used by visual review.
-- The final static artifact is 20,697,042 bytes, below the 20 MiB limit, with 185 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
+- The final static artifact is 20,600,536 bytes, below the 20 MiB limit, with 194 relative links/module imports checked. The guide and app are checked at 390, 768, and 1440 pixels, including the project-subpath static demo.
 - CodeGraph was refreshed after functional changes and checked for circular imports and affected callers. One independent adversarial review found a HIGH history-list memory issue: full snapshots were loaded merely to return titles. A covering summary index and projection fix it without changing stored decks or API responses. A red-to-green allocation test also verifies pre-upgrade databases, history order, restore, and delete.
 - Public tracked text and reachable commit history are scanned for known private identifiers and credential patterns. This release check does not establish coverage of every possible secret format.
 
@@ -21,9 +21,10 @@ Verified 2026-12-26 using Node.js 24, Chromium, LibreOffice, Poppler, and eSpeak
 ## Company templates and AI support
 
 - Import and lock a brand from the home page, then edit and export. The browser checks cover native theme extraction, review and cancel, original logo and master bytes, invalid templates and no upload on Pages. The generated OrgSlave POTX and editable PPTX round-trip all nine brand fields (three colors, one font, three point sizes, logo and background). LibreOffice rendered the eight-slide case and a fresh slide inheriting its master.
-- The new case follows 1,000 simulated inquiries through a seven-day window. A 56.3-second recording demonstrates the decision and the underlying cost calculation. The three-page library report runs for 8.8 seconds. Both use local synthetic narration. The MP4s were compared with browser frames and audio on all 11 slides.
-- A real-time Chromium playback test checked all 25 marks on the two decks, 11 embedded WAVs, editable chart workbooks and the AI tables. At 375, 390, 768 and 1440 CSS pixels, the home page, guide and editor fit their viewports. Playback is tested in Chromium. Office-file checks use XML and LibreOffice, without assuming desktop PowerPoint playback.
-- The lazy icon module in the static build went from 2,968,975 to 609,815 bytes. All 6,870 icons yielded identical SVGs in an offline Chromium check. Static icon loading uses the browser's gzip DecompressionStream.
+- The 48.4-second decision case, 12.8-second office short and 8.8-second FOLIO report contain 14 slides. Editing a copy preserves the takes with slide signatures. A missing clip yields a usable draft with no partial soundtrack.
+- Gemini and Grok speech tests use a local HTTP provider fixture. They cover cost confirmation, the current section, filling gaps, key isolation and narrated export. No live cloud TTS was billed.
+- A real-time Chromium playback test checked all 31 marks on all three decks, 14 embedded WAVs, editable chart workbooks and the AI tables. At 375, 390, 768 and 1440 CSS pixels, the home page, guide and editor fit their viewports. Playback is tested in Chromium. Office-file checks use XML and LibreOffice, without assuming desktop PowerPoint playback.
+- The icon index fell from 716,840 to 171,459 bytes with identical entries. The lazy icon module in the static build went from 2,968,975 to 609,815 bytes. All 6,870 icons yielded identical SVGs in an offline Chromium check. Static icon loading uses the browser's gzip DecompressionStream.
 
 ## FOLIO report
 

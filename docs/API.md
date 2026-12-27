@@ -427,3 +427,7 @@ Rehearse the story.
 ```
 
 Markdown is a text import format. JSON backups preserve the full designs, icons, source material, workflow, versions and speaker sections.
+
+## Narrate a section with a personal key
+
+`POST /api/generation/voice` accepts JSON on the same direct-provider hosts as the key check. Set `provider` to `gemini` or `xai`, `apiKey` to the matching personal key, `voice` to a supported preset or authorized voice identifier, `text` to 1–600 characters, and `confirmCharge` to true only after the user accepts potential charges. Do not log the body. The response is a no-store WAV. The browser normalizes it before saving the take locally. Each request consumes one generation slot. Static Pages has no key input or server route.

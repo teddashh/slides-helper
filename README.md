@@ -1,16 +1,26 @@
 # 簡報小幫手
 
-**[播放 56 秒決策簡報](https://teddashh.github.io/slides-helper/guide.html#ai) · [開啟可編輯副本](https://teddashh.github.io/slides-helper/#ai) · [English](README.en.md)**
+**[播放 48 秒決策簡報](https://teddashh.github.io/slides-helper/guide.html#ai) · [開啟可編輯副本](https://teddashh.github.io/slides-helper/#ai) · [English](README.en.md)**
 
 ## AI 客服，該全面上線嗎？
 
-![AI 客服試點決策封面，原創耳機插畫搭配紅黑報刊風格](docs/ai-support.jpg)
+![AI 客服試點決策封面，戴著耳麥的電腦與客服員](docs/ai-support.jpg)
 
 一千件模擬工單，有六百件自動結案。七天後，一百二十件又轉給真人。第三頁用原生圖表比較 60% 和 48%，第四頁把人工接手與抽查時間算進去，第六頁試算多轉接多少件就不再省錢。最後兩頁列出唯讀查件的權限、停用條件和擴大試點的門檻。
 
-[有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.pptx) · [可編輯圖表與表格](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support-editable.pptx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.mp4) · [專案 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave-brand.json) · [PowerPoint 範本](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave.potx)
+[有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support.pptx) · [可編輯圖表與表格](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support-editable.pptx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support.mp4) · [專案 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/OrgSlave-brand.json) · [PowerPoint 範本](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/OrgSlave.potx)
 
-八頁試算皆為虛構，視覺風格參考 [社畜救星](https://orgslave.com/)。兩份示範以本機 CPU 預製華語旁白。播放與下載不需金鑰。可編輯版保留原生圖表和活頁簿，有聲版在畫記頁使用可編輯形狀固定座標，避免播放時標記偏移。
+八頁試算皆為虛構，視覺參考[社畜救星](https://orgslave.com/)。旁白用 Web ComfyUI 自訓的 BreezyVoice 角色 Gemini。可編輯版保留原生圖表和活頁簿，有聲版在畫記頁使用可編輯形狀固定座標，避免播放時標記偏移。
+
+## 兩張收據，一通電話
+
+![社畜劇場第一幕，客服櫃台前大家搶著開單](docs/office-cinema.jpg)
+
+[播放 13 秒國片短劇](https://teddashh.github.io/slides-helper/guide.html#cinema) · [編輯副本](https://teddashh.github.io/slides-helper/#cinema) · [有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.pptx) · [可編輯 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema-editable.pptx) · [國片範本](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.potx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.mp4)
+
+同筆交易被扣兩次，誰能處理？三幕對白由 Gemini 透過 agy CLI 編寫，Web ComfyUI 自訓的 BreezyVoice 角色 Grok 配演。前兩份的聲音名稱都是本機角色名，沒有使用 Google 或 xAI 的雲端配音。第三份可聽[免費的 Kokoro 本機配音](https://teddashh.github.io/slides-helper/guide.html#folio)。播放三份範例都免金鑰。
+
+按「編輯副本」會把配音和畫記一起存到這台裝置。試著換掉來電者的台詞，定稿後只重配第二幕，其餘兩幕沿用原本的聲音。
 
 ## 先匯入公司範本
 
@@ -24,11 +34,11 @@
 
 [播放 9 秒有聲範例](https://teddashh.github.io/slides-helper/guide.html#folio) · [開啟編輯器](https://teddashh.github.io/slides-helper/) · [English](README.en.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html) · [上游紀錄](UPSTREAMS.md)
 
-[編輯這份範例](https://teddashh.github.io/slides-helper/#folio) · [下載 1.4.0 與範例檔](https://github.com/teddashh/slides-helper/releases/tag/v1.4.0) · [使用自己的 AI 金鑰](#用自己的-ai-金鑰)
+[編輯這份範例](https://teddashh.github.io/slides-helper/#folio) · [下載 1.5.0 與範例檔](https://github.com/teddashh/slides-helper/releases/tag/v1.5.0) · [使用自己的 AI 金鑰](#用自己的-ai-金鑰)
 
 ![書站報告的第二頁，螢光筆跟著旁白標出河畔和 25%](docs/folio.jpg)
 
-[下載有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.pptx) · [下載原生圖表 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-editable.pptx) · [示範影片 MP4](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.mp4) · [編輯用 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-brand.json)
+[下載有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio.pptx) · [下載原生圖表 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio-editable.pptx) · [示範影片 MP4](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio.mp4) · [編輯用 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio-brand.json)
 
 先聽第二頁。旁白講到「河畔」和「25%」時，螢光筆依序畫出兩個重點。按「編輯副本」試改數字，原始範例會保留。範例使用虛構資料與 Kokoro 合成語音。從原稿到交付可在本機完成，無需 GPU 或付費 API。
 
@@ -88,6 +98,12 @@
 
 用「螢光筆」畫出半透明重點，也能切回細筆。有聲版將有筆跡的圖表和表格輸出為可編輯文字與圖形，避免播放軟體重排數值後畫記移位。要改試算表資料，請另外保存一般 PPTX。
 
+### 用 Gemini 或 Grok 金鑰配音
+
+在本機版或已開放個人金鑰的 HTTPS 工作台，先定稿，再到「我的聲音與畫記」→「雲端配音」。選服務商並設定這個分頁的 AI 金鑰，選預設聲線或填入該服務已授權的聲音 ID。雲端金鑰不含範例的自訓角色。公開 Pages 不收金鑰。
+
+「配這一段」可單獨重配，「補齊缺少的配音」會跳過已有錄音、空白、現場示範與超過 600 字的段落。送出前確認段數、字數與可能費用。每段會使用一次滾動生成額度，取消可保留已完成的段落。
+
 ### 選用本機 AI 讀稿
 
 直接錄音免安裝模型。若要由自己的短樣本產生中英文配音，先確認符合 [ZipVoice 預訓練模型的非商業用途條款](https://huggingface.co/k2-fsa/ZipVoice#4-license)。在個人電腦備妥 Python 3.12+ 和 uv，執行下列指令。第一次安裝需要網路。
@@ -97,7 +113,7 @@ python3 scripts/install-zipvoice.py --accept-noncommercial
 SLIDES_ZIPVOICE_DIR="$HOME/.local/share/slides-helper/zipvoice" npm start
 ```
 
-開啟「用我的聲音讀稿 · 本機 AI」，錄製或匯入自己 3 至 15 秒的聲音，核對逐字稿並勾選同意。「用我的聲音讀這段」只合成目前段落。「補齊缺少的配音」會略過已有錄音、現場示範、空白或超過 600 字的段落。中途取消可保留已完成部分。關閉視窗會清除樣本。先試聽人名、數字與句尾，必要時改用本人錄音。共用站與靜態版不開放聲音合成。
+開啟「用我的聲音讀稿 · 本機 AI」，錄製或匯入自己 3 至 15 秒的聲音，核對逐字稿並勾選同意。「用我的聲音讀這段」只合成目前段落。「補齊缺少的配音」會略過已有錄音、現場示範、空白或超過 600 字的段落。中途取消可保留已完成部分。關閉視窗會清除樣本。先試聽人名、數字與句尾，必要時改用本人錄音。共用站與靜態版不開放 ZipVoice。
 
 
 ## 開始使用

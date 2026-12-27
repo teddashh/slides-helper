@@ -1,16 +1,26 @@
 # Slides Helper · 簡報小幫手
 
-**[Play the 56-second brief](https://teddashh.github.io/slides-helper/guide.html#ai) · [Edit a copy](https://teddashh.github.io/slides-helper/#ai) · [繁體中文](README.md)**
+**[Play the 48-second brief](https://teddashh.github.io/slides-helper/guide.html#ai) · [Edit a copy](https://teddashh.github.io/slides-helper/#ai) · [繁體中文](README.md)**
 
 ## Should we expand AI customer support?
 
-![AI support pilot cover with an illustrated headset and red and black print design](docs/ai-support.jpg)
+![AI support pilot cover with a computer wearing a headset](docs/ai-support.jpg)
 
 Of 1,000 simulated cases, 600 closed automatically. Within seven days, 120 of those required human support. Slide 3 compares 60% and 48% in a native chart. Slides 4 and 6 model review time, labor costs and the break-even point. The last two slides propose a read-only rollout with explicit stop and expansion criteria.
 
-[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.pptx) · [Editable charts and tables](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support-editable.pptx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.mp4) · [Project JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave-brand.json) · [PowerPoint template](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave.potx)
+[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support.pptx) · [Editable charts and tables](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support-editable.pptx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support.mp4) · [Project JSON](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/AI-support.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/OrgSlave-brand.json) · [PowerPoint template](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/OrgSlave.potx)
 
-This fictional eight-slide case uses a visual theme inspired by [OrgSlave](https://orgslave.com/). Both demos include prerecorded synthetic Mandarin speech produced locally on CPU. Playback needs no key. The editable deck preserves native data and its workbook. The narrated version uses editable shapes on marked pages to keep the highlights aligned.
+The case uses the visual language of [OrgSlave](https://orgslave.com/). The narrator is Gemini, a locally fine-tuned BreezyVoice role from Web ComfyUI. The editable file retains the workbook. The narrated file uses editable shapes on marked charts and tables to keep the ink aligned.
+
+## Two receipts, one call
+
+![An office worker handles an urgent queue of tickets](docs/office-cinema.jpg)
+
+[Watch the 13-second short](https://teddashh.github.io/slides-helper/guide.html#cinema) · [Edit a copy](https://teddashh.github.io/slides-helper/#cinema) · [Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.pptx) · [Editable PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema-editable.pptx) · [Film template](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.potx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Office-cinema.mp4)
+
+Gemini wrote the three acts through the agy CLI. Grok, a second locally fine-tuned BreezyVoice role, performed them. Both role names identify local voices. Neither recording came from a cloud TTS API. The third sample uses free local [Kokoro narration](https://teddashh.github.io/slides-helper/guide.html#folio). All three play without keys.
+
+Choose **Edit a copy** to keep the recordings and highlights on your device. Try changing just the caller’s line. Finalize the slides and record act two again. The other acts retain their takes.
 
 ## Start with a company template
 
@@ -24,11 +34,11 @@ The figure changed from 25% to 28% half an hour before the meeting. Edit the num
 
 [Play the 9-second example](https://teddashh.github.io/slides-helper/guide.html#folio) · [Open the editor](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
 
-[Edit the sample](https://teddashh.github.io/slides-helper/#folio) · [Get 1.4.0 and example files](https://github.com/teddashh/slides-helper/releases/tag/v1.4.0) · [Bring your own API keys](#bring-your-own-api-keys)
+[Edit the sample](https://teddashh.github.io/slides-helper/#folio) · [Get 1.5.0 and example files](https://github.com/teddashh/slides-helper/releases/tag/v1.5.0) · [Bring your own API keys](#bring-your-own-api-keys)
 
 ![Timed ink marks the branch name and 25% on the second slide of the library report](docs/folio.jpg)
 
-[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.pptx) · [PPTX with a native chart](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-editable.pptx) · [MP4 preview](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.mp4) · [Editable JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-brand.json)
+[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio.pptx) · [PPTX with a native chart](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio-editable.pptx) · [MP4 preview](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio.mp4) · [Editable JSON](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.5.0/Folio-brand.json)
 
 On slide two, watch the highlighter follow the Mandarin narration from the branch name to 25%. Choose **Edit a copy** to change the figure while preserving the original. The example uses fictional figures and Kokoro speech. The core workflow needs no GPU or paid API.
 
@@ -87,6 +97,12 @@ After approval, choose **Voice & ink**. Use HTTPS or localhost for microphone ac
 Takes and their ink live in this browser. Regular PPTX files, JSON and server history do not back up recordings. Save WAV files or a narrated deck before clearing site data. The narrated deck excludes written notes, but recipients can extract the audio. Use separate browser profiles on shared computers.
 
 Choose Highlighter for translucent ink. In a narrated file, marked charts and tables use editable text and shapes to keep the ink aligned when Office recalculates positions. Save a standard PPTX to edit spreadsheet data.
+
+### Use a Gemini or Grok key for speech
+
+On your own server or an HTTPS workspace with direct keys enabled, finalize the deck, open **Voice Studio → Cloud speech** and select the provider. Set your key in the current tab. Choose a preset or an authorized voice ID from that provider. The local demo roles are separate. Public Pages never accepts keys.
+
+**Voice this section** replaces one take after confirmation. **Fill gaps** skips existing takes, empty scripts, live demos and scripts over 600 characters. Check the number of sections and possible charges before sending. Each request counts against the rolling generation budget. Cancel to stop further requests and keep finished takes.
 
 ### Optional local speech generation
 
