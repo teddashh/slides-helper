@@ -66,7 +66,7 @@ test('reference controls retain selected content and refuse to invent local sema
  const deck=workflow.approveOutline(workflow.startWorkflow(input)),before=structuredClone(deck.slides[1]);
  const result=workflow.redesignSlide(deck,1,{composition:'icon-grid',directives:['less-text'],referenceImage:pixel,takeFrom:['images'],keepFrom:['content','layout','images','style']});
  assert.equal(result.slides[1].body,before.body);assert.equal(result.slides[1].design.composition,before.design.composition);assert.equal(result.slides[1].design.image,before.design.image);
- assert.throws(()=>workflow.redesignSlide(deck,1,{referenceImage:pixel,takeFrom:['layout']}),/free.*vision|vision.*free/i);
+ assert.throws(()=>workflow.redesignSlide(deck,1,{referenceImage:pixel,takeFrom:['layout']}),/vision model.*reference layout/i);
  assert.deepEqual(deck.slides[1],before);
 });
 

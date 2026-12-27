@@ -401,7 +401,7 @@ export function redesignSlide(value,index,options={}){
  if(current.design?.nativeData)throw new WorkflowError('請使用試算表變更版型。 / Change the layout in the spreadsheet editor.');
  if(current.image)throw new WorkflowError('Reflow the imported page as text before changing the layout.');
  const settings=normalizeRedesignOptions(options),keep=new Set(settings.keepFrom),take=new Set(settings.takeFrom);
- if(settings.referenceImage&&settings.takeFrom.some(aspect=>aspect!=='images'))throw new WorkflowError('Use free vision to borrow reference layout, concept, content or style. Local redesign can place the supplied image only.');
+ if(settings.referenceImage&&settings.takeFrom.some(aspect=>aspect!=='images'))throw new WorkflowError('Use a vision model to borrow reference layout, concept, content or style. Local redesign can place the supplied image only.');
  const directives=settings.directives;
  const composition=keep.has('layout')?current.design?.composition:(settings.composition||(directives.includes('flowchart')?'process':directives.includes('icons')?'icon-grid':directives.includes('image')?'image':directives.includes('change-layout')?availableLayouts({title:current.title,keyPoints:units(current.body),visual:'diagram'}).find(choice=>choice.id!==current.design?.composition)?.id:undefined)||'editorial');
  if(!compositionIds().includes(composition))throw new WorkflowError('Unknown design composition');
