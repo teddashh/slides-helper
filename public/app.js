@@ -1,4 +1,4 @@
-import {samples,loadSample,createNarratedCopy} from './samples.js';
+import {samplesFor,requestedLanguage,loadSample,createNarratedCopy} from './samples.js';
 import {openBrand} from './brand.js';
 import {brandTheme} from './core/brand.js';
 import {openPhoto} from './photo.js';
@@ -113,7 +113,7 @@ const NAMESPACE = document.querySelector('meta[name="storage-namespace"]')?.getA
 const STORAGE = `${NAMESPACE}.library.v1`;
 const HISTORY = `${NAMESPACE}.history.v1`;
 const STATIC_MODE = document.querySelector('meta[name="slides-mode"]')?.getAttribute('content') === 'static';
-let language = readStorage(`${NAMESPACE}.language`, 'zh');
+let language = requestedLanguage() ?? readStorage(`${NAMESPACE}.language`, 'zh');
 if (!strings[language]) language = 'zh';
 const t = key => strings[language][key] || strings.en[key] || key;
 let themes = [], examples = [], library = {}, histories = {};
@@ -273,6 +273,15 @@ function undo(redo = false) {
 }
 function formatTime(seconds) { const s = Math.max(0, Math.floor(seconds)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
 function applyLanguage() {
+  document.getElementById("editing-guide").setAttribute("href","https://github.com/teddashh/slides-helper/blob/main/docs/EDITING"+(language==="en"?".en":"")+".md");
+  if(requestedLanguage()){
+    const url=new URL(location.href);
+    url.searchParams.set('lang',language);
+    history.replaceState(null,'',url);
+  }
+  for(const link of document.querySelectorAll('a[href*="guide.html"]')){
+    if(link instanceof HTMLAnchorElement)link.search=language==='en'?'?lang=en':'';
+  }
   document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
   $('language').textContent = language === 'zh' ? 'English' : '繁體中文';
@@ -730,6 +739,7 @@ function addHistoryControls() {
   if (STATIC_MODE) remoteLabel.hidden = load.hidden = restoreRemote.hidden = true;
 }
 function wire(voiceSettings) {
+  if(requestedLanguage())writeStorage(`${NAMESPACE}.language`,language);
   $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
   function startDeck(brand = undefined) {
     const draft = createDeck(t('newTitle'), themes[0]?.id || 'editorial');
@@ -1025,7 +1035,7 @@ async function init() {
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
   }
   try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
-  const example=samples.find(item=>location.hash==='#'+item.id);
+  const example=samplesFor(language).find(item=>location.hash==='#'+item.id);
   if(example&&!deck){
     history.replaceState(null,'',location.pathname+location.search);
     const available=()=>!deck&&!$('library').hidden;

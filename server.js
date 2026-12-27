@@ -20,7 +20,7 @@ const require=createRequire(import.meta.url);
 const pptxAssets=new Map([
   ['jszip','dist/jszip.min.js'],['pptxgenjs','dist/pptxgen.min.js'],['fast-xml-parser','lib/fxparser.min.js']
 ].map(([pkg,source])=>['/powerpoint/'+path.basename(source),path.resolve(path.dirname(require.resolve(pkg)),'..',source)]));
-const mime={'.wav':'audio/wav','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const mime={'.mp3':'audio/mpeg','.wav':'audio/wav','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const pptxType='application/vnd.openxmlformats-officedocument.presentationml.presentation';
 function json(response,status,value){response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});response.end(JSON.stringify(value));}
 async function body(request,limit){

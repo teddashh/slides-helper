@@ -22,3 +22,4 @@ nav.files{border-top:1px solid var(--line);padding-top:var(--s3);justify-content
  .downloads button{padding-inline:var(--s2)}
  .controls .primary{min-width:5em}
 }
+.files[hidden]{display:none}

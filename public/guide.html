@@ -11,15 +11,16 @@
 </head>
 <body>
 <header class="masthead">
- <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">簡</span><span data-en="Slides Helper">簡報小幫手</span></a>
- <button class="quiet" id="language" lang="en">English</button>
+ <a class="brand" href="./" data-en-href="./?lang=en"><span class="brand-mark" aria-hidden="true">簡</span><span data-en="Slides Helper">簡報小幫手</span></a>
+ <button class="quiet" id="language" disabled lang="en">English</button>
 </header>
 <main id="library">
  <h1 data-en="Narrated presentations">有聲簡報範例</h1>
+ <div role="status" id="language-error"></div>
  <template id="player">
   <div class="player">
    <div class="folio-stage">
-    <div class="slide-frame" data-id="scene" lang="zh-Hant"></div>
+    <div class="slide-frame" data-id="scene"></div>
     <canvas aria-hidden="true" width="1280" height="720" data-id="ink"></canvas>
    </div>
    <div class="controls">
@@ -28,7 +29,7 @@
     <output data-id="number"></output>
     <button class="quiet" data-id="next" disabled aria-label="下一頁" data-en-label="Next slide">→</button>
    </div>
-   <p data-id="script" lang="zh-Hant" aria-live="polite"></p>
+   <p data-id="script" aria-live="polite"></p>
   </div>
   <div class="actions">
    <a class="quiet edit" data-id="edit" data-en="Edit a copy →">編輯副本 →</a>
@@ -46,7 +47,7 @@
    <div class="files">
     <a href="./showcase/ai/project.json" download="AI-support.json" data-en="Project">簡報原稿</a>
     <a href="./showcase/ai/brand.json" download="OrgSlave-brand.json" data-en="Brand kit">品牌檔</a>
-    <a href="https://github.com/teddashh/slides-helper/releases/download/v1.5.1/OrgSlave.potx" data-en="PowerPoint template">PowerPoint 範本</a>
+    <a href="https://github.com/teddashh/slides-helper/releases/download/v1.5.1/OrgSlave.potx" data-en-href="https://github.com/teddashh/slides-helper/releases/download/v1.5.1/OrgSlave-en.potx" data-en="PowerPoint template">PowerPoint 範本</a>
    </div>
   </div>
  </section>
@@ -57,7 +58,7 @@
    <div class="files">
     <a href="./showcase/cinema/project.json" download="Office-cinema.json" data-en="Project">簡報原稿</a>
     <a href="./showcase/cinema/brand.json" download="Office-cinema-brand.json" data-en="Brand kit">品牌檔</a>
-    <a href="https://github.com/teddashh/slides-helper/releases/download/v1.5.1/Office-cinema.potx" data-en="PowerPoint template">PowerPoint 範本</a>
+    <a href="https://github.com/teddashh/slides-helper/releases/download/v1.5.1/Office-cinema.potx" data-en-href="https://github.com/teddashh/slides-helper/releases/download/v1.5.1/Office-cinema-en.potx" data-en="PowerPoint template">PowerPoint 範本</a>
    </div>
   </div>
  </section>
@@ -71,9 +72,9 @@
   </div>
  </section>
  <nav class="files">
-  <a href="./reading-room.json" download data-en="Practice deck with data">書站數據練習檔</a>
-  <a id="brand-guide" href="./" data-en="Create a presentation">製作簡報</a>
-  <a id="voice-guide" href="https://github.com/teddashh/slides-helper#readme" data-en="User guide">使用說明</a>
+  <a href="./reading-room.json" data-en-href="./reading-room.en.json" download data-en="Practice deck with data">書站數據練習檔</a>
+  <a id="brand-guide" href="./" data-en-href="./?lang=en" data-en="Create a presentation">製作簡報</a>
+  <a id="voice-guide" href="https://github.com/teddashh/slides-helper/blob/main/docs/EDITING.md" data-en-href="https://github.com/teddashh/slides-helper/blob/main/docs/EDITING.en.md" data-en="User guide">使用說明</a>
  </nav>
 </main>
 </body>

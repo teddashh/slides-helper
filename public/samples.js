@@ -1,12 +1,26 @@
+import {normalizeVoice} from './voice-capture.js';
 import {validateDeck} from './core/deck.js';
 import {voiceKey,voiceSignature,joinTakes} from './core/voice-timeline.js';
 
 // A URL fragment only selects a known example. Never fetch a location supplied by the visitor.
-export const samples=[
+const samples=[
  {id:'ai',folder:'./showcase/ai/',project:'project.json',name:'AI-support'},
  {id:'cinema',folder:'./showcase/cinema/',project:'project.json',name:'Office-cinema'},
  {id:'folio',folder:'./showcase/',project:'folio.json',name:'Folio'}
 ];
+
+export function samplesFor(language){
+ if(language!=='en')return samples;
+ return samples.map(({id,name})=>({id,name:name+'-en',folder:'./showcase/en/'+id+'/',project:'project.json'}));
+}
+export function sampleTrack(folder,index){
+ return folder+(index+1)+(folder.startsWith('./showcase/en/')?'.mp3':'.wav');
+}
+
+export function requestedLanguage(){
+ const value=new URLSearchParams(location.search).get('lang');
+ return value==='en'||value==='zh'?value:null;
+}
 
 async function asset(path){
  const response=await fetch(path,{signal:AbortSignal.timeout(20000)});
@@ -17,7 +31,8 @@ export async function loadSample({folder,project}){
  return validateDeck(await(await asset(folder+project)).json());
 }
 export async function sampleAudio(folder,index){
- return new Uint8Array(await(await asset(folder+(index+1)+'.wav')).arrayBuffer());
+ const response=await asset(sampleTrack(folder,index));
+ return (await normalizeVoice(await response.blob())).wav;
 }
 
 // Keep the supplied recordings out of the JSON, revisions and sync payloads.

@@ -7,7 +7,12 @@ import icons from '../core/assets/icon-data.js';
 const destination=path.resolve('dist');
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
-for(const entry of await readdir('public'))await cp(path.join('public',entry),path.join(destination,entry),{recursive:true});
+// These documentation screenshots live in the repository. The editor and
+// gallery never request them. Keep the Pages budget for the actual decks.
+const screenshots=new Set(['art-studies.png','design-gallery.png','design-studio.png','notes-preview.jpg']);
+for(const entry of await readdir('public')){
+ if(!screenshots.has(entry))await cp(path.join('public',entry),path.join(destination,entry),{recursive:true});
+}
 for(const entry of ['core','templates'])await cp(entry,path.join(destination,entry),{recursive:true});
 // Keep the lazy import self-contained for offline copies and static hosts.
 // Only JSON is compressed. The browser and the PowerPoint worker share this module.

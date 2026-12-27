@@ -86,7 +86,7 @@ test('the editable copy keeps every original take and only invalidates changed s
  await page.goto('http://127.0.0.1:4174/dist/#folio');
  await expect(page.locator('#slide-title')).toHaveValue('週末，誰回來讀書？');
  await page.fill('#slide-title','週末的讀者');
- await page.click('#review-deck');await page.click('#workflow-finalize');await page.click('#voice-open');
+ await page.click('#review-deck');await page.click('#workflow-finalize');await expect(page.locator('#voice-open')).toBeVisible();await page.click('#voice-open');
  await expect(page.locator('#voice-status')).toContainText('變更',{timeout:2200});
  await page.click('#voice-next');
  await expect(page.locator('#voice-status')).toContainText('2 筆');
@@ -101,7 +101,7 @@ test('a missing soundtrack still opens an editable deck without a partial set of
  await page.goto('/#folio');
  await expect(page.locator('#slide-title')).toHaveValue('週末，誰回來讀書？');
  await expect(page.getByText('已開啟投影片，未能複製配音。')).toBeVisible();
- await page.click('#review-deck');await page.click('#workflow-finalize');await page.click('#voice-open');
+ await page.click('#review-deck');await page.click('#workflow-finalize');await expect(page.locator('#voice-open')).toBeVisible();await page.click('#voice-open');
  await expect(page.locator('#voice-status')).toHaveText('尚未錄音');
 });
 
@@ -152,14 +152,73 @@ test('gallery follows the editor language and switching controls keeps the curre
  await page.click('#language');
  await page.click('#ai-example');
  await expect(page.locator('#ai-play')).toHaveText('Play');
+ await expect(page.locator('#ai-script')).toContainText('package tracking');
  await expect(page.locator('body')).not.toContainText(/office short|free voice|Grok|Gemini|SQLite/i);
  await page.click('#ai-next');
  await page.click('#ai-play');
  await expect(page.locator('#ai-play')).toHaveText('Pause');
  await page.click('#language');
  await expect(page.locator('#ai-play')).toHaveText('暫停');
+ await expect(page.locator('#ai-script')).toContainText('一千件');
  await expect(page.locator('#ai-number')).toHaveText('2 / 8');
  await page.click('#ai-edit');
  await expect(page.locator('#language')).toHaveText('English');
  await expect(page.locator('#slide-title')).toHaveValue(/該全面上線/);
+});
+
+const han=/[\u3400-\u9fff]/;
+for(const [id,count] of [['ai',8],['cinema',3],['folio',3]]){
+ test('English '+id+' plays, downloads and opens a narrated English copy',async({page})=>{
+  const root='http://127.0.0.1:4174/dist/';
+  await page.goto(root+'guide.html?lang=en#'+id);
+  const el=key=>page.locator('#'+id+'-'+key);
+  await expect(el('play')).toHaveText('Play');
+  await expect(el('scene')).not.toContainText(han);
+  const sample=JSON.parse(await readFile('public/showcase/en/'+id+'/project.json','utf8'));
+  await expect(el('script')).toHaveText(sample.slides[0].notes);
+  const voice=page.waitForResponse(r=>r.url().endsWith('/showcase/en/'+id+'/1.mp3'));
+  await el('play').click();await voice;
+  await expect(el('play')).toHaveText('Pause');
+  await el('play').click();
+  for(const type of ['pptx','editable']){
+   const download=page.waitForEvent('download');await el(type).click();
+   const result=await download;
+   expect(result.suggestedFilename()).toMatch(/-en(-editable)?\.pptx$/);
+   const zip=await JSZip.loadAsync(await readFile(await result.path()),{checkCRC32:true});
+   expect(zip.file(/^ppt\/media\/.*wav$/)).toHaveLength(type==='pptx'?Number(count):0);
+   for(let i=1;i<=Number(count);i++){
+    const xml=await zip.file('ppt/slides/slide'+i+'.xml').async('string');
+    expect(xml).not.toMatch(han);
+    if(type==='editable'){
+     const notes=await zip.file('ppt/notesSlides/notesSlide'+i+'.xml').async('string');
+     expect(notes).not.toMatch(han);
+     const copy=notes.replace(/<[^>]+>/g,'').replaceAll('&apos;',"'").replaceAll('&#39;',"'");
+     expect(copy).toContain(sample.slides[i-1].notes);
+    }else{
+     const wav=await zip.file('ppt/media/narration-'+i+'.wav').async('nodebuffer');
+     expect(wav.toString('ascii',0,4)).toBe('RIFF');
+     expect(wav.length).toBeGreaterThan(16000);
+    }
+   }
+   if(type==='editable'&&id!=='cinema')expect(zip.file(/^ppt\/charts\/chart\d+.xml$/)).toHaveLength(1);
+  }
+  await el('edit').click();
+  await expect(page.locator('#slide-title')).toHaveValue(sample.slides[0].title.replaceAll('\n',''));
+  await page.click('#review-deck');await page.click('#workflow-finalize');await expect(page.locator('#voice-open')).toBeVisible();await page.click('#voice-open');
+  await expect(page.locator('#voice-play')).toBeEnabled();
+ });
+}
+
+test('a failed language change leaves the original deck and download in the same language',async({page})=>{
+ await page.goto('/guide.html#ai');
+ await expect(page.locator('#ai-play')).toBeEnabled();
+ await page.route('**/showcase/en/ai/project.json',route=>route.abort());
+ await page.click('#language');
+ await expect(page.locator('#language-error')).not.toBeEmpty();
+ await expect(page.locator('#ai-scene')).toContainText('AI 客服');
+ await expect(page.locator('#ai-edit')).toHaveAttribute('href','./#ai');
+ await expect(page.locator('#ai-play')).toHaveText('播放');
+ await page.unroute('**/showcase/en/ai/project.json');
+ await page.click('#language');await expect(page.locator('#ai-play')).toHaveText('Play');
+ await expect(page.locator('#ai-script')).not.toContainText(han);
 });
