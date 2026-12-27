@@ -1,16 +1,36 @@
 # 簡報小幫手
 
+**[播放 56 秒決策簡報](https://teddashh.github.io/slides-helper/guide.html#ai) · [開啟可編輯副本](https://teddashh.github.io/slides-helper/#ai) · [English](README.en.md)**
+
+## AI 客服，該全面上線嗎？
+
+![AI 客服試點決策封面，原創耳機插畫搭配紅黑報刊風格](docs/ai-support.jpg)
+
+一千件模擬工單，有六百件自動結案。七天後，一百二十件又轉給真人。第三頁用原生圖表比較 60% 和 48%，第四頁把人工接手與抽查時間算進去，第六頁試算多轉接多少件就不再省錢。最後兩頁列出唯讀查件的權限、停用條件和擴大試點的門檻。
+
+[有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.pptx) · [可編輯圖表與表格](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support-editable.pptx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.mp4) · [專案 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave-brand.json) · [PowerPoint 範本](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave.potx)
+
+八頁試算皆為虛構，視覺風格參考 [社畜救星](https://orgslave.com/)。兩份示範以本機 CPU 預製華語旁白。播放與下載不需金鑰。可編輯版保留原生圖表和活頁簿，有聲版在畫記頁使用可編輯形狀固定座標，避免播放時標記偏移。
+
+## 先匯入公司範本
+
+在[首頁](https://teddashh.github.io/slides-helper/)選「匯入公司範本」。載入未加密的 PPTX、POTX 或 THMX（上限 20 MiB），也可直接載入本工具的品牌 JSON。解析在瀏覽器內完成。預覽第一份母片的三組色票、字型與字級，確認可辨識的原始 PNG／JPEG 標誌與 16:9 背景。缺少的欄位可自行補齊，按「套用並鎖定全篇」才會建立簡報。取消會保留原狀。
+
+工具使用一組字型和三種字級，無法逐一重現多母片的任意版面、特效或動畫。需要保留既有頁面時，使用下方的簡報匯入流程。品牌檔可能包含公司圖檔，分享前請核對權限。
+
+## 九秒試改一份書站季報
+
 主管把預估成長率從 25% 改成 28%，半小時後要上台。打開原稿改一個數字，保留品牌、圖片和其他頁。再挑出主管要看的三頁，重錄改過的那一頁。
 
 [播放 9 秒有聲範例](https://teddashh.github.io/slides-helper/guide.html#folio) · [開啟編輯器](https://teddashh.github.io/slides-helper/) · [English](README.en.md) · [使用指南](https://teddashh.github.io/slides-helper/guide.html) · [上游紀錄](UPSTREAMS.md)
 
-[編輯這份範例](https://teddashh.github.io/slides-helper/#folio) · [下載 1.3.0 與範例檔](https://github.com/teddashh/slides-helper/releases/tag/v1.3.0) · [使用自己的 AI 金鑰](#用自己的-ai-金鑰)
+[編輯這份範例](https://teddashh.github.io/slides-helper/#folio) · [下載 1.4.0 與範例檔](https://github.com/teddashh/slides-helper/releases/tag/v1.4.0) · [使用自己的 AI 金鑰](#用自己的-ai-金鑰)
 
 ![書站報告的第二頁，螢光筆跟著旁白標出河畔和 25%](docs/folio.jpg)
 
-[下載有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.pptx) · [下載原生圖表 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx) · [示範影片 MP4](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.mp4) · [編輯用 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-brand.json)
+[下載有聲 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.pptx) · [下載原生圖表 PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-editable.pptx) · [示範影片 MP4](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.mp4) · [編輯用 JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.json) · [品牌檔](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-brand.json)
 
-先聽第二頁。旁白講到「河畔」和「25%」時，螢光筆依序畫出兩個重點。按「編輯副本」試改數字，原始範例會保留。範例使用虛構資料與 eSpeak NG 合成語音。從原稿到交付可在本機完成，無需 GPU 或付費 API。
+先聽第二頁。旁白講到「河畔」和「25%」時，螢光筆依序畫出兩個重點。按「編輯副本」試改數字，原始範例會保留。範例使用虛構資料與 Kokoro 合成語音。從原稿到交付可在本機完成，無需 GPU 或付費 API。
 
 ## 從一份報價到兩場報告
 

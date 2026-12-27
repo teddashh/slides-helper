@@ -51,3 +51,9 @@ The application implements its own additive deck/workflow model, staged design a
 Runtime versions checked against the package registry on 2026-12-22: PptxGenJS 4.0.1, JSZip 3.10.2, fast-xml-parser 5.12.1, and image-size 2.0.3. The patched image-size version is also pinned as an override for transitive consumers. Dependency licenses remain in their installed packages.
 
 The default [OpenRouter route](https://openrouter.ai/openrouter/free) retains zero price caps. [Optional API integrations](docs/API.md#personal-api-keys-and-sse) support direct OpenAI, Gemini, Grok and Claude requests, explicit OpenRouter models and a locally configured compatible service. No upstream GPU model runtime, private endpoint, account cookie, or proprietary template is bundled.
+
+## Demonstration assets
+
+The AI support case uses the [OrgSlave](https://orgslave.com/) palette and the site's [original PNG icon](https://orgslave.com/favicon.png). The example figures are fictional. The headset illustration is original generated artwork. The project uses Noto Sans CJK TC for editable text. No site font files are bundled.
+
+The two prerecorded examples use [Kokoro v1.1 Chinese](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) on CPU. The generation model and voice packs are not required for playback or distributed in the site ZIP. This sample audio does not use personal voice recordings.
