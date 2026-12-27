@@ -1,3 +1,4 @@
+import {openPhoto} from './photo.js';
 import {setupEditions} from './editions.js';
 import {setupPageHistory} from './page-history.js';
 import {setupLiveVoice} from './live-voice.js';
@@ -324,6 +325,16 @@ function openDeck(candidate) {
   leavePreparation(); deck = validateDeck(clone(candidate)); selected = 0; undoStack = []; redoStack = [];
   $('library').hidden = true; $('editor').hidden = false; renderEditor(); window.scrollTo(0, 0);
 }
+function editPhoto(index,after=()=>{}) {
+  const source=currentDeck();
+  if(!source||isFinalized(source))return;
+  openPhoto({slide:source.slides[index],theme:currentTheme(),index,total:source.slides.length,title:source.title,language,save:photo=>{
+    if(source!==deck||isFinalized(deck))return false;
+    const slides=deck.slides.map((item,i)=>i===index?{...item,photo}:item);
+    if(!commitSlides(slides,index,{full:true}))return false;
+    after();return true;
+  }});
+}
 function renderPreview() {
   const slide = currentSlide(); if (!slide) return;
   renderSlide($('preview'), slide, currentTheme(), selected, deck.slides.length, deck.title);
@@ -394,6 +405,7 @@ function renderEditor() {
   const slide = currentSlide();
   $('server-versions').replaceChildren();
   $('deck-title').value = deck.title; $('slide-title').value = slide.title; $('slide-body').value = slide.body; $('slide-notes').value = slide.notes;
+  $('photo-open').textContent=slide.photo?(language==='zh'?'移動或替換圖片':'Move or replace photo'):(language==='zh'?'加入圖片':'Add photo');
   $('theme').value = deck.theme; $('duration').value = slide.duration;
   $('sync-deck').title = serverAvailable ? '' : t('serverNeeded');
   renderPreview(); updateUndo(); renderHistory();
@@ -750,6 +762,7 @@ function wire() {
     });
   }
   $('deck-title').addEventListener('input', event => { flushSlideEdit(); deck.title = inputValue(event); scheduleSave(); renderPreview(); });
+  $('photo-open').onclick=()=>editPhoto(selected);
   $('theme').addEventListener('change', event => { remember(); deck.theme = inputValue(event); saveLocal(); renderPreview(); });
   $('layout').addEventListener('focus', () => {
     fillLayoutSelect($('layout'), currentSlide(), language, canvasLayouts(deck, selected, currentTheme()));
@@ -947,7 +960,7 @@ async function init() {
   const externalServices = !document.querySelector('meta[name="external-services"][content="disabled"]');
   const briefStore=await openBriefStore(documents,NAMESPACE,()=>toast(t('saveError')));
   const freeAI = externalServices || Boolean(document.querySelector('meta[name="free-ai"][content="enabled"]'));
-  workflowUI = setupWorkflow({ pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
+  workflowUI = setupWorkflow({ editPhoto,pageHistory,quickStart:()=>quickStart, openExport: slideExportUI.open, download, getLibrary: () => Object.values(library).sort((a,b)=>(b.modifiedAt||'').localeCompare(a.modifiedAt||'')).map(entry=>entry.deck), getExamples: () => examples, canRender: () => visualImport, briefStore, externalServices: freeAI, notebooksEnabled: externalServices, getThemes: () => themes, selectSlide: index => {
       selected = index; renderEditor();
       $('preview').scrollIntoView({block:'center'});
     },
