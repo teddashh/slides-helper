@@ -8,14 +8,19 @@ const unavailable='請使用 HTTPS 或 localhost，或匯入錄音。 / Use HTTP
 const interrupted='錄音已中斷，請檢查麥克風後重錄。 / Recording interrupted. Check your microphone and try again.';
 const cancelled=()=>new DOMException('Recording cancelled','AbortError');
 
-function monoWave(buffer,frames){
- const pcm=new Uint8Array(44+frames*2),header=new DataView(pcm.buffer);
+function waveHeader(frames){
+ const pcm=new Uint8Array(44),header=new DataView(pcm.buffer);
  const tag=(at,text)=>pcm.set(new TextEncoder().encode(text),at);
- tag(0,'RIFF');header.setUint32(4,pcm.length-8,true);tag(8,'WAVEfmt ');
+ tag(0,'RIFF');header.setUint32(4,36+frames*2,true);tag(8,'WAVEfmt ');
  header.setUint32(16,16,true);header.setUint16(20,1,true);header.setUint16(22,1,true);
  header.setUint32(24,rate,true);header.setUint32(28,rate*2,true);
  header.setUint16(32,2,true);header.setUint16(34,16,true);
  tag(36,'data');header.setUint32(40,frames*2,true);
+ return pcm;
+}
+function monoWave(buffer,frames){
+ const pcm=new Uint8Array(44+frames*2),header=new DataView(pcm.buffer);
+ pcm.set(waveHeader(frames));
  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
  for(let i=0;i<frames;i++){
   let sum=0;
@@ -27,9 +32,16 @@ function monoWave(buffer,frames){
 
 // Reject overlong compressed files before decoding a potentially large PCM
 // buffer. Microphone WebM chunks may lack a duration and have a separate timer.
-async function checkDuration(blob){
+async function inspectImport(blob){
  // Never ask the media player to open a playlist, including renamed files.
- const prefix=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+ const prefix=new Uint8Array(await blob.slice(0,44).arrayBuffer());
+ // Compare every header byte against the encoder, including both lengths.
+ // Web Audio may otherwise change full-scale samples on a second import.
+ const frames=(blob.size-44)/2;
+ if(frames>0&&Number.isInteger(frames)&&waveHeader(frames).every((b,i)=>prefix[i]===b)){
+  if(frames>maxSeconds*rate)throw new Error(durationError);
+  return {wav:new Uint8Array(await blob.arrayBuffer()),durationMs:Math.max(1,Math.round(frames*1000/rate))};
+ }
  const tag=String.fromCharCode(...prefix);
  const webm=tag.startsWith('\x1aE\xdf\xa3');
  const mpeg=prefix[0]===255&&prefix[1]>=224;
@@ -57,7 +69,10 @@ async function checkDuration(blob){
 async function decodeVoice(blob,recorded){
  if(!blob?.size)throw new Error('沒有錄到聲音，請再試一次。 / The recording is empty. Please try again.');
  if(blob.size>maxBytes)throw new Error(sizeError);
- if(!recorded)await checkDuration(blob);
+ if(!recorded){
+  const original=await inspectImport(blob);
+  if(original)return original;
+ }
  let decoded;
  try{
   const context=new OfflineAudioContext(1,1,rate);

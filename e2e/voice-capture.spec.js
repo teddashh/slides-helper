@@ -17,15 +17,19 @@ test('real browser microphone stops, yields a playable local WAV and imports it 
   await new Promise(resolve=>setTimeout(resolve,900));
   const {wav,durationMs}=await take.stop();
   const header=new DataView(wav.buffer);
+  // Positive peaks can gain one bit when passed back through Web Audio.
+  header.setInt16(44,27293,true);
   const other=await normalizeVoice(new File([wav],'voice.wav',{type:'audio/wav'}));
+  const same=wav.every((value,i)=>value===other.wav[i]);
   const decoded=await new OfflineAudioContext(1,1,16000).decodeAudioData(other.wav.buffer);
   const cancelled=await startVoiceCapture();
   cancelled.cancel();
   let error;
   try{await cancelled.stop();}catch(e){error=e.name;}
-  return {durationMs,second:other.durationMs,bytes:wav.byteLength,rate:header.getUint32(24,true),bits:header.getUint16(34,true),channels:header.getUint16(22,true),samples:decoded.length,playing:decoded.getChannelData(0).some(n=>n!==0),tracks:streams.flatMap(stream=>stream.getTracks().map(t=>t.readyState)),error};
+  return {same,durationMs,second:other.durationMs,bytes:wav.byteLength,rate:header.getUint32(24,true),bits:header.getUint16(34,true),channels:header.getUint16(22,true),samples:decoded.length,playing:decoded.getChannelData(0).some(n=>n!==0),tracks:streams.flatMap(stream=>stream.getTracks().map(t=>t.readyState)),error};
  });
  expect(result).toMatchObject({channels:1,bits:16,rate:16000,tracks:['ended','ended'],error:'AbortError',playing:true});
+ expect(result.same).toBe(true);
  expect(result.durationMs).toBeGreaterThan(400);
  expect(result.second).toBe(result.durationMs);
  expect(result.bytes).toBe(44+result.samples*2);
