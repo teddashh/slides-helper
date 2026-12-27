@@ -97,3 +97,22 @@ test('a pending key check is bounded, cancellable and releases its slot',async t
  const retry=service.check(keyData);service.close();
  await assert.rejects(retry,e=>e.statusCode===499);
 });
+
+test('escapes in a nested model response cannot carry credentials into saved text',async t=>{
+ const apiKey='sample!"key\\app';
+ const {post}=await start(t,{generationFetch:async()=>Response.json({choices:[{message:{
+  content:JSON.stringify({title:'Example',slides:[{title:'Example',notes:apiKey}]}).replace('sample','sam\\u0070le')
+ }}]})});
+ const stream=await(await post({...draft,apiKey})).text();
+ assert.match(stream,/event: error/);
+ assert.doesNotMatch(stream,/event: complete/);
+});
+
+test('model ID validation for checking and running agrees before quota or outbound calls',async t=>{
+ const {post,check,calls,status}=await start(t);
+ const value={apiKey:key,model:'vendor/model',provider:'openai'};
+ assert.equal((await check(value)).status,400);
+ assert.equal((await post({...value,prompt:'Title'})).status,400);
+ assert.equal((await status()).used,0);
+ assert.equal(calls.length,0);
+});
