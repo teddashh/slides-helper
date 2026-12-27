@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="簡報小幫手：素材、大綱、逐頁設計、圖示、審查與演練。核心流程免 GPU、免 API 金鑰。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./regions.css"><link rel="stylesheet" href="./export-selection.css"><link rel="stylesheet" href="./start.css"><link rel="stylesheet" href="./voice.css"><link rel="stylesheet" href="./voice-clone.css"><link rel="stylesheet" href="./page-history.css"><link rel="stylesheet" href="./editions.css"><link rel="stylesheet" href="./photo.css"><link rel="stylesheet" href="./brand.css"><link rel="stylesheet" href="./ai-settings.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="貼上筆記或匯入公司範本，逐頁改字換圖。定稿後錄下講稿和螢光筆畫記，匯出 PowerPoint。"><title>簡報小幫手 · Slides Helper</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./regions.css"><link rel="stylesheet" href="./export-selection.css"><link rel="stylesheet" href="./start.css"><link rel="stylesheet" href="./voice.css"><link rel="stylesheet" href="./voice-clone.css"><link rel="stylesheet" href="./page-history.css"><link rel="stylesheet" href="./editions.css"><link rel="stylesheet" href="./photo.css"><link rel="stylesheet" href="./brand.css"><link rel="stylesheet" href="./ai-settings.css"></head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">跳到主要內容</a>
 <header class="masthead"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">簡</span><span data-i18n="brand">簡報小幫手</span><small>SLIDES HELPER</small></a><div class="header-actions"><span id="connection" class="connection"></span><button id="language" disabled class="quiet" lang="en">English</button><a class="quiet" href="https://github.com/teddashh/slides-helper" target="_blank" rel="noopener">GitHub ↗</a></div></header>
@@ -9,7 +9,7 @@
 <div class="intro">
  <div class="quick-compose">
   <h1 data-i18n="headline">貼上筆記，排成簡報</h1>
-  <p class="intro-copy" data-i18n="intro">先寫主題，再貼重點或報價。鎖定品牌後，改字、換圖都能分開做。</p>
+  <p class="intro-copy" data-i18n="intro">第一行寫標題，接著每行列一個重點。</p>
   <textarea id="quick-text" rows="5" aria-describedby="quick-status"></textarea>
   <div class="quick-tools">
    <select id="quick-purpose"></select>
@@ -31,10 +31,10 @@
   </div>
  </div>
 </div>
-<div class="intro-actions"><button id="new-deck" disabled class="quiet" data-i18n="new">從空白開始</button><button id="start-brand" class="quiet" disabled data-i18n="startBrand">匯入公司範本</button><button id="import-deck" disabled data-i18n="import">匯入檔案</button><button id="markdown-open" disabled class="quiet" data-i18n="markdown">貼上 Markdown</button><a id="ai-example" href="./guide.html#ai" data-i18n="aiExample">AI 客服簡報 →</a><a id="cinema-example" href="./guide.html#cinema" data-i18n="cinemaExample">國片小劇場 →</a><a id="listen-example" data-i18n="listenExample" href="./guide.html#folio">免費配音範例 →</a></div>
+<div class="intro-actions"><button id="new-deck" disabled class="quiet" data-i18n="new">從空白開始</button><button id="start-brand" class="quiet" disabled data-i18n="startBrand">匯入公司範本</button><button id="import-deck" disabled data-i18n="import">匯入檔案</button><button id="markdown-open" disabled class="quiet" data-i18n="markdown">貼上 Markdown</button><nav class="examples"><span data-i18n="examples">試聽範例</span><a id="ai-example" href="./guide.html#ai" data-i18n="aiExample">AI 客服</a><a id="cinema-example" href="./guide.html#cinema" data-i18n="cinemaExample">重複扣款</a><a id="listen-example" data-i18n="listenExample" href="./guide.html#folio">書站季報</a></nav></div>
 <div class="section-head library-head"><h2 data-i18n="work">我的簡報</h2><button id="refresh-server" class="quiet" data-i18n="refresh">讀取伺服器簡報</button></div><div id="deck-list" class="deck-list"></div>
-<div class="section-head"><h2 data-i18n="templates">從經典開始</h2><span data-i18n="templatesHint">每個風格，都能繼續編輯。</span></div><div id="templates" class="template-grid" aria-label="Templates"></div>
-<footer><a href="./guide.html" target="_blank" rel="noopener">使用指南 / Guide</a> · <span data-i18n="footer">可在瀏覽器直接匯出 PowerPoint。本機伺服器另支援 SQLite 儲存與 PowerPoint 匯入。</span><span>CREATE · REHEARSE · PRESENT</span></footer>
+<div class="section-head"><h2 data-i18n="templates">從經典開始</h2><span data-i18n="templatesHint">點選封面，開啟可編輯的範例。</span></div><div id="templates" class="template-grid" aria-label="Templates"></div>
+<footer><a href="./guide.html" data-i18n="gallery">有聲簡報範例</a><a href="https://github.com/teddashh/slides-helper#readme" data-i18n="footer">使用說明</a></footer>
 </section>
 <section id="editor" data-stage="design" hidden>
 <div class="editor-heading"><button id="back" class="quiet" data-i18n="back">← 我的簡報</button><span class="stage-name" id="stage-name"></span><input id="deck-title" aria-label="簡報名稱" maxlength="200"><div class="editor-actions"><span id="save-state" role="status"></span><button id="sync-deck" data-i18n="sync">儲存至伺服器</button><button id="export-pptx" data-i18n="powerpoint">匯出 PPTX</button></div><div class="stage-actions">

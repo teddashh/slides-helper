@@ -1,14 +1,24 @@
-.showcase{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:var(--s6);align-items:center;margin:var(--s5) 0 var(--s7);scroll-margin-top:var(--s5);padding-block:var(--s5);border-block:1px solid var(--line)}
-.showcase h2{font:500 clamp(22px,2.5vw,32px)/1.35 var(--serif);margin:0 0 var(--s3)}
-.showcase .folio-stage{position:relative;aspect-ratio:16/9;box-shadow:0 2px 12px #352b1914}
-.showcase .folio-stage > :is(.slide-frame,canvas){position:absolute;inset:0;width:100%;height:100%}
-.showcase .folio-caption{display:flex;gap:var(--s4);margin-top:var(--s3);font-size:14px}
-.showcase .folio-caption span:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--accent)}
-.showcase .folio-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s4) 0}
-.showcase :is(a,button){font-size:14px;white-space:normal;min-height:44px}
+#library h1{font:500 clamp(26px,3vw,40px)/1.25 var(--serif);margin:0 0 var(--s5)}
+.showcase{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr);gap:var(--s7);align-items:center;border-top:1px solid var(--line);padding-block:var(--s6)}
+.showcase h2{font:500 clamp(21px,2.2vw,32px)/1.35 var(--serif);margin:0;text-wrap:balance}
+.showcase p{margin:var(--s3) 0 0;line-height:1.7}
+.folio-stage{position:relative;aspect-ratio:16/9;box-shadow:0 2px 12px #352b1914}
+.folio-stage > :is(.slide-frame,canvas){position:absolute;inset:0;width:100%;height:100%}
+.controls,.downloads,.files{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2)}
+.controls{margin-top:var(--s3)}
+.controls .primary{min-width:7em;margin-right:auto}
+.controls output{font-variant-numeric:tabular-nums;min-width:4em;text-align:center}
+.player p{color:var(--muted);min-height:3.4em;overflow-wrap:anywhere}
+.edit{display:inline-block;margin:var(--s5) 0 var(--s3);background:var(--ink);color:var(--white);border-color:var(--ink)}
+.files{margin-top:var(--s3);gap:var(--s4)}
+.files a{color:var(--accent);text-underline-offset:4px;display:inline-flex;align-items:center}
+.showcase :is(a,button),.files a{font-size:14px;min-height:44px}
 .showcase [role=status]{font-size:14px;color:var(--accent)}
-@media(max-width:840px){.showcase{grid-template-columns:minmax(0,1fr);gap:var(--s4)}}
-.showcase .folio-actions .primary{min-width:9em}
-
-.showcase .cast{color:var(--accent);font-weight:700;font-size:14px;margin:0 0 var(--s2)}
-.showcase .folio-caption span:last-child{overflow-wrap:anywhere}
+nav.files{border-top:1px solid var(--line);padding-top:var(--s3);justify-content:space-between}
+@media(max-width:840px){
+ .showcase{grid-template-columns:minmax(0,1fr);gap:var(--s4);padding-block:var(--s5)}
+ .player p{min-height:0;font-size:14px}
+ .edit{margin-top:var(--s3)}
+ .downloads button{padding-inline:var(--s2)}
+ .controls .primary{min-width:5em}
+}

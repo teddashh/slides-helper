@@ -60,4 +60,6 @@
  .brief-count input{width:4rem}
  .brief-actions .primary{width:100%}
 }
-#listen-example{color:var(--accent);font-size:14px;text-underline-offset:4px;padding:10px 4px;margin-left:auto}
+.intro-actions .examples{display:flex;align-items:center;flex-wrap:wrap;column-gap:var(--s4);font-size:14px;color:var(--muted);margin-left:auto;order:1}
+.examples a,#library>footer a{color:var(--accent);text-underline-offset:4px;display:inline-flex;min-height:44px;align-items:center}
+@media(max-width:1120px){.intro-actions .examples{width:100%;border-top:1px solid var(--line);padding-top:var(--s2);column-gap:var(--s3)}}

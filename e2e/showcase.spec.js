@@ -59,7 +59,7 @@ test('AI case has synchronized narration, independent brand download and native 
  await page.locator('#ai-next').click();
  await expect(page.locator('#ai-number')).toHaveText('2 / 8');
  await page.locator('#folio-play').click();
- await expect(page.locator('#ai-play')).toContainText('Resume');
+ await expect(page.locator('#ai-play')).toContainText('繼續');
  await page.locator('#ai-prev').click();
  await expect(page.locator('#ai-number')).toHaveText('1 / 8');
  for(const type of ['pptx','editable']){
@@ -105,15 +105,13 @@ test('a missing soundtrack still opens an editable deck without a partial set of
  await expect(page.locator('#voice-status')).toHaveText('尚未錄音');
 });
 
-test('three casts are credited and the office short plays and exports its original film stills and voice',async({page})=>{
+test('the gallery names each case and exports the original photos and narration',async({page})=>{
  await page.setViewportSize({width:375,height:812});
  await page.goto('http://127.0.0.1:4174/dist/');
  await page.locator('#cinema-example').click({timeout:2500});
  await expect(page.locator('.showcase')).toHaveCount(3);
- await expect(page.locator('#ai')).toContainText('自訓');
- await expect(page.locator('#cinema')).toContainText('Gemini');
- await expect(page.locator('#cinema')).toContainText('Grok');
- await expect(page.locator('#folio')).toContainText('免費');
+ await expect(page.locator('.showcase h2')).toHaveText(['AI 客服，該全面上線嗎？','兩張收據，一通電話','週末，誰回來讀書？']);
+ await expect(page.locator('body')).not.toContainText(/自訓|短劇|社畜劇場|Gemini|Grok|國片|免費配音|API Key|SQLite/i);
  await expect(page.locator('#cinema-number')).toHaveText('1 / 3');
  for(const w of [375,768,1440]){
   await page.setViewportSize({width:w,height:850});
@@ -125,7 +123,7 @@ test('three casts are credited and the office short plays and exports its origin
   await expect(page.locator('#cinema-scene')).toContainText(phrase);
   await expect(page.locator('#cinema-number')).toHaveText((i+1)+' / 3');
  }
- await expect(page.locator('#cinema-play')).toContainText('Replay',{timeout:10000});
+ await expect(page.locator('#cinema-play')).toContainText('重播',{timeout:10000});
  for(const version of ['pptx','editable']){
   const download=page.waitForEvent('download');
   await page.click('#cinema-'+version);
@@ -146,4 +144,22 @@ test('three casts are credited and the office short plays and exports its origin
  await expect(page.locator('#brand-open')).toContainText('OrgSlave');
  await expect(page.locator('#slide-title')).toHaveValue(/先開單/);
  await expect(page.locator('#preview [data-asset="photo"]')).toHaveCount(1);
+});
+
+test('gallery follows the editor language and switching controls keeps the current slide and recording',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('.intro-actions')).not.toContainText(/國片|免費配音|Grok|Gemini/i);
+ await page.click('#language');
+ await page.click('#ai-example');
+ await expect(page.locator('#ai-play')).toHaveText('Play');
+ await expect(page.locator('body')).not.toContainText(/office short|free voice|Grok|Gemini|SQLite/i);
+ await page.click('#ai-next');
+ await page.click('#ai-play');
+ await expect(page.locator('#ai-play')).toHaveText('Pause');
+ await page.click('#language');
+ await expect(page.locator('#ai-play')).toHaveText('暫停');
+ await expect(page.locator('#ai-number')).toHaveText('2 / 8');
+ await page.click('#ai-edit');
+ await expect(page.locator('#language')).toHaveText('English');
+ await expect(page.locator('#slide-title')).toHaveValue(/該全面上線/);
 });

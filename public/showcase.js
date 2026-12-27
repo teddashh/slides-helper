@@ -4,6 +4,35 @@ import {brandTheme} from './core/brand.js';
 import {wavDurationMs} from './core/pptx-narration.js';
 import {browserPowerPoint} from './browser-pptx.js';
 
+const namespace=document.querySelector('meta[name="storage-namespace"]')?.getAttribute('content')||'slides-helper';
+const languageKey=namespace+'.language';
+const toggle=document.getElementById('language');
+let english=false;
+try{english=JSON.parse(localStorage.getItem(languageKey))==='en';}catch{/* Storage is optional. */}
+function label(node,zh,en){
+ node.dataset.zh=zh;
+ node.dataset.en=en;
+ node.textContent=english?en:zh;
+}
+function translate(){
+ document.documentElement.lang=english?'en':'zh-Hant';
+ toggle.textContent=english?'繁體中文':'English';
+ toggle.lang=english?'zh-Hant':'en';
+ for(const node of document.querySelectorAll('[data-en]')){
+  if(node instanceof HTMLElement)label(node,node.dataset.zh??node.textContent,node.dataset.en);
+ }
+ for(const node of document.querySelectorAll('[data-en-label]')){
+  if(!(node instanceof HTMLElement))continue;
+  node.dataset.zhLabel??=node.ariaLabel;
+  node.ariaLabel=english?node.dataset.enLabel:node.dataset.zhLabel;
+ }
+}
+toggle.onclick=()=>{
+ english=!english;
+ translate();
+ try{localStorage.setItem(languageKey,JSON.stringify(english?'en':'zh'));}catch{/* Keep this page usable. */}
+};
+
 let active;
 async function start(sample){
  const {id,folder,name}=sample;
@@ -19,8 +48,8 @@ async function start(sample){
  function show(i){
   ++request;
   audio.pause();cancelAnimationFrame(frame);
-  index=i;finished=false;message.textContent='';
-  play.textContent='播放 / Play';
+  index=i;finished=false;label(message,'','');
+  label(play,'播放','Play');
   const slide=deck.slides[i];
   get('number').textContent=(i+1)+' / '+count;
   get('script').textContent=slide.notes;
@@ -38,25 +67,26 @@ async function start(sample){
   if(active!==audio)active?.pause();
   active=audio;
   const current=++request;
-  message.textContent='';
+  label(message,'','');
   audio.play().catch(()=>{
    if(request===current&&active===audio&&audio.paused)
-    message.textContent='播放失敗，請重試或下載簡報。 / Retry playback or download the show.';
+    label(message,'播放失敗，請重試或下載簡報。','Retry playback or download the show.');
   });
  }
  audio.onplaying=()=>{
   if(audio.paused||active!==audio)return;
-  play.textContent='暫停 / Pause';cancelAnimationFrame(frame);tick();
+  label(play,'暫停','Pause');cancelAnimationFrame(frame);tick();
  };
  audio.onpause=()=>{
   if(!audio.paused||audio.ended||finished||!audio.currentTime)return;
-  cancelAnimationFrame(frame);play.textContent='繼續 / Resume';
+  cancelAnimationFrame(frame);
+  label(play,'繼續','Resume');
  };
  audio.onended=()=>{
   if(!audio.ended||active!==audio)return;
   drawTracks(ink,deck.slides[index].drawings);
   if(index+1<count){show(index+1);resume();}
-  else{finished=true;play.textContent='重播 / Replay';}
+  else{finished=true;label(play,'重播','Replay');}
  };
  function move(step){
   const restart=!audio.paused;
@@ -72,7 +102,7 @@ async function start(sample){
  };
  window.addEventListener('pagehide',()=>{++request;audio.pause();cancelAnimationFrame(frame);});
  async function download(withAudio){
-  pptx.disabled=editable.disabled=true;message.textContent='製作中… / Exporting…';
+  pptx.disabled=editable.disabled=true;label(message,'製作中…','Exporting…');
   try{
    const pages=withAudio?await Promise.all(deck.slides.map(async(_,i)=>{
     const wav=await sampleAudio(folder,i);
@@ -81,15 +111,23 @@ async function start(sample){
    const blob=await browserPowerPoint(deck,{narration:pages?{pages,autoAdvance:true}:null});
    const a=document.createElement('a');
    a.download=name+(pages?'':'-editable')+'.pptx';a.href=URL.createObjectURL(blob);a.click();
-   setTimeout(()=>URL.revokeObjectURL(a.href),30000);message.textContent='';
-  }catch{message.textContent='匯出失敗，請重試。 / Export failed. Please retry.';}
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000);label(message,'','');
+  }catch{label(message,'匯出失敗，請重試。','Export failed. Please retry.');}
   finally{pptx.disabled=editable.disabled=false;}
  }
  pptx.onclick=()=>download(true);editable.onclick=()=>download(false);
  show(0);play.disabled=pptx.disabled=editable.disabled=false;
 }
+const template=/** @type {HTMLTemplateElement} */(document.getElementById('player'));
 for(const sample of samples){
+ const section=document.getElementById(sample.id);
+ const fragment=document.importNode(template.content,true);
+ for(const node of fragment.querySelectorAll('[data-id]'))if(node instanceof HTMLElement)node.id=sample.id+'-'+node.dataset.id;
+ fragment.querySelector('a').href='./#'+sample.id;
+ section.prepend(fragment.querySelector('.player'));
+ section.querySelector('.files').before(fragment);
  start(sample).catch(()=>{
-  document.getElementById(sample.id+'-message').textContent='範例載入失敗，請重新整理。 / Reload to retry the sample.';
+  label(document.getElementById(sample.id+'-message'),'範例載入失敗，請重新整理。','Reload to retry the sample.');
  });
 }
+translate();
