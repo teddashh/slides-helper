@@ -2,6 +2,7 @@ import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promi
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
+import catalog from '../core/assets/icon-index.js';
 import icons from '../core/assets/icon-data.js';
 const destination=path.resolve('dist');
 await rm(destination,{recursive:true,force:true});
@@ -10,8 +11,9 @@ for(const entry of await readdir('public'))await cp(path.join('public',entry),pa
 for(const entry of ['core','templates'])await cp(entry,path.join(destination,entry),{recursive:true});
 // Keep the lazy import self-contained for offline copies and static hosts.
 // Only JSON is compressed. The browser and the PowerPoint worker share this module.
-const packed=gzipSync(JSON.stringify(icons),{level:9}).toString('base64');
-await writeFile(path.join(destination,'core/assets/icon-data.js'),`// PPT Master icons. Tabler and Phosphor MIT notices are adjacent.
+for(const [name,content] of [['icon-data',icons],['icon-index',catalog]]){
+ const packed=gzipSync(JSON.stringify(content),{level:9}).toString('base64');
+ await writeFile(path.join(destination,'core/assets/'+name+'.js'),`// PPT Master icons. Tabler and Phosphor MIT notices are adjacent.
 async function unpack(encoded){
  const binary=atob(encoded),bytes=new Uint8Array(binary.length);
  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
@@ -20,6 +22,7 @@ async function unpack(encoded){
 }
 export default await unpack('${packed}');
 `);
+}
 // Use the browser builds already pinned by the lockfile. Resolve from this
 // package so this also works in a parent workspace with hoisted dependencies.
 const require=createRequire(import.meta.url);
