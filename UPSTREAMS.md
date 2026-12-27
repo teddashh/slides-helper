@@ -1,15 +1,19 @@
 # Upstream review
 
-Verified 2026-12-24 using GitHub repository metadata and remote default-branch SHA. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
+Rechecked 2026-12-26 against GitHub default branches. These repositories are not Git submodules. The application implements its own workflow and renderer. The icon catalog incorporates licensed assets as described below; NotebookLM is an optional separately installed adapter dependency.
 
 | Reference | Previous reference SHA | Current SHA | License | Status |
 |---|---|---|---|---|
 | [Freyaaa001/ai-ppt-generator](https://github.com/Freyaaa001/ai-ppt-generator) | `874294fbc0e0` | `874294fbc0e0` | MIT | Active |
 | [icip-cas/PPTAgent](https://github.com/icip-cas/PPTAgent) | `beadb5eca515` | `beadb5eca515` | MIT | Active |
-| [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design) | `6ac2c1cd578d` | `7dbb8799f0ef` | MIT | Active |
+| [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design) | `7dbb8799f0ef` | `a2a4e94041c4` | MIT | Active |
 | [veasion/aippt](https://github.com/veasion/AiPPT) | `219c794ea5e4` | `219c794ea5e4` | GPL-3.0 | Active |
-| [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `404268cfaa47` | `f771f6e931d8` | MIT | Active |
+| [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) | `f771f6e931d8` | `5dbe3a2cd136` | MIT | Active |
 | [teng-lin/notebooklm-py](https://github.com/teng-lin/notebooklm-py) | `7ea1676d4bae` | `7ea1676d4bae` | MIT | Active |
+
+## Brand, editable output and speech, 2026-12-26
+
+Two reference branches advanced. The [Huashu brand asset protocol](https://github.com/alchaincyf/huashu-design/blob/a2a4e94041c445cf87ff3d1d316c40c10178c305/references/brand-asset-protocol.md) and [editable PowerPoint guide](https://github.com/alchaincyf/huashu-design/blob/a2a4e94041c445cf87ff3d1d316c40c10178c305/references/editable-pptx.md) inform the original-logo, palette and native text checks. [PPT Master narration](https://github.com/hugohe3/ppt-master/blob/5dbe3a2cd13697d61d062cc7f2fe8850e4fb3444/skills/ppt-master/scripts/notes_to_audio.py) and [chart delivery checks](https://github.com/hugohe3/ppt-master/blob/5dbe3a2cd13697d61d062cc7f2fe8850e4fb3444/skills/ppt-master/scripts/pptx_delivery/charts.py) informed the comparison of per-page audio and editable data. Slides Helper uses its own shared scene, local WAV timeline and browser exporter. No reference code or new runtime dependency was imported.
 
 ## Optional personal narration, 2026-12-26
 

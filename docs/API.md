@@ -145,6 +145,35 @@ Use `selectProposal(deck,index)`, `updateOutline(deck,{slides})` and `availableL
 
 `setLanguageVariant(deck,variant)` accepts a complete translated edition with matching slide/section IDs, design labels, tables and numeric evidence. `getLanguageVariant(deck,'en'|'zh')` creates a separate deck with a new deck ID and preserved images, icons and geometry. Selecting `language: "both"` does not itself create translations: request/import each edition explicitly.
 
+## Visual identity, photo layers and editions
+
+Schema version 1 accepts an optional `brand` on the deck. The reusable file contains only `format: "slides-helper/brand/1"` and this validated profile.
+
+```js
+const branded = validateDeck({
+  ...deck,
+  brand: {
+    name: 'FOLIO', theme: 'editorial', font: 'Noto Sans CJK TC',
+    background: '#FFFBF0', foreground: '#183C3C', accent: '#C94425',
+    titlePt: 42, bodyPt: 19, captionPt: 12
+  }
+})
+```
+
+Use an installed font, a bundled theme ID and whole points. Title accepts 12–72, body 8–36 and small type 6–16. Optional `logo` and `master` are PNG/JPEG data URLs up to 512 KiB and 3 MiB encoded. The editor accepts 16:9 artwork and places the mark at bottom left. The brand controls the theme, explicit text sizes and palette. Existing raster content keeps its own pixels. Text-only model requests include the palette and sizing, without kit names or image bytes. A requested screenshot or a full agent project can contain the actual artwork.
+
+A slide may also have `photo: {image,x,y,w,h}`. Use the same PNG/JPEG encoding as the master. Coordinates are pixels within 1280 × 720 with a minimum box of 8 × 8. The renderer fits the original inside the box. All source and revision images together share the existing encoded image budget. `selectExport` carries the identity and photo with the selected slides.
+
+```js
+import {createEdition} from './core/editions.js'
+const short = createEdition(branded, {
+  audience: 'Committee', purpose: 'project_report', pages: [1, 3],
+  format: 'original'
+})
+```
+
+Pass up to 30 distinct one-based page numbers in presentation order. Use `adapt` for compatible layouts or `original` for the source layout. A new deck ID separates its storage, review and recordings. It retains selected speaker notes. Check those before sharing. In IndexedDB each changed slide retains up to 30 local previous versions with an 8 MiB target, keeping the newest when space permits. Typing is grouped after 250 ms of inactivity. Restoring an earlier page leaves the rest of the deck intact. The automatic history is separate from manual workflow versions, JSON backups and server revisions. Deleting a project removes its local slide history.
+
 ## Spreadsheet data, layouts and selected export
 
 ```js
@@ -273,7 +302,7 @@ Without `stage`, an existing workflow routes to outline revision or design. Deck
 
 ## Material extraction and local narration
 
-`POST /api/material?name=source.pdf` accepts the raw file body and returns `{name,text,characters}`. Supported formats are PDF, PPTX, and UTF-8 TXT/MD/Markdown/CSV. Input is limited to 20 MiB and extracted text to 120,000 characters. PDF extraction uses CPU `pdftotext` with a 15-second deadline. This endpoint extracts text; attach original PNG/JPEG charts separately or use visual PPTX import when their appearance must be retained. Split returned text into source entries of at most 20,000 characters before starting a workflow.
+`POST /api/material?name=source.pdf` accepts the raw file body and returns `{name,text,characters}`. Supported formats are DOCX, XLSX, PDF, PPTX and UTF-8 TXT/MD/Markdown/CSV. Browser batches also handle TSV, JPEG and PNG. Each document error can be retried separately. Office import skips hidden fields and rejects ambiguous hidden Word styles. Check spreadsheet display formats against the source. Input is limited to 20 MiB and extracted text to 120,000 characters. PDF extraction uses CPU `pdftotext` with a 15-second deadline. This endpoint extracts text; attach original PNG/JPEG charts separately or use visual PPTX import when their appearance must be retained. Split returned text into source entries of at most 20,000 characters before starting a workflow.
 
 `GET /api/narration` returns `{available,voices,maxCharacters:6000,format:"audio/wav"}`. `POST /api/narration` accepts `{text,voice?,rate?}` and returns a downloadable WAV:
 
@@ -292,7 +321,7 @@ Material, narration and PowerPoint conversion share two worker slots per app ins
 
 The studio stores per-slide or per-section takes in the browser's account-scoped IndexedDB. A take is a mono 16 kHz PCM WAV and timed strokes in normalized slide coordinates. The project version and take ID are compared in one write transaction. Changing the script or visual content disables the old recording. Deleting the local project removes its takes. Use HTTPS or localhost and separate browser profiles on shared computers.
 
-The narrated download runs in a browser worker. It joins complete sections at sample boundaries, applies the same offsets to their strokes, and embeds one WAV per complete slide. Timing uses native presentation XML. Partial or outdated slides require confirmation and advance manually without ink or audio. Automatic advance is optional. Limits are 32 MiB per imported file, five minutes per take, 30 minutes per slide and 128 MiB total audio. A narrated PPTX contains extractable audio but no written speaker notes. No voice recording enters a server export, a normal project, history or JSON backup.
+The narrated download runs in a browser worker. It joins complete sections at sample boundaries, applies the same offsets to their strokes, and embeds one WAV per complete slide. Timing uses native presentation XML. A stroke with tool `highlighter` supports widths through 32 px and opacity 0.4. Data groups on inked pages use editable shapes to keep the labels at the marked coordinates. Ordinary PPTX and unmarked pages retain native charts and tables. Partial or outdated slides require confirmation and advance manually without ink or audio. Automatic advance is optional. Limits are 32 MiB per imported file, five minutes per take, 30 minutes per slide and 128 MiB total audio. A narrated PPTX contains extractable audio but no written speaker notes. No voice recording enters a server export, a normal project, history or JSON backup.
 
 ### Optional localhost model
 
