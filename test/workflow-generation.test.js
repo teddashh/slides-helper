@@ -185,3 +185,17 @@ test('only a fresh native proof of the failed page clears its PowerPoint blocker
  deck=await run(deck,1);
  assert.equal(finalizeWorkflow(deck).workflow.stage,'ready');
 });
+test('AI sees brand constraints without receiving kit names or embedded assets in text',async t=>{
+ const deck=structuredClone(approved);
+ const logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAAYCAYAAACvKj4oAAAAYUlEQVR4AezYMQ4AIAhDUfT+d1YcmboW/IkMJgzQ5+SOiDO44i2Y+809LNjdFkEEzRPgiZoDyfEQlBGZNyBoDiTHQ1BGZN6AoDmQHA/BElHDC4IN0crIXwiuXHlqzf9VuwAAAP//b5oS2AAAAAZJREFUAwBXaDcxZ6Vm4wAAAABJRU5ErkJggg==';
+ deck.brand={name:'Do not transmit',theme:deck.theme,font:'Noto Sans TC',titlePt:28,bodyPt:16,captionPt:10,background:'#FAF5EA',foreground:'#212121',accent:'#229933',logo};
+ deck.slides[1].photo={image:logo,x:415,y:135,w:160,h:100};
+ const {service,requests}=fixture(t,()=>({slides:[deck.slides[1]]}));
+ const next=await service.begin({...base,stage:'redesign',deck,slideIndex:1}).run();
+ const message=requests[0].messages[1].content;
+ assert.doesNotMatch(message,/Do not transmit|base64/);
+ const ctx=JSON.parse(message);
+ assert.equal(ctx.theme.font,'Noto Sans TC');assert.equal(ctx.theme.titlePt,28);
+ assert.equal(ctx.theme.accent,'#229933');assert.equal(ctx.theme.locked,true);
+ assert.deepEqual(next.brand,deck.brand);assert.deepEqual(next.slides[1].photo,deck.slides[1].photo);
+});
