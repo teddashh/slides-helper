@@ -8,3 +8,4 @@
 #folio :is(a,button){font-size:14px;white-space:normal;min-height:44px}
 #folio-message{font-size:14px;color:var(--accent)}
 @media(max-width:840px){#folio{grid-template-columns:minmax(0,1fr);gap:var(--s4)}}
+#folio-play{min-width:9em}

@@ -225,7 +225,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   }else if(['deco','atlas','forest'].includes(theme.id)){
    rect(42,42,1196,602,'none',accent);line(92,122,95,0,accent,3);text(eyebrow,92,154,1080,40,18,{edit:design.eyebrow?'eyebrow':undefined,color:accent});text(title,92,240,1096,190,72,{edit:'title',font,bold:true,min:36});text(design.summary||slide.body||'',96,481,1020,110,26,{edit:design.summary?'summary':'body',color:muted,min:18});
   }else {
-   line(64,76,1152,0,accent,2);text(eyebrow,64,99,1000,30,16,{edit:design.eyebrow?'eyebrow':undefined,color:accent,bold:true});rect(1008,175,208,370,panel);line(1032,200,160,0,accent,3);decoration(String(index+1).padStart(2,'0'),1032,242,160,145,103,{font,color:accent});text(title,64,220,860,240,68,{edit:'title',font,bold:true,min:34});text(design.summary||slide.body||'',68,483,810,126,25,{edit:design.summary?'summary':'body',color:muted,min:18});
+   line(64,76,1152,0,accent,2);text(eyebrow,64,99,1000,30,16,{edit:design.eyebrow?'eyebrow':undefined,color:accent,bold:true});if(!slide.photo){rect(1008,175,208,370,panel);line(1032,200,160,0,accent,3);decoration(String(index+1).padStart(2,'0'),1032,242,160,145,103,{font,color:accent});}text(title,64,220,860,240,68,{edit:'title',font,bold:true,min:34});text(design.summary||slide.body||'',68,483,810,126,25,{edit:design.summary?'summary':'body',color:muted,min:18});
   }
   footer();
  }else if(composition==='quote'){

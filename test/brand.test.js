@@ -83,3 +83,9 @@ test('small branded body text is still content after an editable round trip',asy
  assert.equal(slide.title,'Proposal');
  assert.equal(slide.body,'Visible cost 12000\nStaff 5');
 });
+test('transparent artwork has a clear cover area, with no stock page badge behind it',()=>{
+ const slide=createSlide('Cover','title');
+ slide.photo={image:logo,x:835,y:120,w:415,h:415};
+ const scene=composeSlide(slide,brandTheme({},{...profile,theme:'editorial'}));
+ assert.deepEqual(scene.nodes.filter(n=>n.decoration).map(n=>n.text),['01 / 01']);
+});
