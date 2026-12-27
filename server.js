@@ -127,6 +127,19 @@ export function createApp({database=path.join(root,'data/slides.sqlite'),publicD
         }finally{response.removeListener('close',cancel);}return;
       }
       if(url.pathname==='/api/generation/status'&&method==='GET')return json(response,200,generation.status());
+      if(url.pathname==='/api/generation/voice'&&method==='POST'){
+        if(!direct)throw new StoreError('Direct speech is disabled on this host',403);
+        const input=await readJson(request,8192),controller=new AbortController();
+        const cancel=()=>controller.abort();
+        response.once('close',cancel);
+        try{
+          if(response.destroyed)return;
+          const wav=await generation.speech(input,controller.signal,direct);
+          response.writeHead(200,{'Content-Type':'audio/wav','Cache-Control':'no-store','Content-Length':wav.length});
+          response.end(wav);
+        }finally{response.off('close',cancel);}
+        return;
+      }
       if(url.pathname==='/api/generation/check'&&method==='POST'){
         if(!direct)throw new StoreError('Direct model checks are disabled on this host',403);
         const input=await readJson(request,4096),controller=new AbortController();
