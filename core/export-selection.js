@@ -42,6 +42,6 @@ export function selectExport(deck,range,{includeNotes=false}={}){
       notes:includeNotes===true?source.notes:'',duration:0,drawings:[],icons:source.icons,
       image:source.image,regions,design:source.image?undefined:source.design};
   });
-  const copy=validateDeck({schemaVersion:1,id:'export',title:deck.title,theme:deck.theme,revision:0,slides});
+  const copy=validateDeck({schemaVersion:1,id:'export',title:deck.title,theme:deck.theme,brand:deck.brand,revision:0,slides});
   return {...copy,exportPages:{pages,total}};
 }

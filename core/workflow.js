@@ -1,6 +1,7 @@
 import {availableLayouts,planReferences,DIRECTIONS} from './direction.js';
 export {availableLayouts} from './direction.js';
 import {createDeck,createSlide,validateDeck} from './deck.js';
+import {brandTheme} from './brand.js';
 import {lineMarker,dataBody,supportsNativeData,compositionLabel,setComposition,COMPOSITIONS,designSlide,reviewDesign,composeSlide,updateSlideBody} from './design.js';
 import {WORKFLOW_LIMITS,WorkflowError,validateInput,validateOutline,validateVariant,sourceUnits as units,normalizeRedesignOptions} from './workflow-schema.js';
 export {normalizeRedesignOptions} from './workflow-schema.js';
@@ -319,7 +320,7 @@ export function chooseDirection(value,direction,theme){
  const plans=deck.workflow.outline,refs=planReferences(plans,direction);
  const next=updateOutline(deck,{slides:plans.map((plan,i)=>({...plan,layout:refs[i].layout}))});
  next.workflow.direction=direction;
- next.theme=theme;
+ next.theme=next.brand?.theme||theme;
  log(next.workflow,'direction',direction+' / '+theme);
  return validateDeck(next);
 }
@@ -351,11 +352,11 @@ export function reviewDeck(value,{repair=false,only=undefined}={}){
   if(repair&&!slide.notes.trim())slide.notes=slide.body;
   const plan=deck.workflow.outline.find(item=>item.id===slide.id);
   if(repair&&slide.design&&!slide.design.nativeData&&!plan?.pinned){
-   let best=reviewDesign(slide);const candidates=['editorial','table'].filter(composition=>composition!==slide.design.composition);
+   let best=checkLayout(deck,slide,deck.slides.indexOf(slide));const candidates=['editorial','table'].filter(composition=>composition!==slide.design.composition);
    for(const composition of candidates){
     if(best.pass)break;
     const candidate={...slide,design:{...slide.design,composition}};
-    const result=reviewDesign(candidate);
+    const result=checkLayout(deck,candidate,deck.slides.indexOf(slide));
     if(result.issues.filter(issue=>issue.severity==='error').length<best.issues.filter(issue=>issue.severity==='error').length){slide.design=candidate.design;best=result;log(deck.workflow,'repair',`Changed slide ${deck.slides.indexOf(slide)+1} to ${composition} after checking text fit.`);}
    }
   }
@@ -431,7 +432,7 @@ export function isFinalized(deck){
 function proofStamp(deck,index){
  const visual={...deck.slides[index]};
  for(const field of ['notes','duration','sections','drawings'])delete visual[field];
- const source=JSON.stringify([deck.theme,deck.title,deck.slides.map(s=>s.id),index,visual]);
+ const source=JSON.stringify([deck.theme,...(deck.brand?[deck.brand]:[]),deck.title,deck.slides.map(s=>s.id),index,visual]);
  let a=2166136261,b=5381;
  for(let i=0;i<source.length;i++){
   const c=source.charCodeAt(i);
@@ -456,10 +457,13 @@ export function signOffPowerPoint(value,index,renderedSource,reason){
  return validateDeck(deck);
 }
 
+function checkLayout(deck,slide,index){
+ return reviewDesign(deck.brand?composeSlide(slide,brandTheme({},deck.brand),index,deck.slides.length,deck.title):slide);
+}
 function pageReports(deck){
  const previous=new Map(deck.workflow?.reports.map(report=>[report.slideId,report.issues]));
  return deck.slides.map((slide,index)=>{
-  const issues=slide.image&&!slide.regions?.length?[]:reviewDesign(slide).issues.map(normalizeIssue);
+  const issues=slide.image&&!slide.regions?.length?[]:checkLayout(deck,slide,index).issues.map(normalizeIssue);
   let stamp;
   for(const issue of previous.get(slide.id)||[]){
    if(issue.code!=='visual-review'&&issue.code!=='powerpoint-review')continue;

@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import JSZip from 'jszip';
+import {createDeck,createSlide,validateDeck} from '../core/deck.js';
+import {composeSlide} from '../core/design.js';
+import {brandTheme} from '../core/brand.js';
+import {exportPptx} from '../lib/pptx.js';
+import {selectExport} from '../core/export-selection.js';
+import {voiceSignature} from '../core/voice-timeline.js';
+import {finalizeWorkflow} from '../core/workflow.js';
+
+const logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+const profile={name:'Paper',theme:'ink',background:'#FFFFFF',foreground:'#113355',accent:'#009988',font:'微軟正黑體',titlePt:30,bodyPt:16,captionPt:10,logo};
+test('locked artwork, colors and point sizes survive edits, range export and native PPTX',async()=>{
+ const d=createDeck('本季報告');d.brand=profile;d.slides.push({...createSlide('下一步'),body:'五個據點'});
+ const saved=validateDeck(d);
+ assert.equal(saved.theme,'ink');
+ const theme=brandTheme({cover:'templates/assets/ink.png'},saved.brand);
+ const scene=composeSlide(saved.slides[0],theme);
+ assert.deepEqual(scene.nodes.filter(n=>n.image).map(n=>n.image),[logo]);
+ assert.equal(scene.nodes.find(n=>n.edit==='title').size,40);
+ const selected=selectExport(saved,'1-2');
+ assert.deepEqual(selected.brand,profile);
+ const zip=await JSZip.loadAsync(await exportPptx(selected));
+ for(const i of [1,2]){
+  const xml=await zip.file('ppt/slides/slide'+i+'.xml').async('string');
+  assert.match(xml,/sz="3000"/);assert.match(xml,/typeface="微軟正黑體"/);
+  assert.match(xml,/val="009988"/);assert.match(xml,/name="brand-logo"/);
+  assert.match(xml,/noMove="1"/);assert.doesNotMatch(xml,/normAutofit/);
+  assert.match(xml,i===1?/本季報告/:/五個據點/);
+ }
+ const media=zip.file(/^ppt\/media\/.+png$/);
+ assert.equal(media.length,1);assert.equal(await media[0].async('base64'),logo.split(',')[1]);
+ const palette=await zip.file('ppt/theme/theme1.xml').async('string');
+ assert.match(palette,/<a:accent1><a:srgbClr val="009988"/);
+ assert.notEqual(await voiceSignature(d,d.slides[0]),await voiceSignature({...d,brand:undefined},d.slides[0]));
+});
+test('reject invalid kits and flag overflow without changing brand sizes',()=>{
+ const d=createDeck('過長文字'.repeat(55));
+ for(const change of [{font:'a; color:red'},{logo:'https://invalid.example/'},{accent:'red'},{titlePt:'10'},{bodyPt:0},{logo:logo.slice(0,32)}]){
+  assert.throws(()=>validateDeck({...d,brand:{...profile,...change}}),/brand/i);
+ }
+ assert.throws(()=>finalizeWorkflow({...d,brand:profile}));
+});

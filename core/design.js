@@ -161,28 +161,35 @@ const hex=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 /** @param {any} slide @param {any} theme */
 export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
  const bg=hex(theme.background,'#F5F2EB'),fg=hex(theme.foreground,'#242624'),accent=hex(theme.accent,'#AE392A');
- const muted=blend(bg,fg,.63),lineColor=blend(bg,fg,.18),panel=blend(bg,fg,.055);
+ const brand=theme.brand;
+ const muted=brand?fg:blend(bg,fg,.63),lineColor=brand?fg:blend(bg,fg,.18),panel=brand?bg:blend(bg,fg,.055);
  const font=/^[a-zA-Z0-9 ,'-]{1,100}$/.test(theme.font||'')?theme.font:'Georgia';
  const design=slide.design?validateDesign(slide.design):designSlide(slide,({title:'cover',section:'section',quote:'quote',split:'comparison'})[slide.layout]||'editorial');
- const scene={width:1280,height:720,background:bg,composition:design.composition,nodes:[],source:design,foldedTitle:''};
+ const scene={width:1280,height:720,background:bg,composition:design.composition,...(brand?{brand}:{}),nodes:[],source:design,foldedTitle:''};
  const add=(node)=>{node.id=`node-${scene.nodes.length}`;if(node.type!=='text'||node.text)scene.nodes.push(node);return node;};
  const rect=(x,y,w,h,fill=panel,stroke='',radius=0)=>add({type:'rect',x,y,w,h,fill,stroke,radius});
  const line=(x,y,w,h=0,color=lineColor,width=1)=>add({type:'line',x,y,w,h,color,width});
  const text=(content,x,y,w,h,size=24,options=/** @type {any} */({}))=>{
+  if(brand){
+   const role=options.edit==='title'||options.role==='title'?'titlePt':options.decoration||size<=18&&!options.edit||['eyebrow','footer','summary'].includes(options.edit)&&size<=18?'captionPt':'bodyPt';
+   const ink=[accent,bg,fg].includes(options.color)?options.color:fg;
+   return add({type:'text',text:String(content),x,y,w,h,bold:false,align:'left',...options,size:brand[role]/.75,font:brand.font,color:ink});
+  }
   let fitted=size;const min=options.min||Math.min(size,18);
   while(fitted>min&&wrapText(content,w,fitted).length*fitted*1.25>h)fitted--;
   return add({type:'text',text:String(content),x,y,w,h,size:fitted,font:options.font||'Arial',color:options.color||fg,bold:false,align:'left',...options});
  };
  // Mark generated labels at the source. User data can be an identical number or quote.
  const decoration=(content,x,y,w,h,size,options)=>text(content,x,y,w,h,size,{...options,decoration:true});
- const icon=(name,x,y,w=54,h=54,color=accent,rotation=0,layerId='')=>{if(iconNames.has(name))add({type:'icon',icon:name,x,y,w,h,color,rotation,layerId});};
+ const icon=(name,x,y,w=54,h=54,color=accent,rotation=0,layerId='')=>{if(iconNames.has(name))add({type:'icon',icon:name,x,y,w,h,color:brand?accent:color,rotation,layerId});};
  const items=design.items.length?design.items:designSlide(slide,design.composition).items;
  const composition=design.composition,title=String(slide.title||'');
  // Bind editable text by source position. Values may repeat across cells, titles or decorations.
  const part=(item,key)=>design.items.length?'item.'+items.indexOf(item)+'.'+key:'body';
  const eyebrow=design.eyebrow||(deckTitle!==title?deckTitle:'');
- const footer=()=>{line(64,666,1152);text(deckTitle===title||deckTitle===eyebrow?'':deckTitle,64,680,design.footer?650:1050,20,13,{color:muted});if(design.footer)text(design.footer,740,680,360,20,12,{color:accent,align:'right'});decoration(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),1128,680,88,20,13,{color:muted,align:'right'});};
+ const footer=()=>{line(64,666,1152);text(deckTitle===title||deckTitle===eyebrow?'':deckTitle,brand?.logo?232:64,680,(design.footer?650:1050)-(brand?.logo?168:0),20,13,{color:muted});if(design.footer)text(design.footer,740,680,360,20,12,{color:accent,align:'right'});decoration(String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),1128,680,88,20,13,{color:muted,align:'right'});};
  const heading=()=>{text(eyebrow,64,42,1100,25,15,{edit:design.eyebrow?'eyebrow':undefined,color:accent,bold:true});text(title,64,90,1152,115,43,{edit:'title',font,bold:true,min:28});};
+ if(brand?.master&&!slide.image)add({type:'image',image:brand.master,x:0,y:0,w:1280,h:720,fit:'contain',asset:'brand-master'});
  if(slide.image){
   add({type:'image',image:slide.image,x:0,y:0,w:1280,h:720,fit:'contain'});
   for(const [regionIndex,region] of (slide.regions||[]).entries()){
@@ -200,8 +207,12 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   }
  }
  else if(['cover','section'].includes(composition)){
-  const art=typeof theme.cover==='string'&&/^templates\/assets\/[a-z0-9_-]+\.png$/.test(theme.cover)?theme.cover:null;
-  if(art){
+  const art=!brand&&typeof theme.cover==='string'&&/^templates\/assets\/[a-z0-9_-]+\.png$/.test(theme.cover)?theme.cover:null;
+  if(brand?.master){
+   text(eyebrow,80,122,1080,40,16,{edit:design.eyebrow?'eyebrow':undefined,color:accent,bold:true});
+   text(title,80,212,1080,236,64,{edit:'title',bold:true});
+   text(design.summary||slide.body||'',80,470,1000,148,24,{edit:design.summary?'summary':'body'});
+  }else if(art){
    add({type:'image',image:art,x:0,y:0,w:1280,h:720,fit:'cover'});text(eyebrow,64,64,530,40,16,{edit:design.eyebrow?'eyebrow':undefined,color:accent,bold:true});line(64,130,75,0,accent,3);text(title,64,196,646,245,68,{edit:'title',font,bold:true,min:32});text(design.summary||slide.body||'',68,490,530,140,23,{edit:design.summary?'summary':'body',color:muted,min:18});
   }else if(theme.id==='swiss'||theme.id==='bauhaus'){
    rect(0,0,18,720,accent);text(eyebrow,64,52,850,34,19,{edit:design.eyebrow?'eyebrow':undefined,color:accent,bold:true});rect(952,0,328,720,accent);add({type:'ellipse',x:990,y:235,w:220,h:220,fill:bg,stroke:''});decoration(String(index+1).padStart(2,'0'),980,265,240,150,110,{color:accent,bold:true,align:'center'});text(title,64,220,820,240,68,{edit:'title',font,bold:true,min:34});text(design.summary||slide.body||'',68,483,810,126,25,{edit:design.summary?'summary':'body',color:muted,min:18});
@@ -302,6 +313,7 @@ export function composeSlide(slide,theme={},index=0,total=1,deckTitle=''){
   if(design.summary&&composition!=='image')text(design.summary,64,632,1152,25,16,{edit:'summary',color:muted,min:14});footer();
  }
  for(const item of slide.icons||[])icon(item.icon,item.x*12.8,item.y*7.2,item.w*12.8,item.h*7.2,item.color,item.rotation||0,item.id);
+ if(brand?.logo)add({type:'image',image:brand.logo,x:64,y:671,w:150,h:42,fit:'contain',asset:'brand-logo'});
  return scene;
 }
 export function reviewDesign(value){
