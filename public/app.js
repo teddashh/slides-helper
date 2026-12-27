@@ -729,12 +729,18 @@ function addHistoryControls() {
 }
 function wire() {
   $('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; writeStorage(`${NAMESPACE}.language`, language); applyLanguage(); });
-  $('new-deck').addEventListener('click', () => {
+  function startDeck(brand = undefined) {
     const draft = createDeck(t('newTitle'), themes[0]?.id || 'editorial');
     draft.slides[0].title = '';
-    openDeck(draft);
+    openDeck(brand ? validateDeck({...draft,brand}) : draft);
     saveLocal();
     $('slide-title').focus({preventScroll:true});
+  }
+  $('new-deck').addEventListener('click', () => startDeck());
+  $('start-brand').addEventListener('click', () => {
+    const sample=createDeck(language==='zh'?'品牌預覽':'Brand preview',themes[0]?.id||'editorial');
+    sample.slides[0].body=language==='zh'?'確認標誌、色票與字級後，再開始編輯。':'Check artwork, colors and typography before drafting.';
+    openBrand({deck:sample,index:0,theme:themes[0]||safeTheme(),themes,language,download,save:startDeck});
   });
   $('back').addEventListener('click', () => {
     if (!saveLocal()) return;
@@ -1008,7 +1014,7 @@ async function init() {
   }
   wire();
   applyLanguage();
-  for (const id of ['new-deck','language','import-deck','markdown-open']) $(id).removeAttribute('disabled');
+  for (const id of ['new-deck','start-brand','language','import-deck','markdown-open']) $(id).removeAttribute('disabled');
   $('library').inert = false;
   $('library').removeAttribute('aria-busy');
   if ($('file-input').files.length) $('file-input').dispatchEvent(new Event('change'));
@@ -1017,10 +1023,11 @@ async function init() {
     const help = element('p', t('serverNeeded'), 'small'); help.id = 'server-help'; help.dataset.i18n = 'serverNeeded'; document.querySelector('.inspector').append(help);
   }
   try { channel = new BroadcastChannel(`${NAMESPACE}-${sessionId}`); channel.onmessage = event => { if (event.data?.type === 'ready') broadcast(); }; } catch { /* Editing and presenting still work without a second window. */ }
-  if(location.hash==='#folio'&&!deck){
+  const sampleURL=location.hash==='#ai'?'./showcase/ai/project.json':location.hash==='#folio'?'./showcase/folio.json':null;
+  if(sampleURL&&!deck){
     history.replaceState(null,'',location.pathname+location.search);
     try{
-      const response=await fetch('./showcase/folio.json',{signal:AbortSignal.timeout(15000)});
+      const response=await fetch(sampleURL,{signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw new Error();
       const sample=validateDeck(await response.json());
       if(!deck&&!$('library').hidden){

@@ -50,3 +50,18 @@ test('an interrupted dependency releases the export worker and lets the user ret
  expect(deck.slides[0].title).toBe('Restart without losing this');
  await expect.poll(()=>page.workers().length).toBe(0);
 });
+
+test('the static icon picker loads its vectors once and inserts from the full catalog offline',async({page,context})=>{
+ const catalogs=[];
+ page.on('request',request=>{if(request.url().endsWith('/icon-data.js'))catalogs.push(request.url());});
+ await page.goto(demo);
+ await page.click('#new-deck');
+ expect(catalogs).toHaveLength(0);
+ await page.click('#icon-open');
+ await page.locator('#icon-grid img').first().evaluate(image=>image.decode());
+ await context.setOffline(true);
+ await page.fill('#icon-search','briefcase');
+ await page.locator('#icon-grid button[data-icon="tabler-outline/briefcase"]').click();
+ await expect(page.locator('#preview [data-icon-layer]')).toBeVisible();
+ expect(catalogs).toHaveLength(1);
+});

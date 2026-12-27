@@ -22,3 +22,5 @@
  #brand-dialog footer button{white-space:normal;padding:6px 8px;font-size:14px}
  .brand-grid input{font-size:16px}
 }
+#brand-review{color:var(--ink);margin-block:var(--s2) var(--s3)}
+#brand-dialog .brand-file button{min-height:44px}

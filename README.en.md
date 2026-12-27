@@ -1,16 +1,36 @@
 # Slides Helper · 簡報小幫手
 
+**[Play the 56-second brief](https://teddashh.github.io/slides-helper/guide.html#ai) · [Edit a copy](https://teddashh.github.io/slides-helper/#ai) · [繁體中文](README.md)**
+
+## Should we expand AI customer support?
+
+![AI support pilot cover with an illustrated headset and red and black print design](docs/ai-support.jpg)
+
+Of 1,000 simulated cases, 600 closed automatically. Within seven days, 120 of those required human support. Slide 3 compares 60% and 48% in a native chart. Slides 4 and 6 model review time, labor costs and the break-even point. The last two slides propose a read-only rollout with explicit stop and expansion criteria.
+
+[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.pptx) · [Editable charts and tables](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support-editable.pptx) · [MP4](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.mp4) · [Project JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/AI-support.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave-brand.json) · [PowerPoint template](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/OrgSlave.potx)
+
+This fictional eight-slide case uses a visual theme inspired by [OrgSlave](https://orgslave.com/). Both demos include prerecorded synthetic Mandarin speech produced locally on CPU. Playback needs no key. The editable deck preserves native data and its workbook. The narrated version uses editable shapes on marked pages to keep the highlights aligned.
+
+## Start with a company template
+
+Choose **Import company template** on the [home page](https://teddashh.github.io/slides-helper/). Load an unencrypted PPTX, POTX or THMX up to 20 MiB, or a Slides Helper brand JSON. The browser reads the first master locally. Review three colors, the font and sizes, the recognized PNG/JPEG logo and the 16:9 background. Confirm any missing values. Apply and lock to create a draft, or cancel without creating one.
+
+The profile uses one font and three text sizes. Multiple masters, arbitrary layouts, effects and animations cannot all be reproduced. Use presentation import below to preserve existing slides. Check permissions before sharing brand files that contain company artwork.
+
+## Try a nine-second library report
+
 The figure changed from 25% to 28% half an hour before the meeting. Edit the number, keep the artwork and the approved typography, select three slides for the decision, then record the changed page again.
 
 [Play the 9-second example](https://teddashh.github.io/slides-helper/guide.html#folio) · [Open the editor](https://teddashh.github.io/slides-helper/) · [繁體中文](README.md) · [Guide](https://teddashh.github.io/slides-helper/guide.html) · [Upstream review](UPSTREAMS.md)
 
-[Edit the sample](https://teddashh.github.io/slides-helper/#folio) · [Get 1.3.0 and example files](https://github.com/teddashh/slides-helper/releases/tag/v1.3.0) · [Bring your own API keys](#bring-your-own-api-keys)
+[Edit the sample](https://teddashh.github.io/slides-helper/#folio) · [Get 1.4.0 and example files](https://github.com/teddashh/slides-helper/releases/tag/v1.4.0) · [Bring your own API keys](#bring-your-own-api-keys)
 
 ![Timed ink marks the branch name and 25% on the second slide of the library report](docs/folio.jpg)
 
-[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.pptx) · [PPTX with a native chart](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-editable.pptx) · [MP4 preview](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.mp4) · [Editable JSON](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.3.0/Folio-brand.json)
+[Narrated PPTX](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.pptx) · [PPTX with a native chart](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-editable.pptx) · [MP4 preview](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.mp4) · [Editable JSON](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio.json) · [Brand file](https://github.com/teddashh/slides-helper/releases/download/v1.4.0/Folio-brand.json)
 
-On slide two, watch the highlighter follow the Mandarin narration from the branch name to 25%. Choose **Edit a copy** to change the figure while preserving the original. The example uses fictional figures and eSpeak NG speech. The core workflow needs no GPU or paid API.
+On slide two, watch the highlighter follow the Mandarin narration from the branch name to 25%. Choose **Edit a copy** to change the figure while preserving the original. The example uses fictional figures and Kokoro speech. The core workflow needs no GPU or paid API.
 
 ## One source, two audiences
 

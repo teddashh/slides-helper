@@ -1,14 +1,16 @@
 import {sourceUnits,WORKFLOW_LIMITS} from './core/workflow-schema.js';
 
-function officeFile(file,signal){
+export function officeFile(file,signal,{brand=false}={}){
  return new Promise((resolve,reject)=>{
+  signal.throwIfAborted();
   const worker=new Worker(new URL('./office-worker.js',import.meta.url));
   const stop=()=>{worker.terminate();signal.removeEventListener('abort',cancel);};
   const cancel=()=>{stop();reject(signal.reason);};
   signal.addEventListener('abort',cancel,{once:true});
-  worker.onerror=()=>{stop();reject(new Error('Cannot read this Office file. Export as text or CSV.'));};
-  worker.onmessage=({data})=>{stop();if(data.error)reject(new Error(data.error));else resolve(data.text);};
-  worker.postMessage(file);
+  const failed=()=>{stop();reject(new Error('Cannot read this Office file. Export as text or CSV.'));};
+  worker.onerror=failed;worker.onmessageerror=failed;
+  worker.onmessage=({data})=>{stop();if(data.error)reject(new Error(data.error));else resolve(data.result);};
+  try{worker.postMessage({file,brand});}catch(error){stop();reject(error);}
  });
 }
 

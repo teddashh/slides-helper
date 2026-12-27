@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
+import {createDeck} from '../core/deck.js';
+import {exportPptx} from '../lib/pptx.js';
 const demo=process.env.STATIC_EXPORT_URL||'http://127.0.0.1:4174/dist/';
 const logo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADgAAAAYCAYAAACvKj4oAAAAYUlEQVR4AezYMQ4AIAhDUfT+d1YcmboW/IkMJgzQ5+SOiDO44i2Y+809LNjdFkEEzRPgiZoDyfEQlBGZNyBoDiTHQ1BGZN6AoDmQHA/BElHDC4IN0crIXwiuXHlqzf9VuwAAAP//b5oS2AAAAAZJREFUAwBXaDcxZ6Vm4wAAAABJRU5ErkJggg==','base64');
 async function downloaded(page,selector){
@@ -75,4 +77,99 @@ test('reuse the approved identity from the start without carrying over the old c
  await expect(page.locator('#workflow-preview')).not.toContainText('PRIVATE OLD TITLE');
  await page.locator('#studio-theme').click();
  await expect(page.locator('#brand-titlePt')).toBeDisabled();
+});
+
+test('a PowerPoint template stays local, previews before lock and exports the approved editable style on Pages',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(demo);
+ await page.locator('#new-deck').click();
+ await page.locator('#slide-title').fill('舊文字');
+ const outbound=[];
+ page.context().on('request',req=>{if(req.method()!=='GET'||new URL(req.url()).origin!==new URL(demo).origin)outbound.push(req.url());});
+ await page.locator('#brand-open').click();
+ const upload=page.locator('#brand-office');
+ await expect(upload).toBeAttached({timeout:1500});
+ const jpeg=await page.evaluate(()=>{
+  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,320,180);
+  return canvas.toDataURL('image/jpeg');
+ });
+ const deck=createDeck('河畔');
+ deck.brand={name:'Paper',theme:'editorial',background:'#FFFBF0',foreground:'#183C3C',accent:'#C94425',
+  font:'Noto Sans CJK TC',titlePt:44,bodyPt:21,captionPt:12,logo:'data:image/png;base64,'+logo.toString('base64'),master:jpeg};
+ const zip=await JSZip.loadAsync(await exportPptx(deck));
+ const types='[Content_Types].xml';
+ zip.file(types,(await zip.file(types).async('string')).replace('presentationml.presentation.main+xml','presentationml.template.main+xml'));
+ const file={name:'出版部.potx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.template',buffer:await zip.generateAsync({type:'nodebuffer'})};
+ await upload.setInputFiles(file);
+ await expect(page.locator('#brand-name')).toHaveValue('出版部');
+ await expect(page.locator('#brand-accent')).toHaveValue('#C94425');
+ await expect(page.locator('#brand-font')).toHaveValue('Noto Sans CJK TC');
+ await expect(page.locator('#brand-titlePt')).toHaveValue('44');
+ await expect(page.locator('#brand-captionPt')).toHaveValue('12');
+ await expect(page.locator('#brand-review')).toContainText('已讀取所有品牌欄位');
+ await expect(page.locator('#brand-dialog [data-asset="brand-logo"]')).toHaveCount(1);
+ expect(await page.locator('#brand-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ await page.locator('#brand-close').click();
+ await expect(page.locator('#theme')).toBeEnabled();
+ await page.locator('#brand-open').click();
+ await upload.setInputFiles(file);
+ await expect(page.locator('#brand-name')).toHaveValue('出版部');
+ await upload.setInputFiles({...file,buffer:Buffer.from('corrupt')});
+ await expect(page.locator('#brand-dialog [role=status]')).toContainText('PowerPoint');
+ await expect(page.locator('#brand-name')).toHaveValue('出版部');
+ await page.locator('#brand-bodyPt').fill('20');
+ const kit=JSON.parse((await downloaded(page,'#brand-export')).toString());
+ expect(kit.brand.logo.split(',')[1]).toEqual(logo.toString('base64'));
+ expect(kit.brand.bodyPt).toBe(20);
+ expect(kit.brand.master).toBe(jpeg);
+ expect(JSON.stringify(kit)).not.toContain('河畔');
+ await page.locator('#brand-apply').click();
+ await expect(page.locator('#theme')).toBeDisabled();
+ await page.locator('#slide-title').fill('新文字');
+ const saved=await JSZip.loadAsync(await downloaded(page,'#export-pptx'));
+ const xml=await saved.file('ppt/slides/slide1.xml').async('string');
+ expect(xml).toContain('新文字');
+ expect(xml).toContain('name="brand-logo"');
+ expect(xml).toContain('sz="4400"');
+ expect(xml).toContain('val="C94425"');
+ expect(xml).toContain('typeface="Noto Sans CJK TC"');
+ await page.locator('#brand-open').click();
+ await expect(upload).toBeDisabled();
+ expect(outbound.filter(url=>url.startsWith('http'))).toEqual([]);
+});
+
+test('a THMX color scheme leaves missing type sizes visible in the English brand dialog',async({page})=>{
+ const theme=await JSZip.loadAsync(await readFile('docs/Folio.pptx'));
+ const source=new JSZip();
+ source.file('theme/theme/theme1.xml',await theme.file('ppt/theme/theme1.xml').async('string'));
+ await page.goto('/');
+ await page.locator('#language').click();
+ await page.locator('#new-deck').click();
+ await page.locator('#brand-open').click();
+ await page.locator('#brand-titlePt').fill('28');
+ await page.locator('#brand-office').setInputFiles({name:'House.thmx',mimeType:'application/vnd.ms-officetheme',buffer:await source.generateAsync({type:'nodebuffer'})});
+ await expect(page.locator('#brand-background')).toHaveValue('#FFFBF0');
+ await expect(page.locator('#brand-titlePt')).toHaveValue('28');
+ await expect(page.locator('#brand-review')).toContainText('Title');
+ await expect(page.locator('#brand-review')).toContainText('Logo');
+ await page.locator('#brand-apply').click();
+ await expect(page.locator('#brand-open')).toContainText('House');
+});
+
+test('start from a company template before drafting, with no blank project on cancel',async({page})=>{
+ await page.goto('/');
+ await page.locator('#start-brand').click({timeout:3000});
+ await expect(page.locator('#brand-choose-office')).toBeVisible();
+ await page.locator('#brand-close').click();
+ await expect(page.locator('#library')).toBeVisible();
+ await page.locator('#start-brand').click();
+ await page.locator('#brand-import').setInputFiles('public/showcase/ai/brand.json');
+ await expect(page.locator('#brand-name')).toHaveValue(/OrgSlave/);
+ await page.locator('#brand-apply').click();
+ await expect(page.locator('#brand-open')).toHaveAttribute('data-locked','true');
+ await expect(page.locator('#slide-title')).toHaveValue('');
+ await page.locator('#slide-title').fill('測試公司');
+ await expect(page.locator('#preview [data-asset=brand-logo]')).toHaveCount(1);
+ await expect(page.locator('#preview [data-asset=brand-master]')).toHaveCount(1);
 });
